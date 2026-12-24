@@ -2,8 +2,8 @@
 
 > **Status: Normative.** This appendix is the single source of truth for the LALF
 > `1` wire contract (`PROTO=LALF1`) as implemented by `pm-log-srv`
-> (`edumatcher.log_srv`). For an operational, tutorial-style guide — how to
-> start the server, how to use `pm-log-cli`, and worked query examples — see
+> (`edumatcher.log_srv`). For an operational, tutorial-style guide (how to
+> start the server, how to use `pm-log-cli`, and worked query examples), see
 > [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md). The key words MUST, MUST NOT,
 > SHOULD, SHOULD NOT, and MAY are used per RFC 2119. This appendix follows the
 > same conventions as the normative [ALF Protocol Reference](010-alf.md)
@@ -34,8 +34,8 @@ LALF complements the other application protocols:
 | LALF     | Centralized process logging                   |
 
 LALF departs from its siblings in exactly one structural respect, required by
-what it carries: every LALF client is a producer of exactly one thing — its
-own process's log records — so LALF is unidirectional and subscription-free
+what it carries: every LALF client is a producer of exactly one thing (its
+own process's log records), so LALF is unidirectional and subscription-free
 where ALF/CALF/RALF are request/response or publish/subscribe. "Scope &
 conformance" and "Wire format" below state precisely what this means for
 conformance.
@@ -48,7 +48,7 @@ This appendix is the **normative reference** for LALF `1` semantics.
 
 LALF is the transport between any `pm-*` process and `pm-log-srv`, the
 centralized log collector. It is not exposed to end users or external bots
-the way CALF/ALF are — it exists purely so every process's logging lands in
+the way CALF/ALF are: it exists purely so every process's logging lands in
 one queryable place (`log.db`).
 
 ### Supported in LALF `1`
@@ -70,7 +70,7 @@ one queryable place (`log.db`).
   connection beyond what is durably stored in `log_events`.
 - Any read/query path on the LALF socket itself. A LALF server MUST NOT
   expose a mechanism for retrieving previously stored records over this
-  protocol — that is `pm-log-cli`'s job, reading `log.db` directly. See
+  protocol: that is `pm-log-cli`'s job, reading `log.db` directly. See
   [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md).
 - Authentication, authorization, and transport encryption. LALF assumes the
   same trusted-network posture as CALF (see the normative
@@ -96,8 +96,8 @@ one queryable place (`log.db`).
 | Heartbeat interval | `HBINT` seconds, server-assigned in `WELCOME`, default `5` |
 | Idle/dead-connection timeout | A server MUST treat a connection as dead, and close it, if no message of any kind (including `HB`) arrives within `2 × HBINT` seconds |
 | Session cardinality | Exactly one `HELLO`/`WELCOME` per TCP connection; a second `HELLO` on an already-established connection is a protocol violation (`ERR|CODE=PROTO_MISMATCH`) |
-| Direction | `LOG`, `HB`, and `EXIT` are client → server only; `WELCOME` is server → client only; `ERR` is server → client only; `PING`/`PONG` are wire-symmetric (either endpoint MAY send `PING`, the receiver MUST reply `PONG`), though the shipped `pm-log-srv` implementation never initiates a `PING` itself — it only replies to a client-sent one |
-| Subscriptions | None. LALF has no `SUB`/`UNSUB`, no channel model, and no `SYM=`-style filtering — every connected client's data is, by construction, exactly its own log stream |
+| Direction | `LOG`, `HB`, and `EXIT` are client → server only; `WELCOME` is server → client only; `ERR` is server → client only; `PING`/`PONG` are wire-symmetric (either endpoint MAY send `PING`, the receiver MUST reply `PONG`), though the shipped `pm-log-srv` implementation never initiates a `PING` itself: it only replies to a client-sent one |
+| Subscriptions | None. LALF has no `SUB`/`UNSUB`, no channel model, and no `SYM=`-style filtering: every connected client's data is, by construction, exactly its own log stream |
 
 
 
@@ -117,7 +117,7 @@ terminated by a single `\n`. A message type that carries a payload (only
 `LOG`, in this revision) MUST include a `LEN` field as its final `KEY=VALUE`
 pair, whose value is the exact number of UTF-8 bytes that immediately follow
 the header line's terminating `\n`. A receiver MUST read exactly `LEN` bytes
-as the payload — it MUST NOT scan those bytes for a delimiter, and the
+as the payload: it MUST NOT scan those bytes for a delimiter, and the
 payload MUST NOT be assumed to end with its own trailing `\n`.
 
 This exists because a log message is arbitrary text and cannot be assumed
@@ -168,7 +168,7 @@ implementations.
 | `HELLO`   | Client -> Server  | Start session; identifies the connecting process |
 | `WELCOME` | Server -> Client  | Confirm session and advertise parameters       |
 | `LOG`     | Client -> Server  | One formatted log record, header + payload     |
-| `ACK`     | Server -> Client  | Reserved for future use — not sent in this revision |
+| `ACK`     | Server -> Client  | Reserved for future use, not sent in this revision |
 | `ERR`     | Server -> Client  | Protocol violation or advisory condition       |
 | `HB`      | Client -> Server  | Heartbeat, sent whether or not `LOG` was recently sent |
 | `PING`    | Either direction  | On-demand liveness check                       |
@@ -204,7 +204,7 @@ completed a handshake MUST respond `ERR|CODE=PROTO_MISMATCH` and close the
 connection. A `HELLO` missing `CLIENT`, `PID`, `HOST`, or `PROTO` MUST be
 rejected with `ERR|CODE=MISSING_FIELD`; a non-integer `PID` is rejected the
 same way. A non-`HELLO` message sent as the *first* message on a new
-connection — before any handshake has completed — MUST be rejected with
+connection (before any handshake has completed) MUST be rejected with
 `ERR|CODE=AUTH_REQUIRED`, and the connection closed.
 
 ### `WELCOME`
@@ -243,7 +243,7 @@ separate `ACK` for the handshake.
 the only message type in LALF that carries a payload, and the only message
 type a conforming server is required to durably store.
 
-**Purpose:** carries one formatted log record — header fields plus a
+**Purpose:** carries one formatted log record: header fields plus a
 length-prefixed message body.
 
 | Field | Req | Type | Description |
@@ -266,13 +266,13 @@ slow client detected on channel DEPTH, symbol AAPL, dropping
 A server MUST reject (`ERR|CODE=INVALID_LEVEL`) any `LOG` whose `LEVEL` is
 not one of the five listed values, and MUST reject (`ERR|CODE=MISSING_FIELD`)
 any `LOG` missing `SEQ`, `TS`, `LEVEL`, `LOGGER`, or `LEN`. Neither rejection
-is session-ending — the client SHOULD fix the sending code and MAY continue
+is session-ending: the client SHOULD fix the sending code and MAY continue
 sending subsequent `LOG` messages on the same connection.
 
 A server MUST NOT reject a `LOG` solely for exceeding `max_message_bytes`; it
 MUST instead truncate the stored payload to that limit (never splitting a
 multi-byte UTF-8 codepoint), record `truncated=1`, and MAY send an advisory
-`ERR|CODE=PAYLOAD_TOO_LARGE` — this is the one `ERR` code in this revision
+`ERR|CODE=PAYLOAD_TOO_LARGE`: this is the one `ERR` code in this revision
 that does not imply the client did anything requiring a fix before
 continuing.
 
@@ -281,7 +281,7 @@ continuing.
 **Direction:** Server -> Client.
 
 **Purpose:** reserved for future use. A server MUST NOT send `ACK` for
-individual `LOG` messages in this revision — `LOG` is fire-and-forget by
+individual `LOG` messages in this revision: `LOG` is fire-and-forget by
 design, and per-message acknowledgment would be pure overhead at realistic
 logging rates. `HELLO` success is communicated exclusively via `WELCOME`; no
 separate `ACK` follows it. `ACK` is defined here only so its wire shape is
@@ -315,12 +315,12 @@ ERR|CODE=INVALID_LEVEL|MSG=unknown LEVEL value: TRACE
 
 | Code | Meaning | Session-ending? |
 |---|---|---|
-| `AUTH_REQUIRED` | First message on the connection was not `HELLO` | Yes — server MUST close the connection after queuing this `ERR` |
-| `INVALID_LEVEL` | `LOG.LEVEL` not one of the five valid values | No — indicates a client bug; client SHOULD fix and MAY continue sending subsequent `LOG` messages on the same connection |
+| `AUTH_REQUIRED` | First message on the connection was not `HELLO` | Yes: server MUST close the connection after queuing this `ERR` |
+| `INVALID_LEVEL` | `LOG.LEVEL` not one of the five valid values | No: indicates a client bug; client SHOULD fix and MAY continue sending subsequent `LOG` messages on the same connection |
 | `MISSING_FIELD` | A required header field absent on the message | No, same as `INVALID_LEVEL` |
-| `PAYLOAD_TOO_LARGE` | `LOG.LEN` exceeded `max_message_bytes` | No — advisory only; the server has already truncated and stored the record |
-| `PROTO_MISMATCH` | `HELLO.PROTO` was not `LALF1`, or a second `HELLO` was sent on an established connection | Yes — server MUST close the connection after queuing this `ERR` |
-| `HELLO_TIMEOUT` | No `HELLO` received within 5 seconds of accept | Yes — the server queues this `ERR` and gives it one flush pass before closing, whether or not it went out; a client SHOULD NOT rely on receiving this `ERR` before the socket closes, and MUST instead treat an unexpected close with no prior `WELCOME` as an implicit handshake timeout |
+| `PAYLOAD_TOO_LARGE` | `LOG.LEN` exceeded `max_message_bytes` | No: advisory only; the server has already truncated and stored the record |
+| `PROTO_MISMATCH` | `HELLO.PROTO` was not `LALF1`, or a second `HELLO` was sent on an established connection | Yes: server MUST close the connection after queuing this `ERR` |
+| `HELLO_TIMEOUT` | No `HELLO` received within 5 seconds of accept | Yes: the server queues this `ERR` and gives it one flush pass before closing, whether or not it went out; a client SHOULD NOT rely on receiving this `ERR` before the socket closes, and MUST instead treat an unexpected close with no prior `WELCOME` as an implicit handshake timeout |
 
 **Implementation note on `HELLO_TIMEOUT` delivery.** Like the other
 terminal `ERR` codes, `HELLO_TIMEOUT` is queued and the connection is marked
@@ -359,7 +359,7 @@ that has stopped talking.
 **Direction:** wire-symmetric; either endpoint MAY send `PING` at any time
 after `WELCOME`, and the receiver MUST reply with `PONG` as soon as possible.
 The shipped `pm-log-srv` server implementation only ever replies to a
-client-initiated `PING` — it has no code path that sends `PING` itself. The
+client-initiated `PING`: it has no code path that sends `PING` itself. The
 symmetric grammar is reserved for a future operator tool that might want to
 probe a specific client connection's liveness on demand.
 
@@ -428,16 +428,16 @@ load-shedding mechanism.
   every `LOG` message.
 - A reconnecting client MUST start a new session (fresh `HELLO`) and MUST
   restart `SEQ` at `1`; a server MUST NOT interpret a lower `SEQ` on a new
-  connection as a gap or a duplicate of a prior connection's stream —
+  connection as a gap or a duplicate of a prior connection's stream:
   `SESSION` (from `WELCOME`), not `SEQ` alone, is what disambiguates rows
   from different connections in storage.
 - A server MAY log a client-visible gap in `SEQ` for diagnostic purposes
   (the reference `pm-log-srv` implementation does, at `DEBUG` level) but MUST
-  NOT reject or otherwise treat a `SEQ` gap as a protocol violation — LALF
+  NOT reject or otherwise treat a `SEQ` gap as a protocol violation: LALF
   defines no retransmission or replay mechanism, so a gap is purely
   informational.
 - LALF defines no cross-connection replay or resume. There is nothing
-  equivalent to CALF's `RESUME`/`LASTSEQ=` — a reconnecting client's
+  equivalent to CALF's `RESUME`/`LASTSEQ=`: a reconnecting client's
   records generated during the disconnect window were never buffered
   server-side to begin with.
 
@@ -447,7 +447,7 @@ load-shedding mechanism.
 
 LALF's wire-level parameters are exposed as `pm-log-srv` configuration, read
 from an optional top-level `log_server` block in `engine_config.yaml`. See
-[Configuration — Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv)
+[Configuration: Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv)
 for the full field reference and example. They are not negotiated on the
 wire beyond `WELCOME.HBINT`:
 
@@ -472,16 +472,16 @@ wire beyond `WELCOME.HBINT`:
   formatted traceback). Always read the payload as a fixed byte count.
 - **`SEQ` is per-connection, not global.** A reconnecting client MUST restart
   `SEQ` at 1; a server MUST NOT interpret a lower `SEQ` on a new connection as
-  a gap or a duplicate — `SESSION`, not `SEQ` alone, disambiguates rows from
+  a gap or a duplicate: `SESSION`, not `SEQ` alone, disambiguates rows from
   different connections in storage.
 - **`ERR` is not always fatal.** Unlike `PROTO_MISMATCH`/`HELLO_TIMEOUT`,
-  `INVALID_LEVEL`/`MISSING_FIELD`/`PAYLOAD_TOO_LARGE` do not end the session —
+  `INVALID_LEVEL`/`MISSING_FIELD`/`PAYLOAD_TOO_LARGE` do not end the session:
   an implementation that closes the connection on every `ERR` will disconnect
   a client over one malformed `LOG` line instead of continuing to accept its
   subsequent, valid ones.
 - **`pm-log-srv` itself never speaks LALF as a client to another instance.**
   It is the one `pm-*` process whose own logging configuration hard-codes
-  stdout/file only — there is nothing paradoxical about this in the protocol
+  stdout/file only: there is nothing paradoxical about this in the protocol
   itself, but it is easy to forget when wiring `TcpLogHandler` into every
   other entrypoint.
 - **A missing `LEN` means no payload, not a zero-length one.** Only `LOG`
@@ -520,13 +520,13 @@ truths are:
 7. A client MUST send `HB` at least every `HBINT` seconds; a server MUST
    consider a connection dead after `2 × HBINT` seconds of total silence (no
    message of any kind, `HB` included). `HB` is client-to-server only.
-8. LALF has no subscription, filtering, or channel model of any kind — every
+8. LALF has no subscription, filtering, or channel model of any kind: every
    connected client's data is exactly and only its own log stream.
 9. LALF defines no read/query path; retrieval of stored records happens
    entirely outside this protocol, against `log.db` directly via
    `pm-log-cli`.
 10. `PING`/`PONG` are wire-symmetric by grammar, but in the shipped
-    implementation only a client ever initiates `PING` — the server only
+    implementation only a client ever initiates `PING`: the server only
     replies.
 
 
@@ -535,15 +535,15 @@ truths are:
 
 **In this book:**
 
-- [ALF Protocol Reference](010-alf.md) — the normative sibling document this appendix's structure and conventions follow
-- [CALF Protocol Reference](030-calf.md) — the normative sibling document LALF's transport/session model and line-oriented framing are most directly modeled on
-- [External Protocols Overview](../part-1-choosing-and-connecting/010-protocols-overview.md) — ALF/BALF/CALF/RALF at a glance
+- [ALF Protocol Reference](010-alf.md): the normative sibling document this appendix's structure and conventions follow
+- [CALF Protocol Reference](030-calf.md): the normative sibling document LALF's transport/session model and line-oriented framing are most directly modeled on
+- [External Protocols Overview](../part-1-choosing-and-connecting/010-protocols-overview.md): ALF/BALF/CALF/RALF at a glance
 
 **Operator's Guide:**
 
-- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) — operational guide: starting `pm-log-srv`, using `pm-log-cli`, and query cookbook
-- [Configuration — Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv) — `log_server` field law
+- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md): operational guide: starting `pm-log-srv`, using `pm-log-cli`, and query cookbook
+- [Configuration: Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv): `log_server` field law
 
 **Reference Manual:**
 
-- Processes — where `pm-log-srv`/`pm-log-cli` sit in the process model
+- Processes: where `pm-log-srv`/`pm-log-cli` sit in the process model

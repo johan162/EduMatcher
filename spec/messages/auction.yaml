@@ -34,12 +34,12 @@ messages:
       example_note: >
         The difference from `auction.result` is tense. That one reports what
         happened; this one reports what would happen if the phase ended now,
-        and a client must not mistake the second for the first -- which is why
+        and a client must not mistake the second for the first, which is why
         `md_gateway` projects it to a CALF `INDIC` rather than an `AUCTION`.
 
         `eq_price` is null when the book would not cross at all. That is a
-        real and informative state during a call phase -- nothing would trade
-        yet -- and is not the same as a price of zero, so it is a null rather
+        real and informative state during a call phase (nothing would trade
+        yet) and is not the same as a price of zero, so it is a null rather
         than an omission.
 
         Field names are shared with `circuit_breaker.extend`'s indicative
@@ -92,7 +92,7 @@ messages:
         validate: { ge: 0, le: 9 }
         doc: >
           Decimal scale of the `*_ticks` prices in this message (1 tick =
-          10^-tick_decimals) -- the symbol's. Every message that carries a tick
+          10^-tick_decimals), the symbol's. Every message that carries a tick
           price carries its scale, so a reader of one line can turn it into
           money without guessing.
       - { name: eq_price_ticks, type: ticks, unit: ticks, required: false,
@@ -181,7 +181,7 @@ messages:
         validate: { ge: 0, le: 9 }
         doc: >
           Decimal scale of the `*_ticks` prices in this message (1 tick =
-          10^-tick_decimals) -- the symbol's. Every message that carries a tick
+          10^-tick_decimals), the symbol's. Every message that carries a tick
           price carries its scale, so a reader of one line can turn it into
           money without guessing.
       - { name: eq_price_ticks, type: ticks, unit: ticks, required: false,

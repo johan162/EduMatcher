@@ -14,7 +14,9 @@ used, and say when data is missing.
 If a tool says "Not connected", ask the user for the API key (and the gateway
 URL if it is not the default `http://127.0.0.1:8080`) and call
 `connect(api_key=..., base_url=...)` once. Do not ask again later in the
-session; the key is remembered. Never echo the key back.
+session; the key is remembered. Never echo the key back. A read-only key is
+enough for everything here except clearing and audit (`connect` then reports
+`read_only: true`; say so if the user asks for those).
 
 ## 2. Pick the cheapest tool that answers the question
 
@@ -71,7 +73,8 @@ the question is about one symbol.
 - News is simulated: items have a `kind`, `sentiment`, and may be rumours that
   are later confirmed or retracted. Report the status, not just the headline.
 - Paginated tools return `has_more` / `next_cursor`; pass `after=next_cursor`
-  if the answer needs more rows. Keep `limit` small for overview questions.
+  if the answer needs more rows (news pages with `offset`, the number of
+  headlines to skip). Keep `limit` small for overview questions.
 
 ## 4. "Which stocks moved most?" pattern
 

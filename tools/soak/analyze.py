@@ -20,7 +20,8 @@ with ro(data / "metrics.db") as db:
     for name in ("engine.busy_pct", "proc.cpu_pct", "stats.feed_lag_ms",
                  "audit.feed_lag_ms", "clearing.feed_lag_ms", "swarm.feed_lag_ms",
                  "gwy.order_ack_ms_p99", "gwy.order_ack_ms_max", "engine.queue_ms_p99",
-                 "engine.handle_us_p99", "engine.gc_time_pct"):
+                 "engine.handle_us_p99", "engine.gc_time_pct",
+                 "stats.wal_frames_max", "clearing.wal_frames_max"):
         by = defaultdict(list)
         # swarm.feed_lag_ms is labelled per worker: all workers together.
         for src, v in db.execute(

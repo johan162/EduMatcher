@@ -763,6 +763,12 @@ class Engine:
         self._book_stats: dict[str, dict[str, Any]] = {}
         # Price collar configs — keyed by symbol; populated in _load_config()
         self._collars: dict[str, CollarConfig] = {}
+        #: Symbols whose closing backstop published a print that traded
+        #: nothing, with that print in ticks: the next day's static band
+        #: centres on it instead of the last trade, which for such a symbol
+        #: is the trade that halted it (X87). Saved in the checkpoint, so a
+        #: restart before the next PRE_OPEN still has it; cleared there.
+        self._close_prints: dict[str, int] = {}
         #: What the books report beyond trades and order events, shared by
         #: every book and published by _flush_trace (S24).
         self._trace: list[tuple[Any, ...]] = []
@@ -1622,6 +1628,8 @@ class Engine:
                 # (_start_risk_afresh): the session may run past midnight.
                 if saved and (self._sessions_enabled or datetime.fromtimestamp(saved["saved_ns"] / 1e9, self._session_tz()).date() == self._business_date()):  # fmt: skip
                     ref_ticks = int(saved["reference_price"])
+                    if saved.get("close_print") is not None:
+                        self._close_prints[sym] = int(saved["close_print"])
                 if ref_ticks is not None:
                     sym_cfg.collar.symbol = sym
                     sym_cfg.collar.reference_price = ref_ticks
@@ -1707,6 +1715,7 @@ class Engine:
                 target / BOOK_STATS_FILE.name,
                 self._halt_records(),
                 collars=self._collars,
+                close_prints=self._close_prints,
             )
         except Exception as exc:
             self._dbg_count("eod_archive_errors")
@@ -1762,11 +1771,20 @@ class Engine:
         """Centre each static band on the day's close, the next day's
         reference ("typically last closing price"), and publish the bands.
         Set only at startup, a static band stayed where the engine started
-        for as long as it ran, and a restart moved it (X58)."""
+        for as long as it ran, and a restart moved it (X58).
+
+        The close is the day's last trade, unless the symbol ended the day
+        halted and the closing backstop published a print that nothing
+        traded at (``_close_prints``): then that print. The last trade of
+        such a day is the one that tripped the breaker, and a band around
+        it shut out the next day's market (X87)."""
         for symbol, collar in self._collars.items():
             book = self.books.get(symbol)
-            if book is not None and book.last_trade_price is not None:
-                collar.reference_price = book.last_trade_price
+            close = self._close_prints.get(symbol)
+            if close is None and book is not None:
+                close = book.last_trade_price
+            if close is not None:
+                collar.reference_price = close
         self._publish_bands()
 
     def _start_risk_afresh(self) -> None:
@@ -2911,6 +2929,23 @@ class Engine:
             prev_close = self._book_stats.get(symbol, {}).get("prev_close")
             if prev_close is not None:
                 meta["prev_close"] = prev_close
+
+            # The collar as risk.band gives it: that is published at the
+            # start, before a client can have subscribed (X89).
+            collar = self._collars.get(symbol)
+            if collar is not None and collar.reference_price:
+                ref = collar.reference_price
+                meta["collar_reference_price_ticks"] = ref
+                meta["collar_static_low_ticks"] = int(
+                    ref * (1 - collar.static_band_pct)
+                )
+                meta["collar_static_high_ticks"] = int(
+                    ref * (1 + collar.static_band_pct)
+                )
+                meta["collar_dynamic_band_pct"] = collar.dynamic_band_pct
+            last = self.books[symbol].last_trade_price
+            if last is not None:
+                meta["last_trade_price_ticks"] = last
 
             entries.append(meta)
 
@@ -4308,11 +4343,13 @@ class Engine:
                     )
                     + f", after {expansions} ACE extension(s)"
                 )
-                self._run_uncross(
+                outcome = self._run_uncross(
                     symbol_filter=symbol,
                     reason="BACKSTOP",
                     price_override=print_price,
                 )
+                if outcome.get(symbol, (None, 0))[1] == 0:
+                    self._close_prints[symbol] = print_price
             self._mark_dirty(symbol)
 
     def _flush_circuit_breakers(self) -> None:
@@ -6790,6 +6827,8 @@ class Engine:
                 )
             if new_day and self._fresh_start:
                 self._start_risk_afresh()
+            # The day the backstop prints were for has begun (X87).
+            self._close_prints.clear()
             if day:
                 if self._schedule_day is not None and day != self._schedule_day:
                     log.info(
@@ -7011,6 +7050,7 @@ class Engine:
         book there, including mid-walk OCO callbacks. ``_publish_dispatch``
         runs the auction's deferred quote follow-ups before ``run_stops``
         releases stops, so those stops cannot hit a pulled quote sibling.
+        The close's uncrosses release no stops (R-D22).
         """
         outcomes: dict[str, tuple[int | None, int]] = {}
         match_type = self._uncross_match_type(reason)
@@ -7093,9 +7133,14 @@ class Engine:
             # block, auction-phase stop orders never fire at uncross time.
             # run_stops() is the same cascade a continuous trade runs, so the
             # stops execute in the same order (rule G2, insight I19).
+            # Not at the close (R-D22): the closing auction's and the
+            # backstop's prints neither trigger nor ratchet a stop, which
+            # would trade after the session closed. A DAY stop ends with the
+            # day; a GTC stop is judged by the next session's trades.
             if trades:
-                sub_trades, sub_events = book.run_stops(now_ns())
-                self._publish_dispatch(sub_trades, sub_events)
+                if not self._closing:
+                    sub_trades, sub_events = book.run_stops(now_ns())
+                    self._publish_dispatch(sub_trades, sub_events)
 
                 eq_price = (
                     from_ticks(result.eq_price, symbol)
@@ -8172,7 +8217,7 @@ class Engine:
         started = time.perf_counter()
         try:
             files: list[tuple[Path, Any]] = [
-                (BOOK_STATS_FILE, book_stats_payload(self.books, self._circuit_breakers, halts, collars=self._collars)),  # fmt: skip
+                (BOOK_STATS_FILE, book_stats_payload(self.books, self._circuit_breakers, halts, collars=self._collars, close_prints=dict(self._close_prints))),  # fmt: skip
             ]
             if full:
                 files[:0] = [
@@ -8249,6 +8294,7 @@ class Engine:
                 BOOK_STATS_FILE,
                 self._halt_records(),
                 collars=self._collars,
+                close_prints=self._close_prints,
             )
             log.info(
                 f"Saved book statistics for {len(self.books)} symbol(s) to {BOOK_STATS_FILE}"

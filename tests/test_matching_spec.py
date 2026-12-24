@@ -652,24 +652,41 @@ def test_auction_hidden_iceberg_quantity_counts_and_queues_behind(v: Venue) -> N
 
 def test_auction_print_triggers_stops(v: Venue) -> None:
     """A stop that the uncross price reaches is released after the uncross
-    and trades against what is left."""
-    v.phase("CLOSING_AUCTION")
+    and trades against what is left. (The opening auction: the close's
+    prints release no stops, R-D22.)"""
+    v.phase("CLOSING_AUCTION", "CLOSED", "PRE_OPEN", "OPENING_AUCTION")
     b1 = v.submit("BUY", "LIMIT", 10, "GW01", price=10010)
     s1 = v.submit("SELL", "LIMIT", 10, "GW02", price=10010)
     rest = v.submit("SELL", "LIMIT", 20, "GW02", price=10030)
     stop = v.submit("BUY", "STOP", 5, "GW03", stop=10010)
     assert v.stops() == {stop: 10010}  # not triggered while collecting
 
-    v.phase("CLOSED")
+    v.phase("CONTINUOUS")
 
     assert v.trades() == [(b1, s1, 10010, 10, "AUCTION"), (stop, rest, 10030, 5, "BUY")]
+
+
+def test_the_closing_print_triggers_no_stop(v: Venue) -> None:
+    """The same book at the close: the print sets the last price, and the
+    stop rests untriggered (R-D22: a stop triggered by the close would
+    trade after it). A DAY stop then expires with the day."""
+    v.phase("CLOSING_AUCTION")
+    b1 = v.submit("BUY", "LIMIT", 10, "GW01", price=10010)
+    s1 = v.submit("SELL", "LIMIT", 10, "GW02", price=10010)
+    v.submit("SELL", "LIMIT", 20, "GW02", price=10030)
+    stop = v.submit("BUY", "STOP", 5, "GW03", stop=10010)
+
+    v.phase("CLOSED")
+
+    assert v.trades() == [(b1, s1, 10010, 10, "AUCTION")]
+    assert v.event("expired", "GW03", stop) is not None
 
 
 def test_stops_released_by_the_uncross_queue_breadth_first(v: Venue) -> None:
     """Rule G2 holds after an uncross: the print at 100.10 releases A and B;
     A's fill at 100.20 releases C, which queues behind B. So B gets 100.30
     and C finds nothing left."""
-    v.phase("CLOSING_AUCTION")
+    v.phase("CLOSING_AUCTION", "CLOSED", "PRE_OPEN", "OPENING_AUCTION")
     b1 = v.submit("BUY", "LIMIT", 10, "GW01", price=10010)
     s1 = v.submit("SELL", "LIMIT", 10, "GW02", price=10010)
     a20 = v.submit("SELL", "LIMIT", 5, "GW02", price=10020)
@@ -678,7 +695,7 @@ def test_stops_released_by_the_uncross_queue_breadth_first(v: Venue) -> None:
     b = v.submit("BUY", "STOP", 5, "GW03", stop=10010)
     c = v.submit("BUY", "STOP", 5, "GW03", stop=10020)
 
-    v.phase("CLOSED")
+    v.phase("CONTINUOUS")
 
     assert v.trades() == [
         (b1, s1, 10010, 10, "AUCTION"),

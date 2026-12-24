@@ -139,11 +139,11 @@ The repository's pytest suite is separate: its test harness creates a
 temporary data directory before importing EduMatcher. A clean clone does not
 need `src/data/` or a deployed local configuration to run the tests.
 
-There is one fallback: if the selected directory does not exist but a `data/`
-directory exists in the process's current working directory, EduMatcher uses
+There is one fallback, for the defaults only: if the default directory does
+not exist but a `data/` directory exists in the process's current working directory, EduMatcher uses
 that `./data` and prints a warning. This can also lead to `<repo>/src/data/`
 when a process is run from `<repo>/src` and its preferred directory is
-missing. Check the actual choice with `pm-opctl-cli show`.
+missing. A directory set with `EDUMATCHER_DATA_DIR` is never replaced. Check the actual choice with `pm-opctl-cli show`.
 
 To keep sessions separate, set an explicit directory for each one:
 

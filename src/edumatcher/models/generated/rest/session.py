@@ -77,11 +77,11 @@ class SessionState(BaseModel):
     session.transition -> session.state link (adjacency in the stream) into a
     CERTAIN one (a shared id), the same way the risk family's acks already do for
     kill-switch/circuit-breaker commands. Deliberately just the command_id, not
-    the full reply_to: gateway_id is not repeated here -- session_transition_ack
+    the full reply_to: gateway_id is not repeated here; session_transition_ack
     (addressed to that one gateway) is still the only place accepted, reason and
     to_state travel, since those are meaningless broadcast to every subscriber. A
     bare command_id is a much smaller disclosure than the full reply-to record,
-    and it is what the audit tooling needs to link the two topics -- not who is
+    and it is what the audit tooling needs to link the two topics, not who is
     allowed to see the outcome.
     """
 
@@ -113,7 +113,7 @@ class SessionNext(BaseModel):
     `session.transition` can only describe the transition after itself, so a
     scheduler that starts while the exchange is closed, or before the day's first
     transition, would otherwise leave the engine with no countdown target until
-    that transition fires -- possibly many hours away.
+    that transition fires, possibly many hours away.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)

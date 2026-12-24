@@ -56,7 +56,7 @@ messages:
         price, and both may be null on a price-triggered halt that had no
         reference to latch.
 
-        `resume_at_ns` is null for an indefinite halt -- `halt_all` and a
+        `resume_at_ns` is null for an indefinite halt: `halt_all` and a
         per-symbol halt named without a level both produce one, and it lasts
         until an explicit resume.
 
@@ -99,7 +99,7 @@ messages:
         doc: >
           What put the symbol into the halt. Mirrors
           `CircuitBreakerState.halt_source`, which is `None` only while no
-          halt is in effect -- so the key is present on every halt event.
+          halt is in effect, so the key is present on every halt event.
       - name: level
         type: string
         required: false
@@ -107,8 +107,8 @@ messages:
         omit_when_none: true
         validate: { max_len: 32 }
         doc: >
-          Which rung of the ladder fired -- a name from the symbol's
-          `circuit_breaker.levels` config -- or `ADMIN_ALL` / `ADMIN_SYMBOL`
+          Which rung of the ladder fired (a name from the symbol's
+          `circuit_breaker.levels` config) or `ADMIN_ALL` / `ADMIN_SYMBOL`
           for an operator halt. Not an enum: the ladder is configuration, so
           the value set differs per deployment.
       - name: corridor_low
@@ -165,8 +165,8 @@ messages:
       since: "1.0"
       see_also: ["circuit_breaker.halt.{SYMBOL}"]
       example_note: >
-        The symbol's state does not change here -- an extension is a
-        continuation of the same halt -- so `md_gateway` deliberately does not
+        The symbol's state does not change here (an extension is a
+        continuation of the same halt), so `md_gateway` deliberately does not
         re-emit a STATE event for it, only the moved corridor and resume time.
 
         The corridor fields are the corridor *after* widening, and unlike on
@@ -219,7 +219,7 @@ messages:
         unit: dimensionless
         validate: { gt: 0 }
         doc: >
-          Rungs consumed after this widening -- at least 1, since the event is
+          Rungs consumed after this widening, at least 1, since the event is
           published by the widening itself.
     encoding:
       # `symbol` in the body as well as the topic — see `circuit_breaker_halt`.
@@ -235,7 +235,7 @@ messages:
       motivation: >
         Engine to all: the symbol is trading again. It rejoins whatever the
         exchange is currently doing rather than returning to continuous
-        trading -- a halt that expires near the close resumes into
+        trading: a halt that expires near the close resumes into
         CLOSING_AUCTION or CLOSED. It comes before the reopening auction's
         prints and the stops they trigger; a stop's trade can halt the
         symbol again, and that halt follows it, so the last halt or resume
@@ -244,10 +244,11 @@ messages:
       since: "1.0"
       see_also: ["circuit_breaker.halt.{SYMBOL}"]
       example_note: >
-        Five producers, two shapes. Four of them -- ACE expiry, ADMIN
-        resume-all, ADMIN per-symbol resume, and an engine start that ended a
-        breaker-level halt its checkpoint held (its timer does not survive
-        the restart) -- send `symbol` and `halt_source` alone. The closing backstop sends three fields more,
+        Five producers, two shapes. Four of them send `symbol` and
+        `halt_source` alone: ACE expiry, ADMIN resume-all, ADMIN per-symbol
+        resume, and an engine start that ended a breaker-level halt its
+        checkpoint held (its timer does not survive the restart). The
+        closing backstop sends three fields more,
         because it is the one resume where the reopening price was imposed
         rather than discovered: it prints *at* the corridor boundary for a
         symbol that could not reopen inside it, which can leave the book
@@ -283,7 +284,7 @@ messages:
           True when the print price was forced to the corridor boundary
           instead of the equilibrium. A client showing a clamped price as a
           discovered one would mislead. Absent on the three ordinary resumes,
-          where no price is imposed at all -- which is a different statement
+          where no price is imposed at all, which is a different statement
           from `false`, and worth keeping distinct.
       - name: print_price
         type: float

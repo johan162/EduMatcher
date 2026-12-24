@@ -2260,7 +2260,7 @@
           "orders"
         ],
         "summary": "Submit a combo order",
-        "description": "A multi-leg order (2-10 legs, possibly across symbols) handled as one unit. `combo_type` decides the rule: `AON` fills all legs or none. `combo_id` is chosen by the caller and is what `DELETE /combos/{combo_id}` takes. Returns `202` (`PENDING`), the verdict following on the private WebSocket; with `?wait=ack`, `200` and the verdict in the same response, or `202` with `ack_timeout: true` if it did not come in time. Send an `Idempotency-Key` to make a retry safe.",
+        "description": "A multi-leg order (2-10 legs, possibly across symbols), each leg a child order on its own book. `AON` guards the entry only: if every leg can fill completely now the legs are matched, otherwise none is matched on entry and all rest. Later fills are not atomic, so a combo carries leg risk: when one leg fills and another never does, the combo ends `FAILED`, the open legs are cancelled and the fill stays. `combo_id` is chosen by the caller and is what `DELETE /combos/{combo_id}` takes. Returns `202` (`PENDING`), the verdict following on the private WebSocket; with `?wait=ack`, `200` and the verdict in the same response, or `202` with `ack_timeout: true` if it did not come in time. Send an `Idempotency-Key` to make a retry safe.",
         "operationId": "submit_combo",
         "security": [
           {
@@ -45385,7 +45385,7 @@
             },
             "type": "array",
             "title": "Cancelled Quote Order Ids",
-            "description": "AR-0.5: the order ids counted in cancelled_quotes. Named \"*_order_ids\" rather\nthan \"*_quote_ids\" on purpose: cancelled_quotes has always counted cancelled\nquote LEGS, each an independent Order with its own order_id, not quote objects\n— a quote's own quote_id is client-supplied and optional (see quote.yaml), so\nit cannot serve as this list's key even when present."
+            "description": "AR-0.5: the order ids counted in cancelled_quotes. Named \"*_order_ids\" rather\nthan \"*_quote_ids\" on purpose: cancelled_quotes has always counted cancelled\nquote LEGS, each an independent Order with its own order_id, not quote\nobjects: a quote's own quote_id is client-supplied and optional (see\nquote.yaml), so it cannot serve as this list's key even when present."
           },
           "command_id": {
             "anyOf": [
@@ -45476,7 +45476,7 @@
             },
             "type": "array",
             "title": "Cancelled Quote Order Ids",
-            "description": "AR-0.5: the order ids counted in cancelled_quotes. Named \"*_order_ids\" rather\nthan \"*_quote_ids\" on purpose: cancelled_quotes has always counted cancelled\nquote LEGS, each an independent Order with its own order_id, not quote objects\n— a quote's own quote_id is client-supplied and optional (see quote.yaml), so\nit cannot serve as this list's key even when present."
+            "description": "AR-0.5: the order ids counted in cancelled_quotes. Named \"*_order_ids\" rather\nthan \"*_quote_ids\" on purpose: cancelled_quotes has always counted cancelled\nquote LEGS, each an independent Order with its own order_id, not quote\nobjects: a quote's own quote_id is client-supplied and optional (see\nquote.yaml), so it cannot serve as this list's key even when present."
           }
         },
         "type": "object",
@@ -45515,7 +45515,7 @@
               }
             ],
             "title": "Halt Duration Ns",
-            "description": "How long a halt at this rung lasts; null for a rung that halts for the rest of\nthe day. A duration, not an instant -- the distinction `epoch_nanos` could not\nmake, and the reason the unit registry gained `duration_nanos` in this phase.\nSee design section 28.7. Unit: duration_nanos."
+            "description": "How long a halt at this rung lasts; null for a rung that halts for the rest of\nthe day. A duration, not an instant: the distinction `epoch_nanos` could not\nmake, and the reason the unit registry gained `duration_nanos` in this phase.\nSee design section 28.7. Unit: duration_nanos."
           }
         },
         "type": "object",
@@ -46886,7 +46886,7 @@
             "maxItems": 10,
             "minItems": 2,
             "title": "Legs",
-            "description": "2-10 legs; all must fill (AON)."
+            "description": "2-10 legs; AON guards the entry only, see leg risk."
           }
         },
         "additionalProperties": false,
@@ -48628,7 +48628,7 @@
           "symbol"
         ],
         "title": "HaltedSymbol",
-        "description": "One currently-halted instrument. The circuit-breaker detail is present only\nwhen a circuit breaker is what halted it: an ADMIN halt sets the flag without\na breaker behind it, so the three fields travel together or not at all --\nsection 16.2's combination, expressed as three regime-3 fields rather than a\nrecord because they are three independent CALF-side values and no reader holds\nthem as a unit (section 26.2's reasoning, second application)."
+        "description": "One currently-halted instrument. The circuit-breaker detail is present only\nwhen a circuit breaker is what halted it: an ADMIN halt sets the flag without\na breaker behind it, so the three fields travel together or not at all,\nsection 16.2's combination, expressed as three regime-3 fields rather than a\nrecord because they are three independent CALF-side values and no reader holds\nthem as a unit (section 26.2's reasoning, second application)."
       },
       "HistoryRecord": {
         "properties": {
@@ -49038,7 +49038,7 @@
           "constituents"
         ],
         "title": "IndexDefinition",
-        "description": "One index as configured -- its membership and its starting level, not its\ncurrent one. `GET /history/index-daily` serves the live value; see\n`index.rebalance`."
+        "description": "One index as configured, its membership and its starting level, not its\ncurrent one. `GET /history/index-daily` serves the live value; see\n`index.rebalance`."
       },
       "IndexEvents": {
         "properties": {
@@ -49161,7 +49161,7 @@
               }
             ],
             "title": "Old Divisor",
-            "description": "The divisor immediately before this action was applied. Same field name and\npurpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-\nindex's local JSONL archive to see what changed — the wire event is self-\ncontained. Present only alongside divisor, i.e. on acceptance."
+            "description": "The divisor immediately before this action was applied. Same field name and\npurpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-\nindex's local JSONL archive to see what changed: the wire event is self-\ncontained. Present only alongside divisor, i.e. on acceptance."
           },
           "command_id": {
             "anyOf": [
@@ -49418,7 +49418,7 @@
             },
             "type": "array",
             "title": "Cancelled Quote Order Ids",
-            "description": "AR-0.5: the order ids counted in cancelled_quotes. Named \"*_order_ids\" rather\nthan \"*_quote_ids\" on purpose: cancelled_quotes has always counted cancelled\nquote LEGS, each an independent Order with its own order_id, not quote objects\n— a quote's own quote_id is client-supplied and optional (see quote.yaml), so\nit cannot serve as this list's key even when present."
+            "description": "AR-0.5: the order ids counted in cancelled_quotes. Named \"*_order_ids\" rather\nthan \"*_quote_ids\" on purpose: cancelled_quotes has always counted cancelled\nquote LEGS, each an independent Order with its own order_id, not quote\nobjects: a quote's own quote_id is client-supplied and optional (see\nquote.yaml), so it cannot serve as this list's key even when present."
           },
           "command_id": {
             "anyOf": [
@@ -49503,7 +49503,7 @@
             },
             "type": "array",
             "title": "Cancelled Quote Order Ids",
-            "description": "AR-0.5: the order ids counted in cancelled_quotes. Named \"*_order_ids\" rather\nthan \"*_quote_ids\" on purpose: cancelled_quotes has always counted cancelled\nquote LEGS, each an independent Order with its own order_id, not quote objects\n— a quote's own quote_id is client-supplied and optional (see quote.yaml), so\nit cannot serve as this list's key even when present."
+            "description": "AR-0.5: the order ids counted in cancelled_quotes. Named \"*_order_ids\" rather\nthan \"*_quote_ids\" on purpose: cancelled_quotes has always counted cancelled\nquote LEGS, each an independent Order with its own order_id, not quote\nobjects: a quote's own quote_id is client-supplied and optional (see\nquote.yaml), so it cannot serve as this list's key even when present."
           },
           "command_id": {
             "anyOf": [
@@ -49567,7 +49567,7 @@
             },
             "type": "array",
             "title": "Cancelled Quote Order Ids",
-            "description": "AR-0.5: the order ids counted in cancelled_quotes. Named \"*_order_ids\" rather\nthan \"*_quote_ids\" on purpose: cancelled_quotes has always counted cancelled\nquote LEGS, each an independent Order with its own order_id, not quote objects\n— a quote's own quote_id is client-supplied and optional (see quote.yaml), so\nit cannot serve as this list's key even when present."
+            "description": "AR-0.5: the order ids counted in cancelled_quotes. Named \"*_order_ids\" rather\nthan \"*_quote_ids\" on purpose: cancelled_quotes has always counted cancelled\nquote LEGS, each an independent Order with its own order_id, not quote\nobjects: a quote's own quote_id is client-supplied and optional (see\nquote.yaml), so it cannot serve as this list's key even when present."
           },
           "affected_gateways": {
             "type": "integer",
@@ -49580,7 +49580,7 @@
             },
             "type": "array",
             "title": "Affected Gateway Ids",
-            "description": "AR-0.5: the gateway ids counted in affected_gateways — every gateway that had\nat least one order or quote leg cancelled by this sweep."
+            "description": "AR-0.5: the gateway ids counted in affected_gateways: every gateway that had\nat least one order or quote leg cancelled by this sweep."
           },
           "command_id": {
             "anyOf": [
@@ -49673,7 +49673,7 @@
               }
             ],
             "title": "Corridor Low",
-            "description": "Flat, and named without the `corridor.` box it used to sit in.\n`_corridor_payload` returns `{corridor_low, corridor_high, expansion}` and\n`risk_state` nested that under a key called `corridor`, so the wire read\n`corridor.corridor_low` -- the prefix and the box saying the same thing twice.\nThe same helper is splatted *flat* into `circuit_breaker.halt`, so one\nproducer was emitting two shapes of one value. Flat here matches the event.\nSee design 29.2. Unit: display_price."
+            "description": "Flat, and named without the `corridor.` box it used to sit in.\n`_corridor_payload` returns `{corridor_low, corridor_high, expansion}` and\n`risk_state` nested that under a key called `corridor`, so the wire read\n`corridor.corridor_low`: the prefix and the box saying the same thing twice.\nThe same helper is splatted *flat* into `circuit_breaker.halt`, so one\nproducer was emitting two shapes of one value. Flat here matches the event.\nSee design 29.2. Unit: display_price."
           },
           "corridor_high": {
             "anyOf": [
@@ -50582,7 +50582,7 @@
           "is_seed": {
             "type": "boolean",
             "title": "Is Seed",
-            "description": "True when this order was created by config-driven startup seeding\n(market_maker_quotes / market_maker_combos in the engine config) rather than a\nlive gateway submission. Purely observational — nothing in the engine branches\non it; origin still governs routing. Lets a post-mortem tell a config\nbootstrap apart from real participant activity without depending on id-naming\nconventions. Absent on records written before this field existed."
+            "description": "True when this order was created by config-driven startup seeding\n(market_maker_quotes / market_maker_combos in the engine config) rather than a\nlive gateway submission. Purely observational: nothing in the engine branches\non it; origin still governs routing. Lets a post-mortem tell a config\nbootstrap apart from real participant activity without depending on id-naming\nconventions. Absent on records written before this field existed."
           },
           "quote_id": {
             "anyOf": [
@@ -50968,7 +50968,7 @@
               }
             ],
             "title": "Max Order Value",
-            "description": "Largest notional (`quantity * price`) a single order may carry. Absent when no\ncap is configured, and never evaluated for an order that carries no price on\nthe wire -- MARKET and IOC -- which the collar's price bands already skip for\nthe same reason. Unit: money."
+            "description": "Largest notional (`quantity * price`) a single order may carry. Absent when no\ncap is configured, and never evaluated for an order that carries no price on\nthe wire (MARKET and stops), which the collar's price bands already skip for\nthe same reason. Unit: money."
           }
         },
         "type": "object",
@@ -51676,7 +51676,7 @@
             "type": "string",
             "maxLength": 32,
             "title": "Gateway Id",
-            "description": "Owning gateway — the one piece of information OrderDisplay omits because its\nown topic already says it."
+            "description": "Owning gateway: the one piece of information OrderDisplay omits because its\nown topic already says it."
           },
           "id": {
             "type": "string",
@@ -51878,7 +51878,7 @@
           "is_seed": {
             "type": "boolean",
             "title": "Is Seed",
-            "description": "True when this order was created by config-driven startup seeding\n(market_maker_quotes / market_maker_combos in the engine config) rather than a\nlive gateway submission. Purely observational — nothing in the engine branches\non it; origin still governs routing. Lets a post-mortem tell a config\nbootstrap apart from real participant activity without depending on id-naming\nconventions. Absent on records written before this field existed."
+            "description": "True when this order was created by config-driven startup seeding\n(market_maker_quotes / market_maker_combos in the engine config) rather than a\nlive gateway submission. Purely observational: nothing in the engine branches\non it; origin still governs routing. Lets a post-mortem tell a config\nbootstrap apart from real participant activity without depending on id-naming\nconventions. Absent on records written before this field existed."
           },
           "quote_id": {
             "anyOf": [
@@ -51939,7 +51939,7 @@
           "arrival_seq"
         ],
         "title": "PriceLevelOrder",
-        "description": "One resting order as reported by order.price_level_orders — the same\nprojection as OrderDisplay (order_to_display_dict, including its ts_ns field —\nsee OrderDisplay's doc for why that one is not converted to display units the\nway price/stop_price/trail_offset are), with one field added: gateway_id.\nOrderDisplay can leave gateway_id topic-only because an order.orders reply is\nalways about a single, already-known gateway; a price_level_orders reply spans\nevery gateway resting at a symbol/price, so each record must say whose order\nit is. The generator has no type-extension mechanism, so this duplicates\nOrderDisplay's field list rather than referencing it — keep the two in sync by\nhand if OrderDisplay's fields change."
+        "description": "One resting order as reported by order.price_level_orders: the same projection\nas OrderDisplay (order_to_display_dict, including its ts_ns field; see\nOrderDisplay's doc for why that one is not converted to display units the way\nprice/stop_price/trail_offset are), with one field added: gateway_id.\nOrderDisplay can leave gateway_id topic-only because an order.orders reply is\nalways about a single, already-known gateway; a price_level_orders reply spans\nevery gateway resting at a symbol/price, so each record must say whose order\nit is. The generator has no type-extension mechanism, so this duplicates\nOrderDisplay's field list rather than referencing it: keep the two in sync by\nhand if OrderDisplay's fields change."
       },
       "PriceLevelView": {
         "properties": {
@@ -51990,7 +51990,7 @@
             },
             "type": "array",
             "title": "Orders",
-            "description": "Matching resting orders, ordered by price then arrival_seq — empty when\nrejected, or when nothing rests at the requested level."
+            "description": "Matching resting orders, ordered by price then arrival_seq; empty when\nrejected, or when nothing rests at the requested level."
           }
         },
         "type": "object",
@@ -52487,7 +52487,7 @@
           "status"
         ],
         "title": "QuoteLegSnapshot",
-        "description": "A leg as it stood when its quote left the book. No live qty/remaining here in\nthe sense the name suggests -- these are the final values, recorded at\nremoval, because once an order leaves the book its state is not available\nanywhere in the engine."
+        "description": "A leg as it stood when its quote left the book. No live qty/remaining here in\nthe sense the name suggests: these are the final values, recorded at removal,\nbecause once an order leaves the book its state is not available anywhere in\nthe engine."
       },
       "QuoteList": {
         "properties": {
@@ -52883,7 +52883,7 @@
           "config_version"
         ],
         "title": "Reference",
-        "description": "Engine to caller: every piece of static venue configuration in one round trip\n-- tick scales, risk levels, circuit-breaker ladders, index definitions and\nthe calendar -- with a hash that changes when any of it does."
+        "description": "Engine to caller: every piece of static venue configuration in one round trip\n(tick scales, risk levels, circuit-breaker ladders, index definitions and the\ncalendar) with a hash that changes when any of it does."
       },
       "ReferenceIndexes": {
         "properties": {
@@ -53096,7 +53096,7 @@
                 "type": "null"
               }
             ],
-            "description": "Both bands or neither -- section 16.2's combination."
+            "description": "Both bands or neither, section 16.2's combination."
           },
           "order_limits": {
             "anyOf": [
@@ -53107,7 +53107,7 @@
                 "type": "null"
               }
             ],
-            "description": "The symbol's order-size and notional caps. Configured per symbol and nowhere\nelse -- there is no level or global default -- so an absent cap is one that is\nnot enforced."
+            "description": "The symbol's order-size and notional caps. Configured per symbol and nowhere\nelse (there is no level or global default), so an absent cap is one that is\nnot enforced."
           },
           "circuit_breaker": {
             "anyOf": [
@@ -53513,7 +53513,7 @@
                 "type": "null"
               }
             ],
-            "description": "The level's default bands, which a symbol may override. Absent when the level\nconfigures none -- previously an empty `collar` object, which said the same\nthing in more bytes."
+            "description": "The level's default bands, which a symbol may override. Absent when the level\nconfigures none: previously an empty `collar` object, which said the same\nthing in more bytes."
           }
         },
         "type": "object",
@@ -53560,7 +53560,7 @@
             "type": "string",
             "maxLength": 32,
             "title": "State Since",
-            "description": "UTC instant the engine entered `state` -- its last accepted transition, else\nits start -- as `YYYY-MM-DDTHH:MM:SS.mmmZ`. Lets a caller tell a state left\nover from an earlier day, such as a `CONTINUOUS` whose close never came, from\nthe same state entered today."
+            "description": "UTC instant the engine entered `state` (its last accepted transition, else its\nstart) as `YYYY-MM-DDTHH:MM:SS.mmmZ`. Lets a caller tell a state left over\nfrom an earlier day, such as a `CONTINUOUS` whose close never came, from the\nsame state entered today."
           },
           "sessions_enabled": {
             "type": "boolean",
@@ -53803,7 +53803,7 @@
           "closing_auction_end"
         ],
         "title": "SessionTimes",
-        "description": "The trading day's clock, as five wall-clock times. Carried by\n`system.session_schedule` and, nested inside `ReferenceSchedule`, by\n`system.reference` -- one shape declared once rather than two declarations\nthat can drift apart. The values are strings because that is what the config\nfile holds and what every consumer renders. Individually nullable at the wire\nlevel for structural uniformity, though in practice all five are always\npopulated together: `config_loader` rejects a `schedule:` day block that\ndefines some of the five keys but not all."
+        "description": "The trading day's clock, as five wall-clock times. Carried by\n`system.session_schedule` and, nested inside `ReferenceSchedule`, by\n`system.reference`: one shape declared once rather than two declarations that\ncan drift apart. The values are strings because that is what the config file\nholds and what every consumer renders. Individually nullable at the wire level\nfor structural uniformity, though in practice all five are always populated\ntogether: `config_loader` rejects a `schedule:` day block that defines some of\nthe five keys but not all."
       },
       "SessionTransitionRequest": {
         "properties": {
@@ -54152,7 +54152,7 @@
             },
             "type": "array",
             "title": "Cancelled Quote Order Ids",
-            "description": "AR-0.5: the order ids counted in cancelled_quotes. Named \"*_order_ids\" rather\nthan \"*_quote_ids\" on purpose: cancelled_quotes has always counted cancelled\nquote LEGS, each an independent Order with its own order_id, not quote objects\n— a quote's own quote_id is client-supplied and optional (see quote.yaml), so\nit cannot serve as this list's key even when present."
+            "description": "AR-0.5: the order ids counted in cancelled_quotes. Named \"*_order_ids\" rather\nthan \"*_quote_ids\" on purpose: cancelled_quotes has always counted cancelled\nquote LEGS, each an independent Order with its own order_id, not quote\nobjects: a quote's own quote_id is client-supplied and optional (see\nquote.yaml), so it cannot serve as this list's key even when present."
           },
           "command_id": {
             "anyOf": [
@@ -54242,7 +54242,7 @@
               }
             ],
             "title": "Enforce Mm Obligation",
-            "description": "Whether this caller carries a market-making obligation on this instrument.\nAbsent when the caller is not a configured gateway -- regime 3 rather than\n`false`, because \"no obligation configured\" and \"obligation explicitly\ndisabled\" are different answers and the console renders them differently."
+            "description": "Whether this caller carries a market-making obligation on this instrument.\nAbsent when the caller is not a configured gateway: regime 3 rather than\n`false`, because \"no obligation configured\" and \"obligation explicitly\ndisabled\" are different answers and the console renders them differently."
           },
           "mm_max_spread_ticks": {
             "anyOf": [
@@ -54281,6 +54281,67 @@
             ],
             "title": "Prev Close",
             "description": "Previous session's closing reference price, from persisted book stats. Absent\non an instrument that has never closed, which is a real state on the first day\nof a deployment. Unit: display_price."
+          },
+          "collar_reference_price_ticks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collar Reference Price Ticks",
+            "description": "The collar's static reference now, as in `risk.band`. The engine publishes\n`risk.band` at its start, before a client has subscribed, and again at each\nclose; a client that starts after the engine reads the band here (X89). It is\nnot always `prev_close`: after a halted close whose backstop printed nothing\nit is that print. Absent on an instrument without a collar. Unit: ticks."
+          },
+          "collar_static_low_ticks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collar Static Low Ticks",
+            "description": "The static band's low end, as in `risk.band`. Absent with the reference. Unit:\nticks."
+          },
+          "collar_static_high_ticks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collar Static High Ticks",
+            "description": "The static band's high end, as in `risk.band`. Absent with the reference.\nUnit: ticks."
+          },
+          "collar_dynamic_band_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collar Dynamic Band Pct",
+            "description": "The dynamic band's half-width as a fraction of the last trade price (0.03 = 3\n%), as in `risk.band`. Absent with the reference."
+          },
+          "last_trade_price_ticks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Trade Price Ticks",
+            "description": "The last trade the engine holds for the instrument, the centre of the dynamic\nband. Absent before the instrument's first trade. Unit: ticks."
           }
         },
         "type": "object",
@@ -54390,7 +54451,7 @@
           "symbol"
         ],
         "title": "SymbolRiskState",
-        "description": "One symbol's live risk state. Was a map entry keyed by symbol -- section\n19.2's shape for the twelfth time."
+        "description": "One symbol's live risk state. Was a map entry keyed by symbol: section 19.2's\nshape for the twelfth time."
       },
       "SymbolValue": {
         "properties": {
@@ -54505,7 +54566,7 @@
             "type": "integer",
             "minimum": 0.0,
             "title": "Ts Ns",
-            "description": "Epoch nanoseconds, carried through unscaled -- identical to the trade.executed\nprint this row mirrors. Unit: epoch_nanos."
+            "description": "Epoch nanoseconds, carried through unscaled, identical to the trade.executed\nprint this row mirrors. Unit: epoch_nanos."
           },
           "price_ticks": {
             "type": "integer",
@@ -54838,7 +54899,7 @@
           "upcoming_holidays"
         ],
         "title": "WeeklySchedule",
-        "description": "A fully-resolved weekly session schedule: one `SessionTimes` per weekday\n(mon..sun, any of which may be null for CLOSED) plus a separate holidays\nentry, mirroring `edumatcher.engine.config_loader.ScheduleConfig`. The\n`weekdays`/ `weekend` shortcuts and per-day overrides in the YAML are already\nresolved by the time this is built -- every field here is one concrete day,\nnever a shortcut. `today`/`today_is_holiday` are a server-computed\nconvenience: the engine already runs the same `python-holidays` lookup for pm-\nscheduler, so it resolves \"which entry applies right now\" once and publishes\nthe answer, rather than making every client (in particular a browser) carry\nits own holiday calendar just to answer that one question. `today` is still\n`SessionTimes | null` -- null means CLOSED today, exactly like any other day\nslot. \"Today\" is the business date in the session timezone\n(`locale.session_timezone`), resolved for each reply, so a long run never\nreports yesterday. `upcoming_holidays` answers the next question, \"when is the\nexchange next on its holiday schedule\", the same way. It is computed when the\nrecord is built and covers a year, so a client picks the first entry on or\nafter its own today rather than trusting the list to start there."
+        "description": "A fully-resolved weekly session schedule: one `SessionTimes` per weekday\n(mon..sun, any of which may be null for CLOSED) plus a separate holidays\nentry, mirroring `edumatcher.engine.config_loader.ScheduleConfig`. The\n`weekdays`/ `weekend` shortcuts and per-day overrides in the YAML are already\nresolved by the time this is built: every field here is one concrete day,\nnever a shortcut. `today`/`today_is_holiday` are a server-computed\nconvenience: the engine already runs the same `python-holidays` lookup for pm-\nscheduler, so it resolves \"which entry applies right now\" once and publishes\nthe answer, rather than making every client (in particular a browser) carry\nits own holiday calendar just to answer that one question. `today` is still\n`SessionTimes | null`: null means CLOSED today, exactly like any other day\nslot. \"Today\" is the business date in the session timezone\n(`locale.session_timezone`), resolved for each reply, so a long run never\nreports yesterday. `upcoming_holidays` answers the next question, \"when is the\nexchange next on its holiday schedule\", the same way. It is computed when the\nrecord is built and covers a year, so a client picks the first entry on or\nafter its own today rather than trusting the list to start there."
       }
     },
     "securitySchemes": {

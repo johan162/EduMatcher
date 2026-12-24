@@ -3,24 +3,24 @@
 !!! note "Learning objectives"
     After working through this chapter you will be able to:
 
-    - **Say where the time goes** — read the engine's latency budget and the
+    - **Say where the time goes**: read the engine's latency budget and the
       profile of one order, and explain why no single function dominates
-    - **Choose the right data representation** — integer ticks, `__slots__`,
-      frozen slotted messages — and know what each really buys on *your*
+    - **Choose the right data representation**: integer ticks, `__slots__`,
+      frozen slotted messages, and know what each really buys on *your*
       interpreter (the numbers have changed since Python 3.10)
-    - **Avoid construction and conversion costs** — enum lookup tables,
+    - **Avoid construction and conversion costs**: enum lookup tables,
       `__new__` plus direct slot writes, unchecked message builders, cheap ids
-    - **Explain the algorithmic choices** — heaps, lazy deletion with
+    - **Explain the algorithmic choices**: heaps, lazy deletion with
       amortised compaction, the price-level index, and why each cancel is O(1)
-    - **Explain the "do it later" techniques** — throttled snapshots,
+    - **Explain the "do it later" techniques**: throttled snapshots,
       checkpoints, counters differenced by `pm-monitor`, and *sampled*
       instrumentation with preallocated ring buffers
-    - **Explain the garbage-collection policy** — why a full collection costs
+    - **Explain the garbage-collection policy**: why a full collection costs
       tens of milliseconds, what `gc.freeze()` and idle-time collection do,
       and how `GcPolicy` arms the freeze after the open
-    - **Answer the Java question** — why object pooling is not the Python
+    - **Answer the Java question**: why object pooling is not the Python
       answer, and what plays its role here
-    - **Measure honestly** — avoid the bimodal-benchmark trap, and follow the
+    - **Measure honestly**: avoid the bimodal-benchmark trap, and follow the
       rule that decides whether a micro-optimisation may enter the code
 
 !!! tip "How to read this chapter"
@@ -51,7 +51,7 @@ lookup tables built at import time, a hand-rolled `__new__` constructor, a
 None of them is clever for its own sake. Each is the result of a measurement,
 and each has a *cost* in readability that the measurement had to justify.
 This chapter collects them in one place, explains the mechanism behind each,
-and — just as important — says which common "optimisations" were tried and
+and, just as important, says which common "optimisations" were tried and
 rejected.
 
 ### What "fast" means here
@@ -106,7 +106,7 @@ flowchart LR
     C -->|"ZeroMQ PUB"| D["Gateways,<br/>market data,<br/>audit, clearing"]
 ```
 
-*Figure 1 — The in-process budget for one order is about 39 µs (it was 54 µs
+*Figure 1: The in-process budget for one order is about 39 µs (it was 54 µs
 before the gateway-leg work of [Cheaper construction and conversion](#cheaper-construction-and-conversion)). The engine leg is the smaller half.*
 
 The first finding of that study is worth stating plainly: the benchmark that
@@ -119,7 +119,7 @@ Inside the engine leg there is no single hotspot. A profile of 20 000 orders
 
 | Component | Share of time | Calls per order |
 |---|---:|---:|
-| `_handle_new_order` — its own bytecode | **28 %** | 1 |
+| `_handle_new_order`: its own bytecode | **28 %** | 1 |
 | `dict.get` | 7.5 % | **28.8** |
 | `Order.from_dict` | 7.2 % | 1 |
 | `_apply_fill` | 3.4 % | 0.5 |
@@ -130,9 +130,9 @@ Inside the engine leg there is no single hotspot. A profile of 20 000 orders
 | `enum.__get__` (the `.value` descriptor) | 1.9 % | 3.5 |
 | `logging.isEnabledFor` | 1.4 % | 5.5 |
 
-The largest line is a function of several hundred lines executing a long checklist — gateway
+The largest line is a function of several hundred lines executing a long checklist (gateway
 status, symbol allowlist, validation, session, halt, collar, matching phase,
-self-match prevention — most of which does not apply to most orders. That is
+self-match prevention), most of which does not apply to most orders. That is
 what "more logic on the hot path" looks like in a profile: **not one
 expensive call, but a hundred cheap ones**. This is why the techniques below
 are individually small, and why the project insists each one be measured.
@@ -158,7 +158,7 @@ edge (`from_ticks`). The reasons are correctness first and speed second:
 - Integer comparison is the cheapest comparison Python has, and the heap
   compares keys on every push and pop.
 - Small integers (−5 to 256) are cached by the interpreter; larger ones are
-  cheap, immutable and — importantly for GC — **not tracked by the cyclic
+  cheap, immutable and, importantly for GC, **not tracked by the cyclic
   collector** (see [What CPython's collector actually does](#what-cpythons-collector-actually-does)).
 
 ```python
@@ -185,7 +185,7 @@ flowchart LR
     end
 ```
 
-*Figure 2 — Where the attributes live.*
+*Figure 2: Where the attributes live.*
 
 The engine uses slots on every high-volume object:
 
@@ -239,7 +239,7 @@ classes. Re-measured here, on an 18-field dataclass:
     holds tens of thousands of them. Slots also give a safety property: a
     typo such as `order.remaning_qty = 0` raises `AttributeError` instead of
     silently creating a new attribute. Keep the slots, but when you write
-    about them, claim memory, construction cost and typo-safety — not
+    about them, claim memory, construction cost and typo-safety, not
     attribute speed. If you re-measure and want to update the comment in
     `models/order.py`, do.
 
@@ -259,7 +259,7 @@ classes. Re-measured here, on an 18-field dataclass:
 ### Frozen messages
 
 The generated message records (`models/generated/`) are
-`@dataclass(frozen=True, slots=True)`. Frozen is not a performance feature —
+`@dataclass(frozen=True, slots=True)`. Frozen is not a performance feature:
 it makes the records hashable and immutable, which the audit and replay code
 relies on. It is included here because the combination shows the intended
 default: **generated value objects are small, immutable and slotted**.
@@ -294,7 +294,7 @@ Measured here, building a slotted 18-field object from a dictionary:
 
 | Method | Time |
 |---|---:|
-| `S(**d)` — generated `__init__` with keyword arguments | 2 505 ns |
+| `S(**d)`: generated `__init__` with keyword arguments | 2 505 ns |
 | `object.__new__` + 18 direct slot writes | **501 ns** (5× faster) |
 
 The dominant cost of `S(**d)` is not the field stores but the argument
@@ -343,9 +343,9 @@ Messages are built by functions generated from the YAML specification (see
 [Message Generation](../part-4-developing/040-message-generation.md)). Each
 message has two builders:
 
-- `make_order_new(...)` — **validating**: dict → dataclass → `validate()` →
+- `make_order_new(...)`: **validating**: dict → dataclass → `validate()` →
   dict. About 7.3 µs.
-- `make_order_new_unchecked(...)` — **no validation, no dataclass round
+- `make_order_new_unchecked(...)`: **no validation, no dataclass round
   trip**. About 2.4 µs.
 
 Of the 5 µs difference, only 0.36 µs is `validate()` itself; the other 4.6 µs
@@ -385,8 +385,8 @@ and must fail when the guarantee changes.
 ### Cheap ids
 
 Order ids were `str(uuid.uuid4())` (1 218 ns here) and are now
-`os.urandom(16).hex()` (**170 ns**, 7× faster). The entropy is identical —
-128 bits from the OS random source — so the collision argument is unchanged,
+`os.urandom(16).hex()` (**170 ns**, 7× faster). The entropy is identical
+(128 bits from the OS random source), so the collision argument is unchanged,
 which matters because several processes mint order ids with no
 coordination. The extra time in `uuid4` is entirely `UUID` object
 construction and dashed formatting; nothing in the system parses an order id
@@ -424,7 +424,7 @@ A 12-key order payload, measured here:
 
 `orjson.dumps` returns `bytes`, which is what ZeroMQ wants, so the extra
 `.encode()` step disappears as well. With two to four encodes per aggressive
-order, this single swap saves several microseconds — more than every
+order, this single swap saves several microseconds: more than every
 micro-optimisation in [Cheaper construction and conversion](#cheaper-construction-and-conversion) combined, which is the "macro before micro" rule in
 numbers.
 
@@ -501,7 +501,7 @@ flowchart LR
     B -->|"dead entries outnumber<br/>live ones 2:1"| D["<b>3'. Compacted</b><br/>_compact_heaps rebuilds<br/>heap: A B D E"]
 ```
 
-*Figure 3 — A cancelled order stays in the heap as a dead entry until
+*Figure 3: A cancelled order stays in the heap as a dead entry until
 either `_peek` reaches it or `_compact_heaps` sweeps the heap.*
 
 Dead entries are removed in two places:
@@ -528,8 +528,8 @@ def _compact_heaps(self) -> None:
 
 Rebuilding costs O(n) but happens only after Ω(n) removals, so the cost is
 **amortised O(1) per cancel**. This matters in practice: an AI swarm cancels
-thousands of stale orders a minute, and without compaction the heaps — each
-entry keeping its `Order` alive and every snapshot walking them in full —
+thousands of stale orders a minute, and without compaction the heaps (each
+entry keeping its `Order` alive and every snapshot walking them in full)
 would grow for the life of the process. That was a real memory defect before
 compaction existed.
 
@@ -568,7 +568,7 @@ def _sweep(self, order, ...):
 Measured here, reading one attribute a million times through a slotted
 object costs 31.6 ms against 28.7 ms through a local: about **3 ns per read**.
 That is why the rule in the notes is "over N price levels this saves 0.2–0.8
-µs per aggressive order" — real, but only inside a loop, and only where a
+µs per aggressive order": real, but only inside a loop, and only where a
 profile asks for it.
 
 ### Constants built once
@@ -635,7 +635,7 @@ flowchart TB
     MT -.->|"1 pass in 16"| X4["maintenance timing sample"]
 ```
 
-*Figure 4 — Hot path (solid) versus the work done around it (dotted).*
+*Figure 4: Hot path (solid) versus the work done around it (dotted).*
 
 ### Throttled and batched publication
 
@@ -722,7 +722,7 @@ samples are statistically indistinguishable from percentiles over all of
 them at any rate where percentiles mean anything.
 
 The samples are stored in a ring buffer that is allocated once and never
-resized — the closest Python gets to the Java habit of preallocating:
+resized, the closest Python gets to the Java habit of preallocating:
 
 ```python
 # engine/metrics.py
@@ -756,7 +756,7 @@ flowchart LR
     s5 -. "wraps to 0" .-> s0
 ```
 
-*Figure 5 — A mask-indexed ring: writes overwrite the oldest sample, memory is
+*Figure 5: A mask-indexed ring: writes overwrite the oldest sample, memory is
 constant, and the hot path allocates nothing.*
 
 Two details follow the same philosophy. The ring holds **plain ints**, which
@@ -788,7 +788,7 @@ CPython manages memory with two mechanisms:
    periodically over *container objects* (those that can hold references:
    instances, lists, dicts, tuples of objects), organised into three
    *generations*. Young objects are scanned often, survivors are promoted, and
-   generation 2 is scanned rarely — but when it is, **it scans every tracked
+   generation 2 is scanned rarely, but when it is, **it scans every tracked
    object in the process**.
 
 In this engine the second mechanism finds almost nothing. Measured on a run
@@ -831,7 +831,7 @@ sequenceDiagram
     E-->>Q: acks (slow: this is the p99 / max)
 ```
 
-*Figure 6 — A pause is invisible in throughput and dominates the tail.*
+*Figure 6: A pause is invisible in throughput and dominates the tail.*
 
 This is the reason the dashboard's engine-latency row shows both
 `handle_us_p99_ex_gc` (the p99 with collection time subtracted) and
@@ -909,7 +909,7 @@ flowchart LR
     D --> E["<b>Steady state</b><br/>growth is slow;<br/>idle ticks do the housekeeping"]
 ```
 
-*Figure 7 — The freeze belongs after the ramp, not before it.*
+*Figure 7: The freeze belongs after the ramp, not before it.*
 
 The same ramp is why `pm-monitor` must not raise a *memory growth* warning at
 the open (the RSS growth rule ignores growth that is concentrated in the last
@@ -957,7 +957,7 @@ CPython it mostly does not transfer.
 | Avoid `new` cost | Small objects come from **pymalloc**, an arena allocator that already recycles freed blocks; there is usually no `malloc` call. Free lists exist for ints, floats, tuples and frames. A Python-level pool would sit on top of a pool |
 | Avoid GC from short-lived garbage | Short-lived objects are freed by **reference counting** the instant they die; the cyclic collector never sees them |
 | Reset cost is small | Resetting every field of a recycled `Order` is as much work as `__new__` plus slot writes ([Bypass the generated `__init__`](#bypass-the-generated-__init__): ~500 ns), and the pooled object still carries GC tracking |
-| Reuse is safe | A recycled `Order` that something still references silently shows another order's data — a correctness hazard that matters in a matching engine |
+| Reuse is safe | A recycled `Order` that something still references silently shows another order's data: a correctness hazard that matters in a matching engine |
 
 What plays the role of pooling here instead:
 
@@ -967,7 +967,7 @@ What plays the role of pooling here instead:
 - **Fewer tracked objects**: slots ([`__slots__`: what it does, and what it buys](#__slots__-what-it-does-and-what-it-buys)), plain ints in rings, tuples of
   ints for keys. What the collector does not track, it does not scan.
 - **Keeping the collector away** from what is long-lived ([Garbage collection](#garbage-collection)).
-- **A compiled core** — a C/Rust extension for the book — is the only route
+- **A compiled core**, a C/Rust extension for the book, is the only route
   to Java-style control over allocation. It is a large architectural step and
   would cost the readability that is this project's purpose; nothing in the
   current measurements calls for it.
@@ -1018,8 +1018,8 @@ your problem; if `p99` is much larger, look at `gc_pause_us_max`.
 
 The pair `p99` versus `p99_cpu` asks the other question: was the engine
 computing, or waiting? If `p99` is much larger than `p99_cpu`, the engine
-thread was off the CPU in the middle of a message — waiting for the GIL
-held by another thread, pre-empted by the OS, or blocked on I/O — and
+thread was off the CPU in the middle of a message (waiting for the GIL
+held by another thread, pre-empted by the OS, or blocked on I/O), and
 making the matching code faster will not help. For the worst case, the
 engine logs the slowest sampled message of each beacon window that took
 10 ms or more, once, at WARNING (the engine logs at WARNING by default,
@@ -1129,7 +1129,7 @@ flowchart TD
     I -->|yes| K["Record number + reason in<br/>docs-design/perf-notes.md;<br/>keep the code comment about the invariant"]
 ```
 
-*Figure 8 — The decision procedure behind every item in this chapter.*
+*Figure 8: The decision procedure behind every item in this chapter.*
 
 1. Is there a profile of the *whole* path that names this code?
 2. Is the saving more than 1 % of that profile?

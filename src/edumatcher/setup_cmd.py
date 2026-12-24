@@ -3,7 +3,9 @@ pm-setup — Bootstrap an EduMatcher session directory.
 
 Run once after installation (pipx install edumatcher) to:
   1. Create the data directory where engine state is stored.
-  2. Compile and deploy an example config so the exchange can start.
+  2. Build the company database ``<DATA_DIR>/companies.db`` when it is
+     missing, and compile and deploy an example config so the exchange can
+     start.
   3. Print the shell environment snippet to add to your shell profile.
 
 The example is compiled to ``<DATA_DIR>/ref_data/engine_config.json`` — the
@@ -152,6 +154,23 @@ def main() -> None:
             print(f"  ✗ Could not create data directory: {data_dir}", file=sys.stderr)
             print(f"    {exc}", file=sys.stderr)
             sys.exit(1)
+
+    # The company profiles behind GET /companies/{symbol}; every bundled
+    # example's symbols have one. Built only when missing, so companies added
+    # with pm-compdb-cli survive a re-run. compdb imports edumatcher.config,
+    # which resolves the data directory: make it this one, which exists now.
+    companies = data_dir / "companies.db"
+    if companies.exists():
+        print(f"  ✓ Company database kept:           {companies}")
+    else:
+        os.environ["EDUMATCHER_DATA_DIR"] = str(data_dir)
+        from edumatcher.compdb.store import CompanyError, build, load_seed
+
+        try:
+            build(companies, load_seed())
+            print(f"  ✓ Company database built:          {companies}")
+        except CompanyError as exc:
+            print(f"  ✗ Company database not built: {exc}", file=sys.stderr)
 
     # -----------------------------------------------------------------------
     # 3. Compile and deploy the selected bundled example engine_config.yaml

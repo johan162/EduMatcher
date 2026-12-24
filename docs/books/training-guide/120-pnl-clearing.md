@@ -380,6 +380,7 @@ pm-clearing-cli --raw-output positions --gateway TRADER01 --symbol AAPL
 ```
 
 Rules:
+
 - `avg_cost` **is** normalized like the other price columns. It holds fractional ticks, so without normalization it would render 100x off next to `mark_price`
 - Fields like `mark_price`, `realized_pnl`, `unrealized_pnl`, `buy_notional`, `sell_notional` are normalized by default
 
@@ -543,6 +544,7 @@ pm-clearing-cli daily --date "$(date +%F)" --gateway TRADER01
 ```
 
 Key fields:
+
 - `traded_qty`, `traded_notional`: this gateway's activity for the day; across
   gateways the same trade contributes once to each counterparty
 - `buy_qty`, `sell_qty`, `buy_notional`, `sell_notional`: side breakdown
@@ -595,6 +597,7 @@ pm-clearing-cli reconcile --from "$(date +%F)" --to "$(date +%F)"
 ```
 
 Expected:
+
 - `OK — no discrepancies found.` when consistent
 - Rows showing side / date / gateway / symbol / quantity-diff / notional-diff if not
 

@@ -155,8 +155,9 @@ or a page does not open, see
 
 ### What you just started
 
-One container runs the exchange: the engine and about fifteen supporting
-processes (sixteen in all, including the market-maker bot), started in the right order by the process manager `pm-opctl-cli`.
+One container runs the exchange: sixteen processes (the engine, fourteen
+supporting processes and the market-maker bot), started in the right order by
+the process manager `pm-opctl-cli`.
 Eight more containers run the browser applications. They share a private
 network, which is why nothing asked you for an address. The bundled
 configuration is called `s10-basic`: ten symbols, four participants
@@ -236,7 +237,8 @@ pm-opctl-cli list       # one line per process, with its health
 ```
 
 `pm-opctl-cli stop` stops them all again. The next chapter also shows how to
-start just the two or three processes a first trade needs, one terminal each: the slow way, and the best way to see what every process does.
+start just the two or three processes a first trade needs, one terminal each:
+the slow way, and the best way to see what every process does.
 
 !!! note "Browser applications on the Python route"
     The browser applications are web projects of their own and are not part
@@ -293,6 +295,7 @@ These are the files you will meet first:
 | `stats.db` | `pm-stats` | Every trade and the daily open, high, low, close and volume (`pm-stats-cli`) |
 | `clearing.db` | `pm-clearing` | Positions and profit or loss per participant (`pm-clearing-cli`) |
 | `audit.log`, `audit/` | `pm-audit` | Every message of the day, and earlier days compressed (`pm-audit-cli`) |
+| `companies.db` | set-up, once | The made-up company behind each symbol (`pm-compdb-cli`, the Trading GUI's Company tab) |
 | `log.db` | `pm-log-srv` | The operational log of every process (`pm-log-cli`, the Log Operator Console) |
 | `metrics.db` | `pm-monitor` | The health history behind the Operator Dashboard |
 | `gtc_orders.json`, `book_stats.json` | `pm-engine` | Orders saved between runs and each symbol's last prices |

@@ -41,10 +41,10 @@ from edumatcher.models.generated.index import (
 
 _FORMATS = ("table", "json")
 
-# Corporate-action types pm-index's _handle_corp_action supports today.
-# See src/edumatcher/index/main.py::IndexProcess._handle_corp_action.
-_SPLIT = "SPLIT"
-_CASH_DIVIDEND = "CASH_DIVIDEND"
+# The one corporate action this tool sends. pm-index also takes SPLIT and
+# CASH_DIVIDEND on index.corp_action, which the exchange-wide corporate
+# action sends from 1.1.0; an index-only split or dividend is undone by the
+# symbol's next trade, so this tool has none (corporate-actions design Q0).
 _SHARES_ISSUANCE = "SHARES_ISSUANCE"
 
 
@@ -87,20 +87,6 @@ def _print_dry_run(topic: str, payload: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 # Client-side validators
 # ---------------------------------------------------------------------------
-
-
-def _parse_ratio(raw: str) -> tuple[int, int]:
-    """Parse an 'N:M' split ratio string into (numerator, denominator)."""
-    parts = raw.split(":")
-    if len(parts) != 2:
-        raise ValueError(f"--ratio must be in N:M form (e.g. 4:1), got {raw!r}")
-    try:
-        numerator, denominator = int(parts[0]), int(parts[1])
-    except ValueError as exc:
-        raise ValueError(f"--ratio components must be integers, got {raw!r}") from exc
-    if numerator <= 0 or denominator <= 0:
-        raise ValueError(f"--ratio components must both be positive, got {raw!r}")
-    return numerator, denominator
 
 
 def _require_positive(value: float, flag: str) -> None:
@@ -149,8 +135,6 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "Examples:\n"
-            "  pm-index-admin-cli --id OPS01 split --index TECH10 --sym AAPL --ratio 4:1\n"
-            "  pm-index-admin-cli --id OPS01 dividend --index TECH10 --sym MSFT --amount 0.75\n"
             "  pm-index-admin-cli --id OPS01 shares --index TECH10 --sym AAPL --new-shares 15200000000\n"
             "  pm-index-admin-cli --id OPS01 shares --index TECH10 --sym AAPL --delta -800000000\n"
             "  pm-index-admin-cli --id OPS01 add --index TECH10 --sym NVDA --shares 2470000000 --price 118.50\n"
@@ -213,29 +197,6 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     sub = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
-
-    # ---- split ----
-    p = sub.add_parser("split", help="Apply a stock split (or reverse split)")
-    p.add_argument("--index", required=True, metavar="INDEX_ID", help="Index ID")
-    p.add_argument("--sym", required=True, metavar="SYMBOL", help="Constituent symbol")
-    p.add_argument(
-        "--ratio",
-        required=True,
-        metavar="N:M",
-        help="Split ratio, e.g. 4:1 for a 4-for-1 split, 1:10 for a 1-for-10 reverse split",
-    )
-
-    # ---- dividend ----
-    p = sub.add_parser("dividend", help="Apply a cash dividend adjustment")
-    p.add_argument("--index", required=True, metavar="INDEX_ID", help="Index ID")
-    p.add_argument("--sym", required=True, metavar="SYMBOL", help="Constituent symbol")
-    p.add_argument(
-        "--amount",
-        required=True,
-        type=float,
-        metavar="AMOUNT",
-        help="Dividend per share, in price units. Must be > 0.",
-    )
 
     # ---- shares ----
     p = sub.add_parser(
@@ -332,84 +293,6 @@ def build_parser() -> argparse.ArgumentParser:
 # Each returns True (accepted / success) or False (rejected / validation
 # failure). main() maps this to the process exit code.
 # ---------------------------------------------------------------------------
-
-
-def _cmd_split(client: ExchangeCommandClient, args: argparse.Namespace) -> bool:
-    numerator, denominator = _parse_ratio(args.ratio)
-
-    if args.dry_run:
-        _print_dry_run(
-            TOPIC_INDEX_CORP_ACTION,
-            {
-                "action": _SPLIT,
-                "index_id": args.index.upper(),
-                "symbol": args.sym.upper(),
-                "gateway_id": args.id.upper(),
-                "ratio_numerator": numerator,
-                "ratio_denominator": denominator,
-            },
-        )
-        return True
-
-    if not _confirm(
-        f"This will apply a SPLIT ({numerator}:{denominator}) to "
-        f"{args.sym.upper()} in index {args.index.upper()}. Continue?",
-        args.yes,
-    ):
-        return False
-
-    result = client.index_corp_action(
-        args.index,
-        action=_SPLIT,
-        symbol=args.sym,
-        ratio_numerator=numerator,
-        ratio_denominator=denominator,
-    )
-    return _report(
-        result,
-        f"SPLIT OK   {args.index.upper()}  {args.sym.upper()}  "
-        f"ratio={numerator}:{denominator}  "
-        f"new_level={result.get('level')}  new_divisor={result.get('divisor')}",
-        args.format,
-    )
-
-
-def _cmd_dividend(client: ExchangeCommandClient, args: argparse.Namespace) -> bool:
-    _require_positive(args.amount, "--amount")
-
-    if args.dry_run:
-        _print_dry_run(
-            TOPIC_INDEX_CORP_ACTION,
-            {
-                "action": _CASH_DIVIDEND,
-                "index_id": args.index.upper(),
-                "symbol": args.sym.upper(),
-                "gateway_id": args.id.upper(),
-                "dividend_per_share": args.amount,
-            },
-        )
-        return True
-
-    if not _confirm(
-        f"This will apply a CASH_DIVIDEND ({args.amount}) to "
-        f"{args.sym.upper()} in index {args.index.upper()}. Continue?",
-        args.yes,
-    ):
-        return False
-
-    result = client.index_corp_action(
-        args.index,
-        action=_CASH_DIVIDEND,
-        symbol=args.sym,
-        dividend_per_share=args.amount,
-    )
-    return _report(
-        result,
-        f"CASH_DIVIDEND OK   {args.index.upper()}  {args.sym.upper()}  "
-        f"amount={args.amount}  "
-        f"new_level={result.get('level')}  new_divisor={result.get('divisor')}",
-        args.format,
-    )
 
 
 def _cmd_shares(client: ExchangeCommandClient, args: argparse.Namespace) -> bool:
@@ -587,8 +470,6 @@ def _cmd_history(client: ExchangeCommandClient, args: argparse.Namespace) -> boo
 
 
 _HANDLERS = {
-    "split": _cmd_split,
-    "dividend": _cmd_dividend,
     "shares": _cmd_shares,
     "add": _cmd_add,
     "delist": _cmd_delist,

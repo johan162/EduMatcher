@@ -1,6 +1,6 @@
 ---
 name: order-ops
-description: Place, amend, replace and cancel orders on an EduMatcher exchange through the edumatcher MCP tools, including OCO (one-cancels-other) pairs and all-or-none combo orders. Use when the user asks to buy, sell, enter a limit/stop/iceberg/trailing order, modify or cancel an order, flatten or cancel everything, set a take-profit/stop-loss bracket, or trade several symbols atomically.
+description: Place, amend, replace and cancel orders on an EduMatcher exchange through the edumatcher MCP tools, including OCO (one-cancels-other) pairs and all-or-none combo orders. Use when the user asks to buy, sell, enter a limit/stop/iceberg/trailing order, modify or cancel an order, flatten or cancel everything, set a take-profit/stop-loss bracket, or enter a multi-symbol combo.
 ---
 
 # Order operations
@@ -76,7 +76,8 @@ cancelled. Typical bracket for a long position of 100:
 
 ## Combos (`place_combo`)
 
-All-or-none across 2–10 legs, e.g. a pair trade:
+An AON combo of 2–10 legs, each a child order on its own book, e.g. a pair
+trade:
 
 ```json
 {"combo_id": "pair-1", "legs": [
@@ -84,7 +85,13 @@ All-or-none across 2–10 legs, e.g. a pair trade:
   {"symbol": "PEP", "side": "SELL", "order_type": "LIMIT", "quantity": 100, "price": 170.50}]}
 ```
 
-Either every leg fills or none does. Cancel with `cancel_combo(combo_id)`.
+AON guards the entry only: if every leg can fill completely now, the legs are
+matched; otherwise none is matched on entry and all rest. Later fills are not
+atomic, so a combo carries **leg risk**: one leg can fill while another never
+does. The combo then ends `FAILED` (or `CANCELLED` when you cancel it), the
+open legs are cancelled, and the filled leg stays a real position. Follow
+`combo.status` events (`PARTIALLY_MATCHED`, `MATCHED`, `FAILED`) and tell the
+user about any leg left filled. Cancel with `cancel_combo(combo_id)`.
 
 ## Report
 

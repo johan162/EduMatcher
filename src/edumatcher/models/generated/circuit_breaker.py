@@ -68,7 +68,7 @@ _CIRCUIT_BREAKER_HALT_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "enum",
         "unit": None,
         "required": False,
-        "doc": "What put the symbol into the halt. Mirrors `CircuitBreakerState.halt_source`, which is `None` only while no halt is in effect -- so the key is present on every halt event.",
+        "doc": "What put the symbol into the halt. Mirrors `CircuitBreakerState.halt_source`, which is `None` only while no halt is in effect, so the key is present on every halt event.",
         "values": _CIRCUIT_BREAKER_HALT_HALT_SOURCE_VALUES,
     },
     {
@@ -76,7 +76,7 @@ _CIRCUIT_BREAKER_HALT_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "string",
         "unit": None,
         "required": False,
-        "doc": "Which rung of the ladder fired -- a name from the symbol's `circuit_breaker.levels` config -- or `ADMIN_ALL` / `ADMIN_SYMBOL` for an operator halt. Not an enum: the ladder is configuration, so the value set differs per deployment.",
+        "doc": "Which rung of the ladder fired (a name from the symbol's `circuit_breaker.levels` config) or `ADMIN_ALL` / `ADMIN_SYMBOL` for an operator halt. Not an enum: the ladder is configuration, so the value set differs per deployment.",
         "constraints": {"max_len": 32},
     },
     {
@@ -119,11 +119,10 @@ class CircuitBreakerHalt:
     the price it was measured against. Both are null on an ADMIN halt, which fires on an
     operator's decision rather than on a price, and both may be null on a price-
     triggered halt that had no reference to latch. `resume_at_ns` is null for an
-    indefinite halt -- `halt_all` and a per-symbol halt named without a level both
-    produce one, and it lasts until an explicit resume. Such an operator halt also
-    outlasts an engine restart: the engine checkpoints it and publishes it again at
-    start-up, with its `level` (`ADMIN_ALL`, or `ADMIN_SYMBOL` when the symbol has no
-    breaker).
+    indefinite halt: `halt_all` and a per-symbol halt named without a level both produce
+    one, and it lasts until an explicit resume. Such an operator halt also outlasts an
+    engine restart: the engine checkpoints it and publishes it again at start-up, with
+    its `level` (`ADMIN_ALL`, or `ADMIN_SYMBOL` when the symbol has no breaker).
     """
 
     symbol: str
@@ -401,7 +400,7 @@ _CIRCUIT_BREAKER_EXTEND_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "int",
         "unit": "dimensionless",
         "required": True,
-        "doc": "Rungs consumed after this widening -- at least 1, since the event is published by the widening itself.",
+        "doc": "Rungs consumed after this widening, at least 1, since the event is published by the widening itself.",
         "constraints": {"gt": 0},
     },
 )
@@ -413,11 +412,11 @@ class CircuitBreakerExtend:
     corridor, so the symbol stays halted, the corridor widens by one rung and a
     fresh call phase begins.
 
-    The symbol's state does not change here -- an extension is a continuation of the
-    same halt -- so `md_gateway` deliberately does not re-emit a STATE event for it,
-    only the moved corridor and resume time. The corridor fields are the corridor
-    *after* widening, and unlike on `circuit_breaker.halt` they are always present: this
-    event can only be produced on a path that has just asserted a corridor exists.
+    The symbol's state does not change here (an extension is a continuation of the same
+    halt), so `md_gateway` deliberately does not re-emit a STATE event for it, only the
+    moved corridor and resume time. The corridor fields are the corridor *after*
+    widening, and unlike on `circuit_breaker.halt` they are always present: this event
+    can only be produced on a path that has just asserted a corridor exists.
     `indicative_price` and `indicative_qty` are the imbalance indicator a real venue
     disseminates during a reopening. They are what lets a participant supply the
     offsetting interest that resolves the halt, which only works while there is still
@@ -631,7 +630,7 @@ _CIRCUIT_BREAKER_RESUME_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "bool",
         "unit": None,
         "required": False,
-        "doc": "True when the print price was forced to the corridor boundary instead of the equilibrium. A client showing a clamped price as a discovered one would mislead. Absent on the three ordinary resumes, where no price is imposed at all -- which is a different statement from `false`, and worth keeping distinct.",
+        "doc": "True when the print price was forced to the corridor boundary instead of the equilibrium. A client showing a clamped price as a discovered one would mislead. Absent on the three ordinary resumes, where no price is imposed at all, which is a different statement from `false`, and worth keeping distinct.",
     },
     {
         "name": "print_price",
@@ -647,22 +646,22 @@ _CIRCUIT_BREAKER_RESUME_FIELDS: tuple[dict[str, Any], ...] = (
 @dataclass(frozen=True, slots=True)
 class CircuitBreakerResume:
     """Engine to all: the symbol is trading again. It rejoins whatever the exchange
-    is currently doing rather than returning to continuous trading -- a halt that
+    is currently doing rather than returning to continuous trading: a halt that
     expires near the close resumes into CLOSING_AUCTION or CLOSED. It comes before
     the reopening auction's prints and the stops they trigger; a stop's trade can
     halt the symbol again, and that halt follows it, so the last halt or resume is
     always the symbol's state.
 
-    Five producers, two shapes. Four of them -- ACE expiry, ADMIN resume-all, ADMIN per-
-    symbol resume, and an engine start that ended a breaker-level halt its checkpoint
-    held (its timer does not survive the restart) -- send `symbol` and `halt_source`
-    alone. The closing backstop sends three fields more, because it is the one resume
-    where the reopening price was imposed rather than discovered: it prints *at* the
-    corridor boundary for a symbol that could not reopen inside it, which can leave the
-    book crossed by design. The three extra fields are regime 3 and 4 rather than
-    always-present nulls, so the four ordinary producers keep the two-key payload they
-    have always sent. `normalise_cb_resume` reads each through a falsy guard, so an
-    absent key and an empty one are the same event to it.
+    Five producers, two shapes. Four of them send `symbol` and `halt_source` alone: ACE
+    expiry, ADMIN resume-all, ADMIN per-symbol resume, and an engine start that ended a
+    breaker-level halt its checkpoint held (its timer does not survive the restart). The
+    closing backstop sends three fields more, because it is the one resume where the
+    reopening price was imposed rather than discovered: it prints *at* the corridor
+    boundary for a symbol that could not reopen inside it, which can leave the book
+    crossed by design. The three extra fields are regime 3 and 4 rather than always-
+    present nulls, so the four ordinary producers keep the two-key payload they have
+    always sent. `normalise_cb_resume` reads each through a falsy guard, so an absent
+    key and an empty one are the same event to it.
     """
 
     symbol: str

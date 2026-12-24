@@ -15,7 +15,12 @@ _CONTINUOUS_PHASES: tuple[str, ...] = ("CONTINUOUS",)
 #: Phases whose uncross may be followed by continuous prints: the stops the
 #: uncross price triggers match at once ("stop evaluations run after those
 #: trade events and can create cascades", participant guide, order types).
+#: A symbol halted in the closing auction reopens with an uncross of its own,
+#: and its stops run as they do at any reopen.
 _UNCROSS_PHASES = ("OPENING_AUCTION", "CLOSING_AUCTION")
+#: The close's prints, which release no stops (R-D22): a continuous print
+#: after one of them is a stop that traded after the close.
+_CLOSE_PRINTS = ("CLOSING_AUCTION", "BACKSTOP")
 
 #: trade_log.ts is the engine timestamp truncated to milliseconds.
 _TS_TOLERANCE_NS = 1_000_000
@@ -145,13 +150,14 @@ def trade_times(ds: Dataset) -> Outcome:
     samples: list[Sample] = []
     prev_ts = None
     i = -1  # index of the phase in force
-    uncrossed: set[str] = set()  # symbols that printed in this phase's uncross
+    # Symbols that printed in an uncross in this phase: the print's match type.
+    uncrossed: dict[str, str | None] = {}
     cascade = 0
     rows = ds.conn.execute(
-        "SELECT id, ts_ns, symbol, aggressor_side FROM clearing.trade_events "
-        "ORDER BY id"
+        "SELECT id, ts_ns, symbol, aggressor_side, match_type "
+        "FROM clearing.trade_events ORDER BY id"
     )
-    for trade_id, ts_ns, symbol, aggressor in rows:
+    for trade_id, ts_ns, symbol, aggressor, match_type in rows:
         if prev_ts is not None and ts_ns < prev_ts:
             samples.append(
                 {"trade_id": trade_id, "error": "ts before previous trade's"}
@@ -162,9 +168,13 @@ def trade_times(ds: Dataset) -> Outcome:
             uncrossed.clear()
         phase = phases[i][1] if i >= 0 else None
         if aggressor == "AUCTION":
-            uncrossed.add(symbol)
+            uncrossed[symbol] = match_type
             allowed = _AUCTION_PHASES
-        elif phase in _UNCROSS_PHASES and symbol in uncrossed:
+        elif (
+            phase in _UNCROSS_PHASES
+            and symbol in uncrossed
+            and uncrossed[symbol] not in _CLOSE_PRINTS
+        ):
             cascade += 1
             continue
         else:

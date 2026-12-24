@@ -56,8 +56,9 @@ static void handle_sigint(int signum) {
 /* ------------------------------------------------------------------ */
 /* SEQ gap and restart check.
  *
- * SEQ is a separate counter for each gateway ID, so this session's fills are
- * numbered 1, 2, 3, ... A SEQ that skips ahead means fills were lost. A SEQ
+ * SEQ is a separate counter for each gateway ID, so the messages of this
+ * session that carry it (in DC1 today, the fills) are numbered 1, 2, 3, ...
+ * A SEQ that skips ahead means messages were lost. A SEQ
  * at or below the last one seen is not a duplicate -- DC1 has no replay --
  * but an engine restart, which starts the counter again from 1.
  * ------------------------------------------------------------------ */
@@ -74,7 +75,7 @@ static void check_sequence(const char *seq_str) {
         return;
     }
     if (g_last_seq >= 0 && seq > g_last_seq + 1) {
-        fprintf(stderr, "!! SEQ gap: %ld fill(s) missing between %ld and %ld\n", seq - g_last_seq - 1,
+        fprintf(stderr, "!! SEQ gap: %ld message(s) missing between %ld and %ld\n", seq - g_last_seq - 1,
                 g_last_seq, seq);
     } else if (g_last_seq >= 0 && seq <= g_last_seq) {
         fprintf(stderr, "!! SEQ went backwards: %ld after %ld (engine restarted?); re-baselining\n", seq,
@@ -224,8 +225,12 @@ static int connect_gateway(const char *host, int port) {
 /* ------------------------------------------------------------------ */
 
 static void handle_message(const dc_message_t *msg) {
+    /* SEQ is the gateway's one counter for this ID: it counts on every
+     * message that carries it, including a type this client does not know
+     * (a later DC1 may add one), or that message would look like a gap. */
+    const char *seq = dc_get_field(msg, "SEQ");
+    check_sequence(seq);
     if (strcmp(msg->msg_type, "DC_FILL") == 0) {
-        const char *seq = dc_get_field(msg, "SEQ");
         const char *symbol = dc_get_field(msg, "SYMBOL");
         const char *qty_str = dc_get_field(msg, "FILL_QTY");
         const char *px_str = dc_get_field(msg, "FILL_PRICE");
@@ -234,7 +239,6 @@ static void handle_message(const dc_message_t *msg) {
         const char *trade_id = dc_get_field(msg, "TRADE_ID");
         const char *ts = dc_get_field(msg, "TS");
         symbol = symbol ? symbol : "";
-        check_sequence(seq);
 
         symbol_tally_t *tally = get_tally(symbol);
         char *qty_end = NULL;

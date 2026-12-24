@@ -280,6 +280,9 @@ class _Replay:
         self.counts: Counter[str] = Counter()
         self.samples: dict[str, list[Sample]] = defaultdict(list)
         self.phase: str | None = None
+        #: The dispatch being replayed closes the session: its uncrosses
+        #: (the closing auction, the backstop) release no stops (R-D22).
+        self.closing = False
         self.started = False
         #: Symbols whose replayed book is known to be the engine's (D9 then
         #: compares it with a checkpoint); every symbol when the replay began
@@ -459,6 +462,7 @@ class _Replay:
 
     def _dispatch(self, d: _Dispatch) -> None:
         self.chain = d.chain
+        self.closing = d.phase == "CLOSED"
         self.dead = d.dead
         self.dead_symbol = d.dead_symbol
         # An order the dispatch ended before its symbol's uncross is not in
@@ -1281,11 +1285,25 @@ class _Replay:
                 bid=bid,
                 ask=ask,
             )
+        # X86: a leg the uncross cancels (SMP resolving a crossed pair) ends
+        # its OCO pair as a fill does (X61): the engine pulls the sibling
+        # inside the uncross, before the stops run (auction.py
+        # _resolve_self_match -> OrderBook._oco_leg_ended).
+        for o in book.orders.values():
+            if (
+                o.oco is not None
+                and o.id in dying
+                and self.dead.get(o.id) != "OCO_SIBLING"
+            ):
+                self.oco_filled.add((o.gw, o.oco))
         # The stops the print triggers run as one FIFO cascade, the stops
         # their trades release queuing behind them (Engine._run_uncross
         # calls book.run_stops, the same cascade a continuous trade runs).
         # First in, first out, never the next trade's aggressor: a stop that
-        # trades nothing rests before the next one runs (X52).
+        # trades nothing rests before the next one runs (X52). Not at the
+        # close: its prints neither trigger nor ratchet a stop (R-D22).
+        if self.closing:
+            return
         queue = self._checkpoint(book)
         while queue:
             if self._process(book, queue.pop(0), True, dying, cascade=False):

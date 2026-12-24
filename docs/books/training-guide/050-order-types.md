@@ -136,7 +136,8 @@ maker quote AAPL again:
 
 ## Exercise 3: Fill-or-Kill (FOK)
 
-FOK demands the entire quantity in a single all-or-nothing execution (which may sweep several resting orders) or cancels:
+FOK demands the entire quantity in a single all-or-nothing execution (which
+may sweep several resting orders), or the order is rejected:
 
 ```
 [TRADER01]> NEW|SYM=AAPL|SIDE=BUY|TYPE=FOK|QTY=1000|PRICE=150.10
@@ -199,7 +200,7 @@ Check the book:
 
 You should see the market maker's 200-share bid at 249.75 and, below it, a
 100-share bid at 249.70, not 1000, next to the market maker's 200 ask at
-250.25. (The iceberg's price is one tick below the market maker's bid on
+250.25. (The iceberg's price is five ticks below the market maker's bid on
 purpose: `BOOK` adds up all orders at one price, so at 249.75 you would see
 the market maker's 200 plus your 100.)
 

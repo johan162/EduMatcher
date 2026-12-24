@@ -27,6 +27,7 @@ from edumatcher.messaging.bus import PushSocket, make_pusher, make_subscriber
 from edumatcher.models.generated.health import MetricSample
 from edumatcher.models.envelope import new_ulid
 from edumatcher.models.price import (
+    from_ticks,
     get_tick_decimals,
     register_tick_decimals,
     to_ticks,
@@ -38,6 +39,7 @@ from edumatcher.models.message import (
     make_gateway_connect_msg,
     make_gateway_disconnect_msg,
     make_gateway_heartbeat_msg,
+    make_halt_status_request_msg,
     make_position_request_msg,
     make_quote_bootstrap_request_msg,
     make_quote_cancel_msg,
@@ -56,6 +58,7 @@ from edumatcher.models.generated.circuit_breaker import (
     topic_circuit_breaker_halt,
     topic_circuit_breaker_resume,
 )
+from edumatcher.models.generated.risk import topic_band
 from edumatcher.models.generated.book import (
     PREFIX_BOOK_SNAPSHOT,
     topic_book_snapshot,
@@ -70,6 +73,7 @@ from edumatcher.models.generated.quote import (
 )
 from edumatcher.models.generated.system import (
     topic_gateway_auth,
+    topic_halt_status,
     topic_position_snapshot,
     topic_quote_bootstrap,
     topic_quote_legs,
@@ -182,6 +186,10 @@ class _SymbolState:
     gap_was_explicit: bool = False
     pricer: PricingStrategy | None = None
     state: BotState = BotState.CONNECTING
+    # Halted by a breaker or the operator, until its resume. Kept apart from
+    # PAUSED, which a phase change also sets and the next open clears: an
+    # operator halt outlasts the close (L051).
+    halted: bool = False
     quote_id: str | None = None
     # The id of the last quote.new sent; with quote_id, what counts as this
     # symbol's current quote when a quote.status arrives (an ack can be lost).
@@ -225,6 +233,14 @@ class _SymbolState:
     # value seen for this symbol.
     anchor_sim: float = TIER2_DEFAULTS["anchor_sim"]
     sim_value: float | None = None
+    # The engine's collar as the start-up symbols reply or the last
+    # risk.band gave it (static band in ticks, dynamic band as a fraction of
+    # the last trade), and the last trade in ticks: quotes are kept inside
+    # both (X87, X89). None until seen.
+    static_low_ticks: int | None = None
+    static_high_ticks: int | None = None
+    dynamic_band_pct: float | None = None
+    last_trade_ticks: int | None = None
     # Where this bot's own legs rest and how much of each is left, so the
     # passive strategy can remove them from book snapshots (_others_levels).
     # Set when a quote is sent or adopted; cleared with the quote state.
@@ -435,6 +451,7 @@ class MMBot:
             self._symbol_topics[topic_book_snapshot(sym)] = ("book", sym)
             self._symbol_topics[topic_circuit_breaker_halt(sym)] = ("halt", sym)
             self._symbol_topics[topic_circuit_breaker_resume(sym)] = ("resume", sym)
+            self._symbol_topics[topic_band(sym)] = ("band", sym)
 
         self._quote_id_to_symbol: OrderedDict[str, str] = OrderedDict()
         self._quote_id_index_cap = max(32, 8 * len(resolved_symbols))
@@ -826,6 +843,7 @@ class MMBot:
             per_symbol_topics.append(topic_book_snapshot(sym))
             per_symbol_topics.append(topic_circuit_breaker_halt(sym))
             per_symbol_topics.append(topic_circuit_breaker_resume(sym))
+            per_symbol_topics.append(topic_band(sym))
         self._sub_sock = make_subscriber(
             self._engine_pub,
             topic_gateway_auth(self.gateway_id),
@@ -840,6 +858,7 @@ class MMBot:
             TOPIC_SESSION_STATE,
             topic_session_status(self.gateway_id),
             topic_position_snapshot(self.gateway_id),
+            topic_halt_status(self.gateway_id),
             *per_symbol_topics,
         )
         if any(st.anchor_sim > 0 for st in self._symbols_state.values()):
@@ -963,6 +982,20 @@ class MMBot:
                                 setattr(st, key, int(meta[key]))
                             except KeyError, TypeError, ValueError:
                                 setattr(st, key, None)
+                    # The engine's risk.band at its start came before this
+                    # bot subscribed; the reply carries the same band, so
+                    # the first quote is clamped too (X89).
+                    self._handle_band(
+                        {
+                            "static_low_ticks": meta.get("collar_static_low_ticks"),
+                            "static_high_ticks": meta.get("collar_static_high_ticks"),
+                            "dynamic_band_pct": meta.get("collar_dynamic_band_pct"),
+                        },
+                        meta_symbol,
+                    )
+                    last = meta.get("last_trade_price_ticks")
+                    if isinstance(last, int) and last > 0:
+                        st.last_trade_ticks = last
                 return symbols
             if topic == TOPIC_SESSION_STATE:
                 self._session_state = str(payload.get("state", "")).upper()
@@ -1034,6 +1067,15 @@ class MMBot:
         kind, sym = self._symbol_topics.get(topic, ("", ""))
         if kind == "book":
             self._handle_book(payload, symbol=sym)
+            return
+        # Nothing quotes yet: a halt or resume only sets the flag that the
+        # initial state reads (L051).
+        if kind in ("halt", "resume"):
+            self._symbols_state[sym].halted = kind == "halt"
+            return
+        if topic == topic_halt_status(self.gateway_id):
+            for symbol in self._halted_in(payload):
+                self._symbols_state[symbol].halted = True
             return
         if topic == TOPIC_TRADE_EXECUTED:
             self._handle_trade(payload)
@@ -1234,6 +1276,21 @@ class MMBot:
 
         prior_quoted_mid = st.quoted_at_mid
         bid, ask = st.pricer.compute_prices()
+        # A quote is not collared by the engine, and a mid anchored to the
+        # value model can sit far from the market: a quote 21.6 % above it
+        # traded and halted HMC for a day (X87). Keep both legs inside the
+        # collar, one tick apart if both land on the same edge.
+        window = self._collar_window(st)
+        if window is not None:
+            lo, hi = window
+            bid_t = min(max(to_ticks(bid, symbol), lo), hi)
+            ask_t = min(max(to_ticks(ask, symbol), lo), hi)
+            if bid_t >= ask_t:
+                bid_t, ask_t = (hi - 1, hi) if bid_t == hi else (lo, lo + 1)
+            if lo > hi or bid_t < lo or ask_t > hi:
+                self._debug(f"[{symbol}] no quote: the collar accepts no price")
+                return
+            bid, ask = from_ticks(bid_t, symbol), from_ticks(ask_t, symbol)
         if st.max_position is not None and abs(st.net_position) >= st.max_position:
             log.debug(
                 "[%s] inventory skew saturated: net_position=%d max_position=%d bid=%s ask=%s",
@@ -1409,12 +1466,41 @@ class MMBot:
             self._set_state(symbol, BotState.REPRICING)
             self._cancel_and_reissue(symbol)
 
+    def _handle_band(self, payload: dict[str, Any], symbol: str) -> None:
+        """risk.band: the collar as the engine applies it, published at its
+        start and at every close."""
+        st = self._symbols_state.get(symbol)
+        if st is None:
+            return
+        low, high = payload.get("static_low_ticks"), payload.get("static_high_ticks")
+        if isinstance(low, int) and isinstance(high, int) and 0 < low <= high:
+            st.static_low_ticks, st.static_high_ticks = low, high
+        dynamic = payload.get("dynamic_band_pct")
+        if isinstance(dynamic, (int, float)) and dynamic > 0:
+            st.dynamic_band_pct = float(dynamic)
+
+    def _collar_window(self, st: _SymbolState) -> tuple[int, int] | None:
+        """The prices in ticks the engine's collar accepts now, computed as
+        ``validate_collar`` does; None before the start-up symbols reply or
+        a risk.band has given the band. Low above high when the two bands do
+        not meet."""
+        if st.static_low_ticks is None or st.static_high_ticks is None:
+            return None
+        lo, hi = st.static_low_ticks, st.static_high_ticks
+        if st.dynamic_band_pct is not None and st.last_trade_ticks is not None:
+            lo = max(lo, int(st.last_trade_ticks * (1 - st.dynamic_band_pct)))
+            hi = min(hi, int(st.last_trade_ticks * (1 + st.dynamic_band_pct)))
+        return lo, hi
+
     def _handle_trade(self, payload: dict[str, Any]) -> None:
         """Handle trade.executed — update mid if no book data."""
         symbol = str(payload.get("symbol", "")).upper()
         st = self._symbols_state.get(symbol)
         if st is None or st.pricer is None:
             return
+        ticks = payload.get("price_ticks")
+        if isinstance(ticks, int) and ticks > 0:
+            st.last_trade_ticks = ticks
         price = payload.get("price")
         if price is not None and st.pricer.mid_price is None:
             st.pricer.set_mid(float(price))
@@ -1677,6 +1763,8 @@ class MMBot:
         for symbol in self._active_symbols():
             st = self._symbols_state[symbol]
             if new_state in _QUOTING_SESSIONS:
+                if st.halted:
+                    continue  # stays PAUSED until its resume (L051)
                 if st.state in (BotState.PAUSED, BotState.WAITING_FOR_SESSION):
                     self._set_state(symbol, BotState.WAITING_FOR_SESSION)
                     # Trigger reissue if we have reference
@@ -1702,11 +1790,21 @@ class MMBot:
         st = self._symbols_state.get(symbol)
         if st is None:
             return
+        st.halted = True
         if st.state in (BotState.QUOTING, BotState.REPRICING, BotState.REISSUING):
             self._cancel_quote(symbol)
             self._clear_quote_state(symbol)
         self._set_state(symbol, BotState.PAUSED)
         st.reissue_at = None
+
+    def _halted_in(self, payload: dict[str, Any]) -> list[str]:
+        """This bot's symbols that a ``system.halt_status`` reply lists."""
+        listed = (
+            str(entry.get("symbol", "")).upper()
+            for entry in payload.get("halted", [])
+            if isinstance(entry, dict)
+        )
+        return [s for s in listed if s in self._symbols_state]
 
     def _handle_circuit_breaker_resume(self, symbol: str | None = None) -> None:
         """Handle circuit_breaker.resume.SYMBOL for one symbol."""
@@ -1715,6 +1813,7 @@ class MMBot:
         st = self._symbols_state.get(symbol)
         if st is None:
             return
+        st.halted = False
         self._set_state(symbol, BotState.WAITING_FOR_SESSION)
         # Nothing else moves a waiting symbol on while the session stays
         # open, so the reissue is scheduled here.
@@ -1752,6 +1851,9 @@ class MMBot:
         if kind == "resume":
             self._handle_circuit_breaker_resume(symbol)
             return
+        if kind == "band":
+            self._handle_band(payload, symbol)
+            return
 
         if topic == TOPIC_TRADE_EXECUTED:
             self._handle_trade(payload)
@@ -1769,6 +1871,11 @@ class MMBot:
             self._handle_session_state(payload)
         elif topic == topic_quote_legs(self.gateway_id):
             self._reconcile_qlegs(payload)
+        elif topic == topic_halt_status(self.gateway_id):
+            # A reply that came after start-up stopped waiting.
+            for symbol in self._halted_in(payload):
+                if not self._symbols_state[symbol].halted:
+                    self._handle_circuit_breaker_halt(symbol)
         else:
             self._dbg_count("incoming_unhandled")
 
@@ -2076,7 +2183,11 @@ class MMBot:
                     f"[{symbol}] excluded from quoting: {st.startup_failed_reason}"
                 )
 
-        # Step 6: Wait for session state (gateway-wide)
+        # Step 6: Wait for session state (gateway-wide). Ask first which
+        # symbols are halted: the engine answers in order, so that reply is
+        # in by the time the session's is. A halt the engine restored at
+        # its restart was broadcast once, before this bot subscribed (L051).
+        self._send(make_halt_status_request_msg(self.gateway_id))
         session_known = self._wait_for_session(self._startup_session_timeout_sec)
         if self._stop_requested:
             return 0
@@ -2215,11 +2326,14 @@ class MMBot:
                 )
                 self._warn(f"[{symbol}] startup failed: {st.startup_failed_reason}")
                 return
-            if self._session_state in _QUOTING_SESSIONS:
+            if self._session_state in _QUOTING_SESSIONS and not st.halted:
                 st.state = BotState.WAITING_FOR_SESSION
                 self._send_quote(symbol)
             else:
                 st.state = BotState.PAUSED
+        if st.halted:
+            # An adopted quote is pulled, as at a halt while quoting.
+            self._handle_circuit_breaker_halt(symbol)
 
     def _do_shutdown(self) -> None:
         """Send cancel for every symbol still quoting and wait for

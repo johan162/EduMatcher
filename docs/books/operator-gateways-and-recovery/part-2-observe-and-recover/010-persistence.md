@@ -130,6 +130,12 @@ dedicated query tool.
     (`.pm-eod.lock`, `audit/.archive.lock`, `stats.db.lock`, `metrics.db.lock`) only stop two
     runs overlapping and hold no data. `-wal` and `-shm` files next to a SQLite database
     are its write-ahead log and shared memory; they belong to the database and go with it.
+    `pm-stats` and `pm-clearing` copy their write-ahead log into the database
+    from a thread of their own and cut the `-wal` file back to 64 MB each time
+    the log starts over, so after a burst the file can stay at up to 64 MB. How
+    much the log held at its peak is in the health beacon's
+    `stats.wal_frames_max` and `clearing.wal_frames_max`: the most frames
+    (about 4 KB each) one checkpoint pass found since the previous beacon.
 
 The engine state files are described in detail in
 [Engine State Files In Detail](#engine-state-files-in-detail) below; the
@@ -252,8 +258,8 @@ current phase:
 The collars and circuit breakers follow the same rule. A restart within the
 session takes back each collar's reference and each breaker's reference window
 (`book_stats.json`), so the restarted engine refuses and halts where an
-uninterrupted one would. The first `PRE_OPEN` of a new day after a restart (
-whether or not the engine saw the close) centres each collar on the last trade
+uninterrupted one would. The first `PRE_OPEN` of a new day after a restart
+(whether or not the engine saw the close) centres each collar on the last trade
 and seeds each breaker from the last price. An engine that keeps running through
 the close keeps both.
 
@@ -847,6 +853,7 @@ CREATE TABLE IF NOT EXISTS price_snapshots (
 midpoint can land on a half tick that no integer can hold: the one
 exception on this table; see the conversion-rule link above. The mid-price
 fallback chain when the book has no two-sided quote:
+
 1. `(best_bid + best_ask) / 2` if both sides present
 2. `best_bid` if only bids present
 3. `best_ask` if only asks present

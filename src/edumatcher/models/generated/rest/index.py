@@ -235,7 +235,7 @@ class IndexCorpActionAck(BaseModel):
     old_divisor: float | None = Field(default=None)
     """The divisor immediately before this action was applied. Same field name and
     purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-
-    index's local JSONL archive to see what changed — the wire event is self-
+    index's local JSONL archive to see what changed: the wire event is self-
     contained. Present only alongside divisor, i.e. on acceptance.
     """
     shares_outstanding: int | None = Field(default=None)
@@ -261,7 +261,7 @@ class IndexConstituentChangeAck(BaseModel):
     old_divisor: float | None = Field(default=None)
     """The divisor immediately before this action was applied. Same field name and
     purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-
-    index's local JSONL archive to see what changed — the wire event is self-
+    index's local JSONL archive to see what changed: the wire event is self-
     contained. Present only alongside divisor, i.e. on acceptance.
     """
     command_id: str | None = Field(default=None, max_length=64)
@@ -283,7 +283,7 @@ class IndexRebalanceAck(BaseModel):
     old_divisor: float | None = Field(default=None)
     """The divisor immediately before this action was applied. Same field name and
     purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-
-    index's local JSONL archive to see what changed — the wire event is self-
+    index's local JSONL archive to see what changed: the wire event is self-
     contained. Present only alongside divisor, i.e. on acceptance.
     """
     command_id: str | None = Field(default=None, max_length=64)

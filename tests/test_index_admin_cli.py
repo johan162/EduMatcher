@@ -5,11 +5,11 @@ Strategy
 --------
 Two layers, matching the pattern already used in tests/test_commands.py:
 
-1.  Pure unit tests for client-side validators (_parse_ratio,
-    _require_positive, _require_positive_int) — no ZMQ dependency.
+1.  Pure unit tests for client-side validators (_require_positive,
+    _require_positive_int) — no ZMQ dependency.
 2.  Handler-level tests that build an ExchangeCommandClient in injection
     mode (a _FakePush + a pre-loaded _recv_queue), then call the
-    subcommand handler functions (_cmd_split, _cmd_dividend, ...)
+    subcommand handler functions (_cmd_shares, _cmd_add, ...)
     directly with a parsed argparse.Namespace. This exercises the full
     "parse args -> validate -> build message -> send -> report" path
     without opening a real socket or running pm-index.
@@ -100,40 +100,38 @@ class TestArgumentParser:
         with pytest.raises(SystemExit):
             parser.parse_args(["--help"])
         out = capsys.readouterr().out
-        for cmd in ("split", "dividend", "shares", "add", "delist", "history"):
+        for cmd in ("shares", "add", "delist", "history"):
             assert cmd in out
+        assert "split" not in out and "dividend" not in out
 
     def test_id_is_required(self) -> None:
         parser = admin_cli.build_parser()
         with pytest.raises(SystemExit):
-            parser.parse_args(
-                ["split", "--index", "TECH10", "--sym", "AAPL", "--ratio", "4:1"]
-            )
+            parser.parse_args(["delist", "--index", "TECH10", "--sym", "AAPL"])
 
     def test_command_is_required(self) -> None:
         parser = admin_cli.build_parser()
         with pytest.raises(SystemExit):
             parser.parse_args(["--id", "OPS01"])
 
-    def test_split_parses_flags(self) -> None:
+    @pytest.mark.parametrize(
+        "argv",
+        [
+            ["split", "--index", "TECH10", "--sym", "AAPL", "--ratio", "4:1"],
+            ["dividend", "--index", "TECH10", "--sym", "MSFT", "--amount", "0.75"],
+        ],
+    )
+    def test_split_and_dividend_are_not_commands(
+        self, argv: list[str], capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """WP-REL34 (corporate-actions design Q0 (c)): an index-only split or
+        dividend is undone by the symbol's next trade; the exchange-wide
+        corporate action replaces both in 1.1.0. (Fails today.)"""
         parser = admin_cli.build_parser()
-        args = parser.parse_args(
-            [
-                "--id",
-                "OPS01",
-                "split",
-                "--index",
-                "TECH10",
-                "--sym",
-                "AAPL",
-                "--ratio",
-                "4:1",
-            ]
-        )
-        assert args.command == "split"
-        assert args.index == "TECH10"
-        assert args.sym == "AAPL"
-        assert args.ratio == "4:1"
+        with pytest.raises(SystemExit) as exc:
+            parser.parse_args(["--id", "OPS01", *argv])
+        assert exc.value.code == 2
+        assert "invalid choice" in capsys.readouterr().err
 
     def test_shares_new_shares_and_delta_are_mutually_exclusive(self) -> None:
         parser = admin_cli.build_parser()
@@ -208,45 +206,17 @@ class TestArgumentParser:
 # ---------------------------------------------------------------------------
 
 
-class TestParseRatio:
-    def test_valid_ratio(self) -> None:
-        assert admin_cli._parse_ratio("4:1") == (4, 1)
-
-    def test_reverse_split_ratio(self) -> None:
-        assert admin_cli._parse_ratio("1:10") == (1, 10)
-
-    def test_missing_colon_rejected(self) -> None:
-        with pytest.raises(ValueError, match="N:M form"):
-            admin_cli._parse_ratio("4")
-
-    def test_non_integer_rejected(self) -> None:
-        with pytest.raises(ValueError, match="must be integers"):
-            admin_cli._parse_ratio("four:one")
-
-    def test_zero_numerator_rejected(self) -> None:
-        with pytest.raises(ValueError, match="positive"):
-            admin_cli._parse_ratio("0:1")
-
-    def test_zero_denominator_rejected(self) -> None:
-        with pytest.raises(ValueError, match="positive"):
-            admin_cli._parse_ratio("1:0")
-
-    def test_negative_rejected(self) -> None:
-        with pytest.raises(ValueError, match="positive"):
-            admin_cli._parse_ratio("-4:1")
-
-
 class TestRequirePositive:
     def test_positive_ok(self) -> None:
-        admin_cli._require_positive(0.75, "--amount")  # no raise
+        admin_cli._require_positive(0.75, "--price")  # no raise
 
     def test_zero_rejected(self) -> None:
-        with pytest.raises(ValueError, match="--amount"):
-            admin_cli._require_positive(0.0, "--amount")
+        with pytest.raises(ValueError, match="--price"):
+            admin_cli._require_positive(0.0, "--price")
 
     def test_negative_rejected(self) -> None:
-        with pytest.raises(ValueError, match="--amount"):
-            admin_cli._require_positive(-1.0, "--amount")
+        with pytest.raises(ValueError, match="--price"):
+            admin_cli._require_positive(-1.0, "--price")
 
 
 class TestRequirePositiveInt:
@@ -260,174 +230,6 @@ class TestRequirePositiveInt:
     def test_negative_rejected(self) -> None:
         with pytest.raises(ValueError, match="--shares"):
             admin_cli._require_positive_int(-5, "--shares")
-
-
-# ---------------------------------------------------------------------------
-# split
-# ---------------------------------------------------------------------------
-
-
-class TestCmdSplit:
-    def test_accepted_sends_correct_frames_and_reports(
-        self, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        client, push = _client(
-            recv_queue=_q(
-                make_index_corp_action_ack_msg(
-                    gateway_id="OPS01",
-                    accepted=True,
-                    index_id="TECH10",
-                    level=8452.17,
-                    divisor=118.3352,
-                )
-            )
-        )
-        args = _ns(command="split", index="tech10", sym="aapl", ratio="4:1")
-        ok = admin_cli._cmd_split(client, args)
-
-        topic, payload = _last_sent(push)
-        assert topic == "index.corp_action"
-        assert payload["action"] == "SPLIT"
-        assert payload["index_id"] == "TECH10"
-        assert payload["symbol"] == "AAPL"
-        assert payload["ratio_numerator"] == 4
-        assert payload["ratio_denominator"] == 1
-        assert ok is True
-        out = capsys.readouterr().out
-        assert "SPLIT OK" in out
-        assert "TECH10" in out
-        assert "AAPL" in out
-
-    def test_rejected_reports_reason(self, capsys: pytest.CaptureFixture[str]) -> None:
-        client, _push = _client(
-            recv_queue=_q(
-                make_index_corp_action_ack_msg(
-                    gateway_id="OPS01",
-                    accepted=False,
-                    reason="Unknown symbol 'XYZ'",
-                    index_id="TECH10",
-                )
-            )
-        )
-        args = _ns(command="split", index="tech10", sym="xyz", ratio="4:1")
-        ok = admin_cli._cmd_split(client, args)
-        assert ok is False
-        out = capsys.readouterr().out
-        assert "REJECTED" in out
-        assert "Unknown symbol" in out
-
-    def test_bad_ratio_raises_before_send(self) -> None:
-        client, push = _client()
-        args = _ns(command="split", index="tech10", sym="aapl", ratio="bad")
-        with pytest.raises(ValueError):
-            admin_cli._cmd_split(client, args)
-        assert push.sent == []
-
-    def test_dry_run_does_not_send(self, capsys: pytest.CaptureFixture[str]) -> None:
-        client, push = _client()
-        args = _ns(
-            command="split", index="tech10", sym="aapl", ratio="4:1", dry_run=True
-        )
-        ok = admin_cli._cmd_split(client, args)
-        assert ok is True
-        assert push.sent == []
-        out = capsys.readouterr().out
-        assert "DRY RUN" in out
-        assert '"action": "SPLIT"' in out
-
-    def test_json_format_prints_raw_ack(
-        self, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        client, _push = _client(
-            recv_queue=_q(
-                make_index_corp_action_ack_msg(
-                    gateway_id="OPS01",
-                    accepted=True,
-                    index_id="TECH10",
-                    level=8452.17,
-                    divisor=118.3352,
-                )
-            )
-        )
-        args = _ns(
-            command="split", index="tech10", sym="aapl", ratio="4:1", format="json"
-        )
-        ok = admin_cli._cmd_split(client, args)
-        assert ok is True
-        out = capsys.readouterr().out
-        parsed = json.loads(out)
-        assert parsed["accepted"] is True
-        assert parsed["index_id"] == "TECH10"
-
-    def test_confirmation_declined_does_not_send(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        client, push = _client()
-        monkeypatch.setattr(admin_cli, "_confirm", lambda *_a, **_k: False)
-        args = _ns(command="split", index="tech10", sym="aapl", ratio="4:1", yes=False)
-        ok = admin_cli._cmd_split(client, args)
-        assert ok is False
-        assert push.sent == []
-
-
-# ---------------------------------------------------------------------------
-# dividend
-# ---------------------------------------------------------------------------
-
-
-class TestCmdDividend:
-    def test_accepted_sends_correct_frames(self) -> None:
-        client, push = _client(
-            recv_queue=_q(
-                make_index_corp_action_ack_msg(
-                    gateway_id="OPS01",
-                    accepted=True,
-                    index_id="TECH10",
-                    level=8447.61,
-                    divisor=118.3352,
-                )
-            )
-        )
-        args = _ns(command="dividend", index="tech10", sym="msft", amount=0.75)
-        ok = admin_cli._cmd_dividend(client, args)
-
-        topic, payload = _last_sent(push)
-        assert topic == "index.corp_action"
-        assert payload["action"] == "CASH_DIVIDEND"
-        assert payload["dividend_per_share"] == 0.75
-        assert ok is True
-
-    def test_rejected_when_price_would_go_non_positive(
-        self, capsys: pytest.CaptureFixture[str]
-    ) -> None:
-        client, _push = _client(
-            recv_queue=_q(
-                make_index_corp_action_ack_msg(
-                    gateway_id="OPS01",
-                    accepted=False,
-                    reason="Resulting price for MSFT would be non-positive (-88.50)",
-                    index_id="TECH10",
-                )
-            )
-        )
-        args = _ns(command="dividend", index="tech10", sym="msft", amount=500.0)
-        ok = admin_cli._cmd_dividend(client, args)
-        assert ok is False
-        assert "non-positive" in capsys.readouterr().out
-
-    def test_zero_amount_rejected_client_side(self) -> None:
-        client, push = _client()
-        args = _ns(command="dividend", index="tech10", sym="msft", amount=0.0)
-        with pytest.raises(ValueError, match="--amount"):
-            admin_cli._cmd_dividend(client, args)
-        assert push.sent == []
-
-    def test_negative_amount_rejected_client_side(self) -> None:
-        client, push = _client()
-        args = _ns(command="dividend", index="tech10", sym="msft", amount=-1.0)
-        with pytest.raises(ValueError):
-            admin_cli._cmd_dividend(client, args)
-        assert push.sent == []
 
 
 # ---------------------------------------------------------------------------
@@ -797,11 +599,11 @@ class TestCmdHistory:
 
 
 class TestTimeoutHandling:
-    def test_split_handler_propagates_timeout(self) -> None:
+    def test_delist_handler_propagates_timeout(self) -> None:
         client, _push = _client(recv_queue=_q())  # empty queue -> exhausted
-        args = _ns(command="split", index="tech10", sym="aapl", ratio="4:1")
+        args = _ns(command="delist", index="tech10", sym="aapl")
         with pytest.raises(CommandTimeoutError):
-            admin_cli._cmd_split(client, args)
+            admin_cli._cmd_delist(client, args)
 
 
 # ---------------------------------------------------------------------------
@@ -810,7 +612,7 @@ class TestTimeoutHandling:
 
 
 class TestCommandErrorHandling:
-    def test_split_handler_propagates_command_error(self) -> None:
+    def test_delist_handler_propagates_command_error(self) -> None:
         """A reply on index.error.* (unknown index_id) must surface as
         CommandError from the handler, not CommandTimeoutError — this is
         the fix for the bug where an unknown --index silently waited out
@@ -819,9 +621,9 @@ class TestCommandErrorHandling:
         client, _push = _client(
             recv_queue=_q(make_index_error_msg("OPS01", "Unknown index_id 'NOPE'"))
         )
-        args = _ns(command="split", index="nope", sym="aapl", ratio="4:1")
+        args = _ns(command="delist", index="nope", sym="aapl")
         with pytest.raises(CommandError, match="Unknown index_id 'NOPE'"):
-            admin_cli._cmd_split(client, args)
+            admin_cli._cmd_delist(client, args)
 
     def test_history_handler_propagates_command_error(self) -> None:
         client, _push = _client(
@@ -857,13 +659,11 @@ class TestCommandErrorHandling:
                 "--id",
                 "OPS01",
                 "-y",
-                "split",
+                "delist",
                 "--index",
                 "NOPE",
                 "--sym",
                 "AAPL",
-                "--ratio",
-                "4:1",
             ],
         )
         with pytest.raises(SystemExit) as exc_info:
@@ -920,13 +720,11 @@ class TestCommandErrorHandling:
                 "--id",
                 "OPS01",
                 "-y",
-                "split",
+                "delist",
                 "--index",
                 "TECH10",
                 "--sym",
                 "AAPL",
-                "--ratio",
-                "4:1",
             ],
         )
         with pytest.raises(SystemExit) as exc_info:

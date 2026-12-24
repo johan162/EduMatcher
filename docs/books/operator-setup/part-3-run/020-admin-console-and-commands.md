@@ -865,7 +865,7 @@ The `events` subcommand accepts:
 pm-index-cli --config engine_config.yaml events --days 30
 ```
 
-**Only stock-split/dividend/issuance events, all time:**
+**Only corporate-action records (share issuances, and splits and dividends from 1.1.0), all time:**
 
 ```bash
 pm-index-cli --config engine_config.yaml events --type CORP_ACTION --index EDU100
@@ -1046,9 +1046,11 @@ plt.savefig("edu100_history.png", dpi=150)
 
 ## `pm-index-admin-cli`: Index Corporate Action / Constituent Change CLI
 
-`pm-index-admin-cli` is a one-shot command-line tool for applying corporate
-actions (splits, cash dividends, share issuance/buy-backs) and constituent
-changes (add/delist) to a running `pm-index` process. It talks directly to
+`pm-index-admin-cli` is a one-shot command-line tool for applying share
+issuances and buy-backs and constituent changes (add/delist) to a running
+`pm-index` process. It has no `split` or `dividend`: an index-only
+adjustment is undone by the symbol's next trade, and 1.1.0 adds an
+exchange-wide corporate action instead. It talks directly to
 `pm-index`'s PUSH/SUB sockets (default `tcp://127.0.0.1:5559` /
 `tcp://127.0.0.1:5558`): no `pm-engine` connection or `connect()`/auth
 handshake is involved, since `pm-index`'s socket has no authentication.
@@ -1061,20 +1063,18 @@ pm-index-admin-cli --id OPS01 COMMAND [options]
 
 | Subcommand | Purpose                                                        |
 |------------|-----------------------------------------------------------------|
-| `split`    | Apply a stock split (`--index`, `--sym`, `--ratio N:M`)          |
-| `dividend` | Apply a cash dividend (`--index`, `--sym`, `--amount`)           |
 | `shares`   | Set shares outstanding: issuance or buy-back (`--index`, `--sym`, then `--new-shares` or `--delta`) |
 | `add`      | Add a constituent (`--index`, `--sym`, `--shares`, `--price`)    |
 | `delist`   | Remove a constituent (`--index`, `--sym`)                        |
 | `history`  | Show recent structural/corp-action history for an index          |
 
-Every mutating subcommand (`split`, `dividend`, `shares`, `add`, `delist`)
+Every mutating subcommand (`shares`, `add`, `delist`)
 takes `--index` and `--sym`; `history` takes `--index` but no `--sym` (it has
 its own `--from`/`--to`/`--types`/`--limit`). The global options below (`--id`, `--format`, `--dry-run`, `--yes`, `--push`, `--sub`, `--timeout`) belong to `pm-index-admin-cli` itself and must be given **before** the
 subcommand name:
 
 ```bash
-pm-index-admin-cli --id OPS01 --yes split --index EDU100 --sym AAPL --ratio 2:1
+pm-index-admin-cli --id OPS01 --yes shares --index EDU100 --sym AAPL --delta -200000000
 ```
 
 ### Global options
@@ -1174,7 +1174,7 @@ with ExchangeCommandClient("GW_ADMIN") as client:
 | `book_depth(symbol)`            | symbol                        | Any connected GW | `book.snapshot_request`           | `book.{SYMBOL}`                            |
 | `order_list(target)` / `orders_reply(target)` | target GW ID  | Any connected GW | `order.orders_request`            | `order.orders.{target}`                    |
 | `price_level_orders(sym, price?)` | symbol, optional price      | **ADMIN**         | `order.price_level_orders_request` | `order.price_level_orders.{GW}`           |
-| `symbol_list()` / `tick_decimals(symbol)` |: / symbol      | Any connected GW | `system.symbols_request`          | `system.symbols.{GW}`                      |
+| `symbol_list()` / `tick_decimals(symbol)` | — / symbol      | Any connected GW | `system.symbols_request`          | `system.symbols.{GW}`                      |
 | `session_advance(state)`        | target state string           | Any connected GW | `session.transition`              | `session.transition_ack.{GW}`              |
 | `session_status()`              | —                             | Any connected GW | `system.session_state_request`    | `system.session_status.{GW}`               |
 | `session_schedule()`            | —                             | Any connected GW | `system.session_schedule_request` | `system.session_schedule.{GW}`             |
@@ -1189,7 +1189,7 @@ with ExchangeCommandClient("GW_ADMIN") as client:
 | `kill_switch_global(note?)`     | optional note                 | **ADMIN**        | `risk.kill_switch_global`         | `risk.kill_switch_global_ack.{GW}`         |
 | `reference_reload()`            | —                             | **ADMIN**        | `system.reference_reload`         | `system.reference_reload_ack.{GW}`         |
 | `quote_bootstrap(target, symbol?)` | target GW ID, optional symbol | Any connected GW | `system.quote_bootstrap_request` | `system.quote_bootstrap.{target}`        |
-| `index_history(index, from, to, types?)` | index ID, time range, optional type filter |: (no auth on `pm-index`'s socket) | `index.history_request` | `index.history.{GW}` |
+| `index_history(index, from, to, types?)` | index ID, time range, optional type filter | — (no auth on `pm-index`'s socket) | `index.history_request` | `index.history.{GW}` |
 | `index_corp_action(index, action, symbol, ...)` | index ID, action, symbol, action params | — | `index.corp_action` | `index.corp_action_ack.{GW}` |
 | `index_delist(index, symbol)`   | index ID, symbol              | —                | `index.constituent_change`        | `index.constituent_change_ack.{GW}`        |
 | `index_add_constituent(index, symbol, shares, price)` | index ID, symbol, shares, price | — | `index.constituent_change` | `index.constituent_change_ack.{GW}` |

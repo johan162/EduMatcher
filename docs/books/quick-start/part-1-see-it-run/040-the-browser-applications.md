@@ -32,9 +32,10 @@ in one, or in a `pm-alf-console`, shows up in the others within a second.
 | <http://localhost:8096> | **Clearing GUI** (`pm-clearing-ui`) | yes | see your positions, P&L, trades and end-of-day settlement, or, with an ADMIN key, the whole venue's |
 | <http://localhost:8097> | **Audit GUI** (`pm-audit-ui`) | yes | review what the exchange recorded: where liquidity sat, how each order lived and ended and its story, the replay's findings, behavioural detector candidates and review cases, with an ADMIN key |
 
-The read-only displays need no login, except the Clearing GUI, which shows
-each participant only its own records and so asks for the gateway's key. The
-Trading GUI needs one because it can change things.
+Three applications ask for an API key: the Trading GUI, because it can change
+things; the Clearing GUI, because it shows each participant only its own
+records; and the Audit GUI, because it shows everybody's, so it takes the
+operator's (`ADMIN`) key only. The other five need no login.
 
 !!! note "What you will see depends on the previous chapter"
     If you followed [Your First Trade](030-your-first-trade.md), the exchange
@@ -81,9 +82,9 @@ Viewer) use behind the scenes; it cannot log in to the Trading GUI.
    can be connected only once at a time, and the Trading GUI counts. Then open
    <http://localhost:8093>, paste `TRADER01`'s key and click **Connect**. If
    the key is wrong or from an older configuration, you stay on the login
-   screen; look it up again as above. You land in the **Trading Workspace**: a price chart, a depth
-   ladder (the order book, best prices in the middle), an order ticket and a
-   blotter of your working orders.
+   screen; look it up again as above. You land in the **Trading Workspace**:
+   a price chart, a depth ladder (the order book, best prices in the middle), an order ticket
+   and a blotter of your working orders.
 2. Open the Order Book Viewer at <http://localhost:8094> in a second window,
    on the same symbol.
 3. In the ticket, choose **Limit**, enter a quantity and a price below the
@@ -116,12 +117,14 @@ switch. Log in as `MM01` for the market maker's quote management.
 
 ## Where to go next
 
-Each application has its own chapter in the Participant Guide ([TapeDeck](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md),
-the [Trading GUI](../../participant-guide/part-6-front-ends/020-trading-platform-gui.md)
+Each application has its own chapter. The Participant Guide covers
+[TapeDeck](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md),
+the [Trading GUI](../../participant-guide/part-6-front-ends/020-trading-platform-gui.md),
 the [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md)
-and the [Clearing GUI](../../participant-guide/part-6-front-ends/040-clearing-gui.md)) and the Operator's Guide covers the
+and the [Clearing GUI](../../participant-guide/part-6-front-ends/040-clearing-gui.md); the Operator's Guide covers the
 [Log Operator Console](../../operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console.md),
-the [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md)
+the [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md),
+the [Audit GUI](../../operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui.md)
 and the [Configuration GUI](../../operator-setup/part-2-configure/030-config-gui.md).
 Part II of this guide continues with
 [Run a Trading Session](../part-2-next-steps/010-run-a-trading-session.md).

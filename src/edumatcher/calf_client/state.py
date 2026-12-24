@@ -98,6 +98,16 @@ class HaltStatus:
         return self.status == "HALTED"
 
 
+#: The message types each channel's state is built from: its snapshot and
+#: its own update. TRADE is guarded in ``apply`` itself.
+_STATE_TYPES: dict[str, tuple[str, ...]] = {
+    "TOP": ("SNAP", "MD"),
+    "STATE": ("SNAP", "STATE"),
+    "DEPTH": ("SNAP", "DEPTH"),
+    "CB": ("SNAP", "CB"),
+}
+
+
 def _parse_levels(encoded: str | None) -> list[DepthLevel]:
     """Decode ``PRICE:QTY:COUNT,PRICE:QTY:COUNT,...``.
 
@@ -175,10 +185,15 @@ class MarketState:
     # -- ingestion ------------------------------------------------------
 
     def apply(self, frame: CalfFrame) -> None:
-        """Fold one frame into the cached state. Unknown channels are ignored."""
+        """Fold one frame into the cached state. Unknown channels and
+        message types are ignored, also on a known channel: a later CALF1
+        may add a type whose fields mean something else (WP-REL35)."""
         channel = frame.fields.get("CH", "")
         symbol = frame.fields.get("SYM", "")
         if not channel or not symbol:
+            return
+        known = _STATE_TYPES.get(channel)
+        if known is not None and frame.msg_type not in known:
             return
 
         try:

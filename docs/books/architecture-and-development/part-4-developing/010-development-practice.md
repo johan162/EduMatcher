@@ -28,9 +28,9 @@ matching function or a toy order-book exercise. The repository contains:
 That matters for development style. Most changes should be thought about at
 three levels:
 
-1. **Core matching logic** — order validation, book state, fills, session rules
-2. **Process boundaries** — ZeroMQ topics, startup order, persistence, observers
-3. **Documentation and operability** — can another developer understand, run, and verify the change?
+1. **Core matching logic**: order validation, book state, fills, session rules
+2. **Process boundaries**: ZeroMQ topics, startup order, persistence, observers
+3. **Documentation and operability**: can another developer understand, run, and verify the change?
 
 If you are new to the code base, start by reading these pages in order:
 
@@ -46,7 +46,7 @@ If you are new to the code base, start by reading these pages in order:
 ### Recommended Python version
 
 `pyproject.toml` requires Python `^3.14`, and the type-checking and formatting
-configuration targets the same version — so **Python 3.14 is the development
+configuration targets the same version, so **Python 3.14 is the development
 target**, not merely the safest one. An earlier `^3.11` floor was raised; code
 in the tree now uses 3.12+ syntax (PEP 701 nested f-strings, for one), so an
 older interpreter fails at import rather than at runtime.
@@ -152,13 +152,13 @@ If you want to understand the runtime quickly, read:
 
 1. `src/edumatcher/engine/main.py`
 2. `src/edumatcher/engine/config_loader.py`
-3. `src/edumatcher/alf_gwy/gateway.py` — the simplest gateway, and the one
+3. `src/edumatcher/alf_gwy/gateway.py`: the simplest gateway, and the one
    [Order flow](../part-2-inside-the-engine/020-order-flow-end-to-end.md) traces end to end
 4. `src/edumatcher/models/message.py`
 5. `tests/test_*` files closest to the area you plan to change
 
 If you prefer a narrative to a file listing, read
-[Order flow: from keystroke to resting order](../part-2-inside-the-engine/020-order-flow-end-to-end.md) first —
+[Order flow: from keystroke to resting order](../part-2-inside-the-engine/020-order-flow-end-to-end.md) first;
 it walks one order through every file above in the order the code touches
 them.
 
@@ -212,7 +212,7 @@ but the standard way to run all checks and a full build is the `mkbld.sh` script
 - **Docs build**: `mkdocs build` should pass after doc changes
 - **Shell completion**: every `[tool.poetry.scripts]` entry point must expose a
   module-level `build_parser() -> argparse.ArgumentParser` with no
-  parameters and no side effects -- `main()` calls it too, so there is
+  parameters and no side effects; `main()` calls it too, so there is
   exactly one place each parser is defined. `tools/gen_completion.py` reads
   those factories to render `src/edumatcher/completion/pm-completion.{bash,zsh}`
   (shipped as package data, served by `pm-help --completion bash|zsh`);
@@ -220,7 +220,7 @@ but the standard way to run all checks and a full build is the `mkbld.sh` script
   contract and if the committed scripts drift from what the factories
   currently produce. After adding a command or changing a flag, subcommand,
   `choices=` list or help text, run `make completion` and commit the
-  result -- see [Installation → Shell completion](../../operator-setup/part-1-install-and-deploy/010-installation.md#shell-completion).
+  result; see [Installation → Shell completion](../../operator-setup/part-1-install-and-deploy/010-installation.md#shell-completion).
 - **REST contract**: `spec/rest/openapi.json` is the committed v1 contract,
   exactly what `pm-api-gwy` serves at `/openapi.json`. `make openapi-check`
   (part of `make check` and CI) fails, with a diff, when a route, model,
@@ -257,13 +257,13 @@ flow mistakes early.
 
 This section covers a minimal system on the host. If you are working on one of
 the web applications instead, the fastest loop is the exchange in containers
-with the app running locally against it — see
+with the app running locally against it; see
 [The Development Loop](020-development-workflow.md).
 
 ### Where your data directory actually is
 
-Every runtime process — `pm-engine`, `pm-setup`, `pm-config-deploy`,
-and the other services — resolves one shared `DATA_DIR` (`edumatcher.config.DATA_DIR`)
+Every runtime process (`pm-engine`, `pm-setup`, `pm-config-deploy`,
+and the other services) resolves one shared `DATA_DIR` (`edumatcher.config.DATA_DIR`)
 and reads/writes everything under it: `ref_data/engine_config.yaml`,
 the compiled `ref_data/engine_config.json`, `gtc_orders.json`, the audit and
 stats databases, and so on. Which directory that is depends on how
@@ -273,9 +273,9 @@ confusion:
 
 | You are | `DATA_DIR` resolves to |
 |---|---|
-| Running a process from a source checkout (`poetry run pm-engine`, for example) | `<repo>/src/data/` — this is the **default in a dev environment** |
+| Running a process from a source checkout (`poetry run pm-engine`, for example) | `<repo>/src/data/`: this is the **default in a dev environment** |
 | Running an installed build (`pipx install edumatcher`, no source checkout) | `~/.local/share/edumatcher` |
-| Either of the above, with `EDUMATCHER_DATA_DIR` set | Whatever that variable points at — always wins |
+| Either of the above, with `EDUMATCHER_DATA_DIR` set | Whatever that variable points at: it always wins |
 | Running the repository's pytest suite | A temporary directory created by `tests/conftest.py` before EduMatcher is imported |
 
 The detection is automatic and based on where `edumatcher/config.py` itself
@@ -294,14 +294,15 @@ This is the same variable `pm-setup --data-dir` and the containerized
 `edumatcher.sh` deployments use, so a single override applies everywhere.
 See the `Runtime configuration` docstring at the top of
 `src/edumatcher/config.py` for the full priority order, including the
-host/container-split fallback to `./data` in the current directory.
+host/container-split fallback to `./data` in the current directory, which
+applies only when `EDUMATCHER_DATA_DIR` is unset.
 
 **Why this matters for `pm-config-deploy` / `pm-setup`:** these compile a
 source YAML into `<DATA_DIR>/ref_data/engine_config.json`, and every process
 refuses to start against a stale or hand-edited copy of that file (it
 verifies a content digest recorded at compile time). If you change something
-about the compiled config's shape — add a field to `EngineConfig`, for
-instance — an artifact compiled by older code will fail that check under the
+about the compiled config's shape (add a field to `EngineConfig`, for
+instance), an artifact compiled by older code will fail that check under the
 new code with `ArtifactError: compiled config is intact but was compiled
 against a different configuration schema … Nothing has been edited`. That is
 not corruption; it means `src/data/ref_data/engine_config.json`
@@ -378,26 +379,27 @@ poetry run pm-stats
 poetry run pm-clearing
 ```
 
-An easier way to start all basic exchange processes is to use the admin command `pm-opctl-cli` (OPerationall Control Client)
+An easier way to start all basic exchange processes is `pm-opctl-cli`
+(operational control CLI):
 
 ```
 pm-opctl-cli start
 ```
 
-to then check all processes are running
+Check that all processes are running:
 
 ```
 pm-opctl-cli list
 ```
 
-and finally to stop all processes
+Stop them all again:
 
 ```
 pm-opctl-cli stop
 ```
 
 
-#### Start obersvers
+#### Start observers
 
 ```bash
 # Terminal 9 — live order book
@@ -429,7 +431,7 @@ opening the SQLite file or grepping a log by hand:
 
 | Command | Reads | Reach for it when |
 |---|---|---|
-| `pm-audit-cli` | `data/audit.log`, `data/audit/` (day parts, `.zst` archives) | "what happened on the bus?" — filter by topic, gateway, symbol, time |
+| `pm-audit-cli` | `data/audit.log`, `data/audit/` (day parts, `.zst` archives) | "what happened on the bus?": filter by topic, gateway, symbol, time |
 | `pm-stats-cli` | the stats database | OHLCV, trades, order events, order lifecycle, gaps |
 | `pm-clearing-cli` | the clearing database | positions, P&L, and `reconcile` against the raw trade archive |
 | `pm-log-cli` | `pm-log-srv` | operational logs from every process in one place |
@@ -437,13 +439,13 @@ opening the SQLite file or grepping a log by hand:
 
 Three more that are easy to miss:
 
-- **`pm-mm-bot`** — the market-maker bot. Start one before a demo and the
+- **`pm-mm-bot`**: the market-maker bot. Start one before a demo and the
   book has resting liquidity to trade against; without it an AI-trader swarm
   produces a thin, jumpy book. See [AI bot traders](../../participant-guide/part-4-automated-trading/020-how-the-bots-decide.md).
-- **`pm-dc-spy`**, **`pm-ralf-spy`**, **`pm-calf-spy`** — tail the drop-copy,
+- **`pm-dc-spy`**, **`pm-ralf-spy`**, **`pm-calf-spy`**: tail the drop-copy,
   RALF and CALF feeds without writing a subscriber. The fastest way to see
   whether a gateway is emitting what you think it is.
-- **`pm-help`** (alias **`pm-man`**) — browses the documentation for any
+- **`pm-help`** (alias **`pm-man`**): browses the documentation for any
   EduMatcher command from the terminal.
 
 ### Logging levels and pm-log-srv
@@ -451,15 +453,15 @@ Three more that are easy to miss:
 Every `pm-*` process configures its own logging once at startup, in a
 `_configure_logging(args)` function in that process's `main.py`. Three things
 are decided there: the **level** (from `--log-level {CRITICAL,ERROR,WARNING,
-INFO,DEBUG}`, or `-v`/`-vv`/`-q` if `--log-level` is not given — see the flag
+INFO,DEBUG}`, or `-v`/`-vv`/`-q` if `--log-level` is not given; see the flag
 table under [`pm-engine`](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-engine-matching-engine)
 for the exact precedence, which is the same in every process), and the
-**target** — where the resulting `LogRecord`s go, via `--log-target
+**target**, where the resulting `LogRecord`s go, via `--log-target
 {server,stdout,file}`. The default target, `server`, auto-detects a running
 `pm-log-srv` with a LALF `HELLO`/`WELCOME` handshake and, if one answers,
 attaches a `TcpLogHandler` as the process's *only* logging handler. That
-handler ships every record — at whatever level the process was started
-with — over TCP to `pm-log-srv`, so `log.debug(...)` calls throughout the
+handler ships every record (at whatever level the process was started
+with) over TCP to `pm-log-srv`, so `log.debug(...)` calls throughout the
 codebase reach the same centralized log you would otherwise read with
 `pm-log-cli` or `log-gui`, with no separate wiring required.
 
@@ -473,7 +475,7 @@ around them:
   runs once in `main()`, before the process's event loop starts, and nothing
   listens for `SIGHUP` or any other runtime toggle. To see `DEBUG` output
   from a process, restart it with `--log-level DEBUG` (or `-vv`). `pm-log-srv`
-  itself does not need restarting — it is a passive collector — only the
+  itself does not need restarting: it is a passive collector; only the
   client process whose behaviour you are debugging does.
 
 If you normally bring the stack up with `pm-opctl-cli` rather than starting
@@ -661,7 +663,7 @@ package installed under `build-tools/node_modules/`.
 ### Why a custom filter
 
 Rendering one diagram means launching `mmdc` (`@mermaid-js/mermaid-cli`),
-which starts a full headless Chrome instance via Puppeteer — by far the
+which starts a full headless Chrome instance via Puppeteer, by far the
 slowest step in a documentation build, repeated once per diagram, on every
 single build, even though the diagrams themselves rarely change. Building all
 four PDF variants (A4/B5, light/dark) in parallel (`make -j4`) multiplies
@@ -686,21 +688,21 @@ npm-installed binary.
 ### How the cache works
 
 - **Cache key**: sha256 of the raw Mermaid diagram text, truncated to 12 hex
-  characters — independent of caption, filename, or which document the
+  characters, independent of caption, filename, or which document the
   diagram appears in, so two identical diagrams anywhere share one render.
 - **Cache location**: `build-tools/.mermaid-cache/<hash>.<format>` by
   default, overridable with `MERMAID_FILTER_CACHE_DIR`. The cache is committed
   to the repository, so a fresh checkout builds without rendering a diagram
   that has not changed; commit the new files a changed diagram produces. This is deliberately
   **not** the per-build `.mermaid-img` directory the Makefiles pass via
-  `MERMAID_FILTER_LOC` — that directory is `rm -rf`'d at the start of every
+  `MERMAID_FILTER_LOC`: that directory is `rm -rf`'d at the start of every
   PDF build, so anything cached there would never survive to be reused.
 - **Cache hit**: `mmdc`/Puppeteer is skipped entirely; the previously
   rendered file is referenced directly from the cache.
 - **Cache miss**: rendered via `mmdc` exactly as the stock filter does, then
   persisted into the cache using a write-to-temp-then-atomic-rename so that
   concurrent builds (the four `make -j4` PDF variants, which share diagrams)
-  can never observe — or produce — a partially-written cache file.
+  can never observe, or produce, a partially-written cache file.
 
 Caveat: the cache key covers only the diagram text, not rendering options
 (`MERMAID_FILTER_THEME`/`WIDTH`/`FORMAT`/`SCALE`/...). Changing one of those

@@ -46,15 +46,17 @@ where they live.
 | | Containers | `pm-opctl-cli` on the host | One terminal per process |
 |---|---|---|---|
 | Start the exchange | `./edumatcher.sh start` or `make up-all` | `pm-opctl-cli start` | 8–14 commands, in order |
-| Web applications | six by default, `config-gui` opt-in¹ | started separately | started separately |
+| Web applications | seven by default, `config-gui` opt-in¹ | started separately | started separately |
 | Process table | `make status` | `pm-opctl-cli list` | `ps`, and your own notes |
 | Process logs | `data/emo/<name>.log` | `<DATA_DIR>/emo/<name>.log` | each terminal's scrollback |
 | Best for | classrooms, demos, anyone who wants it *running* | scripted or repeated local runs | learning what each process does, and debugging one of them |
 
-¹ The curl installer's `./edumatcher.sh start` brings up all seven web
+¹ The curl installer's `./edumatcher.sh start` brings up all eight web
 applications unconditionally. From a source checkout, `make up-all` starts
-the six GUIs that talk to a running exchange (`terminal-gui`, `log-gui`,
-`trader-gui`, `book-gui`, `dash-gui`, `clearing-gui`); `config-gui`, which needs no running exchange, is opt-in via `make up-all CONFIG_GUI=1`. See
+the seven GUIs that talk to a running exchange (`terminal-gui`, `log-gui`,
+`trader-gui`, `book-gui`, `dash-gui`, `clearing-gui`, `audit-gui`);
+`config-gui`, which needs no running exchange, is opt-in via
+`make up-all CONFIG_GUI=1`. See
 [Installation](../part-1-install-and-deploy/010-installation.md).
 
 **If you want a running exchange**, use the containers. That is

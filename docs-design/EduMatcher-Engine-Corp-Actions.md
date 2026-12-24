@@ -2,7 +2,7 @@ Version: 1.0.0
 
 Date: 2026-06-14
 
-Status: Design and Research Proposal
+Status: Superseded 2026-12-23 by `EduMatcher-Corporate-Actions.md`, which takes over its engine plan (§7 there)
 
 # Exchange-Level Corporate Actions — Design
 

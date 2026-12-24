@@ -411,7 +411,9 @@ class ComboRequest(StrictModel):
     smp_action: SmpAction | None = None
     client_tag: str | None = Field(default=None, max_length=64)
     legs: list[ComboLegRequest] = Field(
-        min_length=2, max_length=10, description="2-10 legs; all must fill (AON)."
+        min_length=2,
+        max_length=10,
+        description="2-10 legs; AON guards the entry only, see leg risk.",
     )
 
 

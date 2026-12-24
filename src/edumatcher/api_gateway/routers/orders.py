@@ -826,9 +826,13 @@ async def cancel_oco(
     status_code=status.HTTP_202_ACCEPTED,
     summary="Submit a combo order",
     description=(
-        "A multi-leg order (2-10 legs, possibly across symbols) handled as "
-        "one unit. `combo_type` decides the rule: `AON` fills all legs or "
-        "none. `combo_id` is chosen by the caller and is what "
+        "A multi-leg order (2-10 legs, possibly across symbols), each leg a "
+        "child order on its own book. `AON` guards the entry only: if every "
+        "leg can fill completely now the legs are matched, otherwise none is "
+        "matched on entry and all rest. Later fills are not atomic, so a combo "
+        "carries leg risk: when one leg fills and another never does, the "
+        "combo ends `FAILED`, the open legs are cancelled and the fill stays. "
+        "`combo_id` is chosen by the caller and is what "
         "`DELETE /combos/{combo_id}` takes. " + docs.STRUCTURE_ACK
     ),
     responses=docs.merge(

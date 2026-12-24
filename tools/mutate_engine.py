@@ -329,11 +329,20 @@ MUTANTS: tuple[Mutant, ...] = (
         "M31",
         "uncross stop cascade runs depth-first, not queued (T3, I19)",
         MN,
-        "                sub_trades, sub_events = book.run_stops(now_ns())\n"
-        "                self._publish_dispatch(sub_trades, sub_events)",
-        "                for stop in book._check_stops(0) + book._check_trailing_stops(0):\n"
-        "                    sub_trades, sub_events = book.process(stop)\n"
+        "                    sub_trades, sub_events = book.run_stops(now_ns())\n"
         "                    self._publish_dispatch(sub_trades, sub_events)",
+        "                    for stop in book._check_stops(0) + book._check_trailing_stops(0):\n"
+        "                        sub_trades, sub_events = book.process(stop)\n"
+        "                        self._publish_dispatch(sub_trades, sub_events)",
+    ),
+    Mutant(
+        "M32",
+        "the close's prints release stops again (WP-REL26, R-D22)",
+        MN,
+        "                if not self._closing:\n"
+        "                    sub_trades, sub_events = book.run_stops(now_ns())",
+        "                if True:\n"
+        "                    sub_trades, sub_events = book.run_stops(now_ns())",
     ),
 )
 

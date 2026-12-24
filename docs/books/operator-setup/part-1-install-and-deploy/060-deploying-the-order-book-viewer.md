@@ -474,9 +474,9 @@ installations set only `PM_BOOK_API_KEY` and, outside the whole stack,
 
 | Variable | Default (dev / container) | Purpose |
 |---|---|---|
-| `HOST` / `PORT` | `127.0.0.1` / `5194`: container `0.0.0.0` / `8094` | Bridge bind address and port |
+| `HOST` / `PORT` | `127.0.0.1` / `5194`; container `0.0.0.0` / `8094` | Bridge bind address and port |
 | `CORS_ORIGIN` | `*` | CORS allow-list; restrict it to your site's origin when the viewer is exposed beyond localhost |
-| `STATIC_DIR` |: (container: the built frontend) | Serve the built web UI from this directory |
+| `STATIC_DIR` | unset / the built frontend | Serve the built web UI from this directory |
 | `MAX_WS_CLIENTS` | `200` | Maximum browser tabs; further connections are refused |
 | `WS_HEARTBEAT_SEC` | `5` | How often every tab receives the bridge's status |
 | `WS_PING_SEC` / `WS_PING_MAX_MISSED` | `10` / `2` | Ping to each tab, and missed replies before a dead tab is dropped |
@@ -487,8 +487,8 @@ installations set only `PM_BOOK_API_KEY` and, outside the whole stack,
 
 | Variable | Default (dev / container) | Purpose |
 |---|---|---|
-| `API_GATEWAY_URL` | `http://127.0.0.1:8081`: app compose `http://host.docker.internal:8081`, whole stack `http://edumatcher:8081` | Base URL of the `dashboards` instance. The market-data WebSocket URL is derived from it (`ws://…/api/v1/ws/market-data`, or `wss://` for `https://`) |
-| `PM_BOOK_API_KEY` |: (**required**) | The read-only (`gateway_id: null`) key of that instance. Never sent to the browser |
+| `API_GATEWAY_URL` | `http://127.0.0.1:8081`; app compose `http://host.docker.internal:8081`, whole stack `http://edumatcher:8081` | Base URL of the `dashboards` instance. The market-data WebSocket URL is derived from it (`ws://…/api/v1/ws/market-data`, or `wss://` for `https://`) |
+| `PM_BOOK_API_KEY` | none (**required**) | The read-only (`gateway_id: null`) key of that instance. Never sent to the browser |
 | `UPSTREAM_PING_SEC` / `UPSTREAM_PING_MAX_MISSED` | `10` / `3` | Liveness check of the upstream WebSocket |
 | `UPSTREAM_DOWN_AFTER_SEC` | `30` | How long `RECONNECTING` lasts before it is reported as `DOWN` |
 

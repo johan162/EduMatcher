@@ -1,0 +1,21 @@
+# Log ledger entries for the WAL checkpointer of pm-stats and pm-clearing
+# (edumatcher.wal_checkpointer).
+# Format: docs-design/EduMatcher-Log-Ledger.md §3. Check with `pm-log-cli ledger check`.
+# Actions are double-quoted: a bare YAML string must not contain ": " or start with a backtick.
+
+- logger: edumatcher.wal_checkpointer
+  template: "WAL checkpoint of %s failed, retrying: %s"
+  level: ERROR
+  explanation: >
+    pm-stats or pm-clearing (the database in the message says which) could
+    not copy its write-ahead log into the database. Nothing is lost: every
+    committed record is in the `-wal` file beside the database, and the
+    recorder keeps writing. The checkpoint is tried again five times a second, but
+    until one succeeds the `-wal` file grows, and readers such as the CLIs
+    and GUIs get slower. Logged once per outage; "works again" at INFO ends
+    it, and `stats.checkpoint_failures` or `clearing.checkpoint_failures`
+    counts every failed try.
+  actions:
+    - "Check the device with `dmesg` and `df -h`: a full disk or an I/O error is the usual cause."
+    - "Watch `stats.wal_frames_max` or `clearing.wal_frames_max`, the frames the WAL holds; they fall after the first checkpoint that succeeds. The `-wal` file next to the database is cut back to 64 MB once the WAL starts over."
+    - "Restart the recorder if the failures go on: closing the database checkpoints it."

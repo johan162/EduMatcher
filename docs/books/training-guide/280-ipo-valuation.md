@@ -271,8 +271,8 @@ preset, while the full one does not?
 
 List Tornfalk on your exchange and trade it.
 
-1. Stop the exchange, `Ctrl-C` every `pm-*` program you started by hand;
-   `pm-opctl-cli stop` stops any that `pm-opctl-cli` started, and list the
+1. Stop the exchange (`Ctrl-C` in every `pm-*` program you started by hand;
+   `pm-opctl-cli stop` for those that `pm-opctl-cli` started) and list the
    priced IPO:
 
     ```bash
@@ -293,8 +293,8 @@ List Tornfalk on your exchange and trade it.
     The seed-quote line appears when the deployed configuration has a market
     maker with seeded quotes (as in chapters 01–03). If you are still on one of
     the generated configurations of chapters 23–28 (`--no-mm-seed-quotes`), the
-    command prints `no seed quote: the book opens empty` instead, as in Exercise
-    8. Either way the stock opens in the auction. The exchange must be stopped
+    command prints `no seed quote: the book opens empty` instead, as in
+    Exercise 8. Either way the stock opens in the auction. The exchange must be stopped
     (every `pm-*` process, not only `pm-engine`) and the data directory must hold
     no saved state for `TORN`; a leftover `pm-engine` anywhere on the machine
     makes `--list` stop with `pm-engine is running (pid …)`.
@@ -420,7 +420,10 @@ does your opening auction in Exercise 7 say?
 
 ## See Also
 
-- IPO Valuation, Operator's Guide, every key, field format, report section and option
-- Listing a New Symbol: what `--list` does to the configuration, and the IPO-day checklist
-- Auctions & Scheduling: how the opening price is found
-- Market Index: the index inclusion the report predicts
+- [IPO Valuation Guide](../valuation-guide/00-front/010-how-to-use-this-book.md): every key, field format, report section and option
+- [Listing a New Symbol](../operator-market/part-1-open-the-market/010-new-symbols.md): what `--list` does to the configuration, and the IPO-day checklist
+- [Auctions & Scheduling](../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md): how the opening price is found
+- [Market Index](../operator-market/part-2-measure-and-close/070-market-index.md): the index inclusion the report predicts
+
+This is the last chapter of the Training Guide.
+[After the training](index.md#after-the-training) says where to go from here.

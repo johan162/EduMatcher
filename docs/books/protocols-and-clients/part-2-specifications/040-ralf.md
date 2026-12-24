@@ -22,6 +22,14 @@ key words **MUST**, **MUST NOT**, **SHOULD**, and **MAY** are used per RFC 2119.
 A conforming client or gateway MUST implement the message set in §6 with the field
 constraints in §6 and §10. Behaviour not stated here is unspecified.
 
+Within `RALF1`, later gateways may add message types, fields and values of
+enumerated fields; they never remove or rename one, and never change what
+one means. A client MUST ignore a message type it does not recognise, still
+counting its `SEQ` on its channel (§8) so the next known message is not
+taken for a gap; MUST ignore a field it does not recognise (§4); and MUST
+treat an unknown value in an enumerated field as "other" rather than as an
+error.
+
 ## 3. Transport & session model
 
 | Property | Value |
@@ -46,7 +54,7 @@ A client that closes its sending side (a TCP half-close, as
 `printf 'HELLO|…\nSUB|…\n' | nc host 5580` does once its input ends) ends the
 session: the gateway disconnects it when it reads the end of input, so it
 receives only what was already sent. A read-only client MUST keep its
-sending side open — the same rule as in `pm-md-gwy` and `pm-dc-gwy`.
+sending side open: the same rule as in `pm-md-gwy` and `pm-dc-gwy`.
 
 ## 4. Wire format
 
@@ -138,7 +146,7 @@ A missing/empty `CH` → `ERR|CODE=INVALID_CHANNEL`; an unknown channel →
 Baseline emitted after a `SUB` and on replay-miss recovery. Carries `CH` (the
 subscribed channels, comma-joined), `SYM`, `SEQ` (the highest current sequence over
 the `CH` set in that `SNAP`), and `TS`. RALF `SNAP` carries **no book/position
-state** — it is a sequence baseline only.
+state**: it is a sequence baseline only.
 
 ### `EXEC` (gateway → client)
 
@@ -148,7 +156,7 @@ One line per executed trade, per subscribed channel.
 |-------|-------------|
 | `CH` `SYM` `SEQ` `TS` | envelope (§4) |
 | `EXEC_ID` | execution id (engine trade id) |
-| `MATCH_ID` | match id — **identical to `EXEC_ID`** in `RALF1` |
+| `MATCH_ID` | match id: **identical to `EXEC_ID`** in `RALF1` |
 | `BUY_ORDER_ID` / `SELL_ORDER_ID` | resting/aggressing order ids |
 | `BUY_GW` / `SELL_GW` | buy-side / sell-side gateway ids |
 | `SIDE` | aggressor side (`BUY`/`SELL`); `AUCTION` for an uncross print, where both sides rested |
@@ -169,7 +177,7 @@ included), not at a fixed end of the trading day; a killed engine sends none.
 | `CH` `SYM` `SEQ` | envelope |
 | `TS` | when the gateway received `system.eod` (the broadcast carries no time) |
 | `TRADE_COUNT` | trades for the symbol that **this gateway run** disseminated since it started or since its previous `EOD` (the counter resets to zero at every `EOD` and when `pm-ralf-gwy` restarts). It counts the `EXEC` lines sent, so trades lost before the gateway are not in it |
-| `EXEC_COUNT` | execution count — **identical to `TRADE_COUNT`** in `RALF1` |
+| `EXEC_COUNT` | execution count: **identical to `TRADE_COUNT`** in `RALF1` |
 
 `EOD` is emitted once per symbol on all three channels:
 `CLEARING`, `DROP_COPY`, and `AUDIT`.
@@ -181,7 +189,7 @@ MAY send `PING`; the gateway replies `PONG|TS=…`. `EXIT|REASON=…|TS=…` sig
 gateway-initiated termination (`idle_timeout`, `auth_timeout`, or `shutdown`
 when `pm-ralf-gwy` is stopped: lines already queued are sent before it, for up
 to 1 s). A client MAY send
-a bare `EXIT` to end its session; the gateway closes after flushing — as
+a bare `EXIT` to end its session; the gateway closes after flushing, as
 `pm-md-gwy` and `pm-dc-gwy` do.
 
 ## 7. Roles & entitlements
@@ -232,8 +240,8 @@ pass, so no event falls between them:
 2. the `SNAP`, whose `SEQ` is the last of them; live events follow it.
 
 If the checkpoint's `EPOCH` is not this run's, or `LASTSEQ` predates the retained
-journal window (`replay_retention_sec`) for a channel of the `SUB` — including a
-channel whose journal has aged out entirely — or is ahead of one, the `SUB` is
+journal window (`replay_retention_sec`) for a channel of the `SUB` (including a
+channel whose journal has aged out entirely) or is ahead of one, the `SUB` is
 answered with `ERR|CODE=REPLAY_MISS` and then its `SNAP`; the client MUST reset to
 that baseline. A `HELLO` with a checkpoint and no `SUB` receives nothing beyond
 `WELCOME` (and heartbeats): nothing was subscribed.
@@ -251,8 +259,8 @@ from far back is not a slow client while it takes the replay.
 
 The gateway sends `HB` to every authenticated client every heartbeat interval,
 whether or not other lines were sent in between. The idle timeout counts traffic
-in **both** directions — a line received, or a line the client actually took
-off the socket — so a client that keeps reading is never idle: the heartbeats
+in **both** directions (a line received, or a line the client actually took
+off the socket), so a client that keeps reading is never idle: the heartbeats
 alone keep it alive. In practice the idle timeout fires only when writes to a
 client have stopped succeeding; it then sends `EXIT|REASON=idle_timeout`. A client whose outbound queue exceeds
 `max_client_queue` beyond the replayed lines it has still to take (§8) receives
@@ -310,14 +318,14 @@ the corresponding engine events become available; they are **not** part of `RALF
 
 **In this book:**
 
-- [RALF Protocol Spy (pm-ralf-spy)](../part-4-writing-clients/040-the-spy-tools-ralf.md) — read-only CLI for inspecting the live wire format
-- [External Protocols Overview](../part-1-choosing-and-connecting/010-protocols-overview.md) — ALF/BALF/CALF/RALF at a glance
+- [RALF Protocol Spy (pm-ralf-spy)](../part-4-writing-clients/040-the-spy-tools-ralf.md): read-only CLI for inspecting the live wire format
+- [External Protocols Overview](../part-1-choosing-and-connecting/010-protocols-overview.md): ALF/BALF/CALF/RALF at a glance
 
 **Operator's Guide:**
 
-- [Post-Trade Dissemination](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md) — operational guide and client examples
+- [Post-Trade Dissemination](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md): operational guide and client examples
 
 **Reference Manual:**
 
-- [Processes, Environment, and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — where `pm-ralf-gwy` sits
-- [Engine Config Specification](../../reference-manual/part-3-configuration/030-formal-specification.md#64-post_trade_gateway-pm-ralf-gwy-ralf) — `post_trade_gateway` field law
+- [Processes, Environment, and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md): where `pm-ralf-gwy` sits
+- [Engine Config Specification](../../reference-manual/part-3-configuration/030-formal-specification.md#64-post_trade_gateway-pm-ralf-gwy-ralf): `post_trade_gateway` field law

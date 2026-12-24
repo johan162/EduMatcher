@@ -42,6 +42,42 @@ class TestPrices:
         assert st.prev_close == 12345
         assert st.static_ref == 12345
 
+    def test_the_collar_reference_in_the_symbols_reply_wins_over_prev_close(
+        self,
+    ) -> None:
+        """WP-REL23: after a halted close the collar's reference is the
+        backstop's print, not the previous close (WP-REL20); the symbols
+        reply says which, before the first risk.band arrives."""
+        m = MarketState()
+        m.on_symbols(
+            {
+                "symbols": [
+                    {
+                        "symbol": "HMC",
+                        "tick_decimals": 2,
+                        "prev_close": 241.88,
+                        "collar_reference_price_ticks": 26475,
+                        "collar_static_low_ticks": 21180,
+                        "collar_static_high_ticks": 31770,
+                        "collar_dynamic_band_pct": 0.03,
+                    }
+                ]
+            }
+        )
+        st = m.symbols["HMC"]
+        assert st.prev_close == 24188
+        assert st.static_ref == 26475
+
+    def test_a_band_already_seen_is_not_replaced_by_the_symbols_reply(
+        self,
+    ) -> None:
+        m = MarketState()
+        m.on_band("HMC", {"reference_price_ticks": 29437, "tick_decimals": 2})
+        m.on_symbols(
+            {"symbols": [{"symbol": "HMC", "collar_reference_price_ticks": 26475}]}
+        )
+        assert m.symbols["HMC"].static_ref == 29437
+
     def test_one_sided_book_has_no_mid_but_a_reference(self) -> None:
         st = SymbolState("A")
         st.best_bid = 990
@@ -112,6 +148,35 @@ class TestCollar:
     def test_margin_shrinks_the_band(self) -> None:
         st = SymbolState("A", static_ref=1000, collar_static_pct=0.1)
         assert st.collar_band(margin=0.5) == (950, 1050)
+
+    def _hmc_day6(self, last_trade: int = 29437) -> SymbolState:
+        """X88 (rel17 soak, HMC day 6): static reference 24 188, last trade
+        29 437, collar 20 % / 3 %."""
+        return SymbolState(
+            "HMC",
+            static_ref=24188,
+            last_trade=last_trade,
+            collar_static_pct=0.2,
+            collar_dynamic_pct=0.03,
+        )
+
+    def test_disjoint_shrunk_bands_fall_back_to_the_engines_band(self) -> None:
+        """Shrunk by 10 %, the static band ends at 285.41 and the dynamic one
+        starts at 286.43, so they miss each other. The engine still accepts
+        285.53-290.25: that is the band, not "no collar" (X88)."""
+        st = self._hmc_day6()
+        assert st.collar_band() == (28554, 29025)
+        assert not st.collar_shut()
+
+    def test_a_collar_that_accepts_no_price_is_shut(self) -> None:
+        """A last trade 28 % above the reference: the engine's own bands do
+        not meet either, so every priced order would be refused."""
+        st = self._hmc_day6(last_trade=31000)
+        assert st.collar_band() is None
+        assert st.collar_shut()
+
+    def test_no_collar_is_not_shut(self) -> None:
+        assert not SymbolState("A", static_ref=1000).collar_shut()
 
 
 class TestSignals:

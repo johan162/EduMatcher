@@ -59,8 +59,10 @@ sends `EXIT`, then prints the final per-symbol tally.
 session sees its own ID's fills numbered `1, 2, 3, …`. The examples report two
 things on stderr:
 
-- a `SEQ` that skips ahead: fills were lost (`!! SEQ gap`). DC1 has no
-  replay, so the missing fills have to be recovered some other way;
+- a `SEQ` that skips ahead: messages were lost (`!! SEQ gap`). The check
+  counts `SEQ` on every line that carries one, including a type the example
+  does not know, so a later DC1 that adds one does not look like a gap. DC1
+  has no replay, so the missing fills have to be recovered some other way;
 - a `SEQ` at or below the last one seen: not a duplicate but an engine
   restart, which starts the counter again from 1 (`!! SEQ went backwards`).
 

@@ -86,6 +86,7 @@ order can push the price significantly.
 
 Looking at our example book above, if a trader submits a market sell order for
 600 shares, it would:
+
 1. Fill 200 shares at the best bid of **149.90**
 2. Fill 400 shares at the next level, **149.80**
 

@@ -144,8 +144,28 @@ class SymbolState:
     def collar_band(self, margin: float = 0.9) -> tuple[int, int] | None:
         """Prices the engine's collar will accept, shrunk by ``margin``.
 
-        None when no collar is configured for the symbol.
+        When the shrunk static and dynamic bands miss each other, the
+        engine's own (unshrunk) intersection: a last trade far from the
+        static reference can leave only a narrow window, and it is still a
+        band (X88). None when no collar is configured for the symbol, or
+        when even the engine's bands do not meet (``collar_shut``).
         """
+        band = self._collar_intersection(margin)
+        if band is not None and band[0] > band[1]:
+            band = self._collar_intersection(1.0)
+        if band is None or band[0] > band[1]:
+            return None
+        return band
+
+    def collar_shut(self) -> bool:
+        """The collar accepts no price at all: the engine's static and
+        dynamic bands do not overlap, so every priced order is refused."""
+        band = self._collar_intersection(1.0)
+        return band is not None and band[0] > band[1]
+
+    def _collar_intersection(self, margin: float) -> tuple[int, int] | None:
+        """The static and dynamic bands' intersection, shrunk by ``margin``;
+        low above high when they do not meet. None without a collar."""
         lo, hi = 1, None
         if self.collar_static_pct is None and self.collar_dynamic_pct is None:
             return None
@@ -160,7 +180,7 @@ class SymbolState:
             hi = dyn_hi if hi is None else min(hi, dyn_hi)
         if hi is None:
             return None
-        return (lo, hi) if lo <= hi else None
+        return (lo, hi)
 
     # --- signals -----------------------------------------------------------
     @property
@@ -320,6 +340,12 @@ class MarketState:
                 st.prev_close = st.ticks(prev)
                 if not st.static_from_band:
                     st.static_ref = st.prev_close
+            # The collar's own reference, when the engine has one: not always
+            # the previous close (a halted close's backstop print, WP-REL20).
+            ref = entry.get("collar_reference_price_ticks")
+            if isinstance(ref, int) and not isinstance(ref, bool) and ref > 0:
+                if not st.static_from_band:
+                    st.static_ref = ref
             out.append(sym)
         return out
 

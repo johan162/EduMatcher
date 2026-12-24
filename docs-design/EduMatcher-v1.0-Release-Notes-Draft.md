@@ -31,20 +31,25 @@ Notes for editing (remove before pasting):
 Release Type: major
 
 ### 📋 Summary
-EduMatcher 1.0.0 is the first stable release of the educational exchange:
-a matching engine, session scheduler, order-entry and market-data
-gateways, clearing, end-of-day settlement, audit, statistics, indices,
-monitoring and logging, each running as its own process, with eight
-browser applications and a market simulation of AI traders. It contains
-no new features over 0.93.0. What changed is how it was checked: every
-runtime component was reviewed before this release, and the release
-candidate ran a seven-hour soak with an engine kill.
+MarketSim/EduMatcher v1.0.0 is the first stable release of the Market Simulation 
+and Educational exchange: a matching engine, session scheduler, 
+order-entry and market-data gateways, clearing, end-of-day settlement, 
+audit, statistics, indices, monitoring and logging, each running as 
+its own process, with eight browser applications and a market simulation 
+with Robotic traders. 
 
-The repository history starts again at this release. See "Repository
-history" below if you have a clone.
+As this platformm is soley designed as a training and educational platform there are 
+several features to help support classrom adaptaions:
 
-### 📦 What 1.0 contains
-- **Exchange core**: `pm-engine` (order books, matching, auctions, price
+- Extensive documentation in 12 books
+- Specific training material that walks through the system with exercises
+- Knowledge checks in the form af an on-line market quizz generator (`miquiz`)
+- Accredited lecturer can saccess answers and setup automatic exams for classes
+
+
+### 📦 What v1.0.0 contains
+- **Market Simulation and Exchange Core**: 
+  `pm-engine` (order books, matching, auctions, price
   collars, circuit breakers, kill switch, mass cancel) and `pm-scheduler`
   (session phases at configured wall-clock times)
 - **Order types**: MARKET, LIMIT, STOP, STOP_LIMIT, IOC, FOK, ICEBERG,
@@ -67,7 +72,9 @@ history" below if you have a clone.
   `pm-sim-forensics` to check a finished run
 - **Web applications**: Trader, Trading terminal, Order book, Operator
   dashboard, Log viewer, Config builder, Clearing and Audit
-- **Documentation**: Quick Start, Participant guide, the three Operator
+- **Stable REST API**: The REST API offers complete control of the exchange and
+  simulation and is internally used for Web-applications.
+- **Documentation in 12 books**: Quick Start, Participant guide, the three Operator
   guides (setup, market, gateways and recovery), IPO Valuation guide,
   Protocols and Clients, Reference Manual, Training guide, AI Traders and
   Market Simulation, Architecture and Development, and the Exchange
@@ -76,7 +83,7 @@ history" below if you have a clone.
 ### 🖥 Supported deployment
 - **Containers, one command** (recommended): the curl installer with
   Podman or Docker and the published images on GHCR. `--sim` starts the
-  AI-trader simulation (100 traders by default, up to 300 in steps of 50)
+  Robotic trader simulation (100 traders by default, up to 300 in steps of 50)
 - **Containers from the source checkout**: `make up-all`
 - **Multipass VM**: the runtime in a VM, no containers on the host
 - **pipx**: the `pm-*` commands with Python 3.14, optionally with the web
@@ -89,28 +96,10 @@ never be reachable from outside the host: the engine trusts every message
 on its inbound socket (operator guide, "Network exposure and trust"). Python
 3.14 is required for the Python package.
 
-### ✅ How 1.0 was checked
-- Component reviews of the engine, messaging, audit and audit replay,
-  stats, end of day, clearing, index, scheduler, monitor, log server,
-  market-maker bot, configuration tools and loading, every gateway, the
-  ALF console, shared models, operator commands, new symbols, the AI
-  simulation, and the dashboard and config-builder web applications. Their
-  findings were fixed test-first, or are listed under "Planned for 1.x"
-- Inbound messages refuse fractional quantities, off-grid price filters and
-  fractional tick counts instead of rounding them (fixed in 0.92.0)
-- Overnight soaks of the whole exchange with the AI-trader swarm across
-  midnight, engine and market-sim restarts: 53 of 53 checks from wp24 to
-  wp27
-- The 1.0.0rc2 image: a seven-hour soak with an engine kill, the full
-  documentation and PDF build, and the Quick Start on the TestPyPI package
-  (RESULT)
-
-### 🔀 Repository history
-- The git history was reset to a single root commit after 1.0.0rc1, and
+### 🔀 Change in branch strategy
+- The branch strategy was reset to a single root commit after 1.0.0rc1, and
   1.0.0rc2 was the first release of the new history. All earlier tags and
-  GitHub releases were removed. A clone made before the
-  reset must be deleted and cloned again: pulling into it merges the old
-  history back
+  GitHub releases were removed. **A clone made before v1.0.0 release must be deleted and cloned again.**
 - Releases now merge `develop` into `main` with a merge commit, and
   `develop` is fast-forwarded to it, so both branches are the same commit
   after every release. `git log --first-parent main` lists the releases
@@ -139,11 +128,9 @@ bus, gross P&L without fees, and the BALF 1.0.0 feature limits.
   record behind (L031)
 - Three API gateway instances starting at once can fail on the shared
   audit job store with `database is locked` (L048)
-- Reviews of the remaining web applications (book, log, clearing, trader,
-  terminal) and of the tools (sim forensics, valuation, msgen and help,
-  client tools, log CLI)
-- AI-trader tuning: informed trader presets do not yet earn their edge in
+- Robotic trader tuning: informed trader presets do not yet earn their edge in
   the simulation
+- AI-Driven traders through the existins MarketSim MCP
 
 ---
 

@@ -64,7 +64,8 @@ def _run(root: Path, extra_warning: bool) -> Path:
         f'[{ts}] [order.ack.AI001] [seq=1 msg=M chain=C] {{"order_id": "O1", "accepted": false, "reason": "DYNAMIC_COLLAR_BREACH: price 1 ticks"}}\n'  # fmt: skip
     )
     restart = {
-        "run": 2, "down_s": 6.0, "recovery_s": 0.4, "caught_up_s": 1.0,
+        "run": 2, "stopped_at": "2026-06-15T08:59:50.000+00:00",
+        "down_s": 6.0, "recovery_s": 0.4, "caught_up_s": 1.0,
         "all_back_s": 1.3, "first_trade_s": 1.0, "restored_orders": 8119,
         "discarded_orders": 0, "failed_orders": 0, "missing": [], "auth_required": 196,
     }  # fmt: skip
@@ -87,7 +88,7 @@ def test_the_verdict_prints_every_section(
     previous = _run(tmp_path / "previous", extra_warning=False)
     assert _verdict().main([str(this), "--previous", str(previous)]) == 0
     out = capsys.readouterr().out
-    for n in range(1, 8):
+    for n in range(1, 13):
         assert f"== {n}. " in out
     assert "FAIL C6: 19  rejects   [19  rejects]" in out
     assert "run 2: down_s 6.0, recovery_s 0.4, caught_up_s 1.0, all_back_s 1.3" in out
@@ -174,3 +175,55 @@ def test_halts_reads_an_archived_zst_day_and_the_plain_parts(tmp_path: Path) -> 
         check=True,
     ).stdout
     assert "halts 2 " in out and "'L1': 1" in out and "'L2': 1" in out
+
+
+def test_the_verdict_checks_the_market_maker_and_the_wal(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """WP-REL29, sections 11 and 12: in audit order, an MM01 quote outside
+    the dynamic band around the last trade, an MM01 trade outside the static
+    band, a backstop print that traded nothing and became the next band's
+    reference, and one that did not; the WAL files from --watch."""
+    this = _run(tmp_path / "this", extra_warning=False)
+    ts = "2026-12-14T10:00:00.000+00:00"
+
+    def line(topic: str, body: dict[str, object]) -> str:
+        return f"[{ts}] [{topic}] [seq=1 msg=M chain=C] {json.dumps(body)}\n"
+
+    def band(sym: str, ref: int) -> str:
+        return line(f"risk.band.{sym}", {"symbol": sym, "kind": "COLLAR", "reference_price_ticks": ref, "static_low_ticks": ref * 8 // 10, "static_high_ticks": ref * 12 // 10, "dynamic_band_pct": 0.03})  # fmt: skip
+
+    def trade(sym: str, px: int, buyer: str = "AI001") -> str:
+        return line("trade.executed", {"symbol": sym, "price_ticks": px, "buy_gateway_id": buyer, "sell_gateway_id": "AI002"})  # fmt: skip
+
+    def quote(bid: int, ask: int) -> str:
+        return line("quote.new", {"gateway_id": "MM01", "symbol": "AAA", "bid_price_ticks": bid, "ask_price_ticks": ask})  # fmt: skip
+
+    def backstop(sym: str, price: float, qty: int) -> str:
+        return line(f"circuit_breaker.resume.{sym}", {"symbol": sym, "reason": "CLOSING_BACKSTOP", "print_price": price, "tick_decimals": 2}) + line(f"auction.result.{sym}", {"symbol": sym, "reason": "BACKSTOP", "eq_qty": qty})  # fmt: skip
+
+    (this / "300" / "audit.log").write_text(
+        band("AAA", 10000)
+        + band("BBB", 10000)
+        + quote(9990, 10010)  # inside the static band, no trade yet
+        + trade("AAA", 10000)
+        + quote(10400, 10420)  # outside 9700-10300
+        + trade("AAA", 12500, buyer="MM01")  # outside 8000-12000
+        + backstop("AAA", 101.5, 0)
+        + band("AAA", 10150)
+        + backstop("BBB", 99.0, 0)
+        + band("BBB", 10000)
+    )
+    watch = tmp_path / "watch"
+    watch.mkdir()
+    (watch / "this-wal.csv").write_text(
+        "utc,stats_wal,clearing_wal\nT1,,\nT2,1000000,5\nT3,3000000,5\nT4,3000000,7\n"
+    )
+    assert _verdict().main([str(this), "--watch", str(watch)]) == 0
+    out = capsys.readouterr().out.split("== 11.")[1]
+    assert "MM01 quotes outside the band: 1 of 2" in out
+    assert "MM01 trades outside the static band: 1 of 1" in out
+    assert "backstop prints that traded nothing: 2" in out
+    assert "AAA print 10150 reference 10150" in out
+    assert "BBB print 9900 reference 10000 MISMATCH" in out
+    assert "stats_wal file max: 3.0 MB, first at T3" in out

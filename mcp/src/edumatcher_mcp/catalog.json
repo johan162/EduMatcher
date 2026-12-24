@@ -13,7 +13,77 @@
     "description": "Pass `ack` to hold the response until the engine acknowledges the request (up to the gateway's `wait_ack_sec`). Without it the call returns immediately with a `PENDING` status and the verdict arrives on the private WebSocket."
    }
   ],
-  "body": "OrderRequest"
+  "body": {
+   "schema": "OrderRequest",
+   "fields": [
+    {
+     "name": "symbol",
+     "type": "string",
+     "required": true,
+     "description": "Instrument, e.g. `AAPL` (case-insensitive)."
+    },
+    {
+     "name": "side",
+     "type": "enum(BUY,SELL)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "order_type",
+     "type": "enum(MARKET,LIMIT,STOP,STOP_LIMIT,FOK,ICEBERG,IOC,TRAILING_STOP)",
+     "required": true,
+     "description": "Decides which of price / stop_price / visible_qty / trail_offset are required or forbidden."
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
+     "required": true,
+     "description": "Shares; a positive whole number."
+    },
+    {
+     "name": "tif",
+     "type": "enum(DAY,GTC,ATO,ATC)",
+     "required": false,
+     "description": "Time in force: how long the order may rest. Default DAY."
+    },
+    {
+     "name": "price",
+     "type": "number|null",
+     "required": false,
+     "description": "Limit price on the symbol's tick grid. Required for LIMIT, FOK, IOC, STOP_LIMIT and ICEBERG; forbidden for MARKET, STOP and TRAILING_STOP."
+    },
+    {
+     "name": "stop_price",
+     "type": "number|null",
+     "required": false,
+     "description": "Trigger price. Required for STOP and STOP_LIMIT; for TRAILING_STOP an optional initial stop (default: last trade +/- `trail_offset`); forbidden otherwise."
+    },
+    {
+     "name": "visible_qty",
+     "type": "integer|null",
+     "required": false,
+     "description": "ICEBERG only: the quantity shown at a time; must be smaller than `quantity`."
+    },
+    {
+     "name": "trail_offset",
+     "type": "number|null",
+     "required": false,
+     "description": "TRAILING_STOP only: distance the stop trails the market."
+    },
+    {
+     "name": "smp_action",
+     "type": "enum(NONE,CANCEL_AGGRESSOR,CANCEL_RESTING,CANCEL_BOTH)|null",
+     "required": false,
+     "description": "Self-match prevention. Omit to use the gateway's configured default; `NONE` explicitly allows trading with yourself."
+    },
+    {
+     "name": "client_tag",
+     "type": "string|null",
+     "required": false,
+     "description": "Your own label (max 64 chars), echoed on every event and in `GET /orders` for this order."
+    }
+   ]
+  }
  },
  {
   "area": "trading",
@@ -72,7 +142,29 @@
     "description": "Pass `ack` to hold the response until the engine acknowledges the request (up to the gateway's `wait_ack_sec`). Without it the call returns immediately with a `PENDING` status and the verdict arrives on the private WebSocket."
    }
   ],
-  "body": "AmendRequest"
+  "body": {
+   "schema": "AmendRequest",
+   "fields": [
+    {
+     "name": "price",
+     "type": "number|null",
+     "required": false,
+     "description": "New limit price."
+    },
+    {
+     "name": "quantity",
+     "type": "integer|null",
+     "required": false,
+     "description": "New total quantity (not the increment)."
+    },
+    {
+     "name": "request_tag",
+     "type": "string|null",
+     "required": false,
+     "description": "Your label, echoed on the amend's outcome event."
+    }
+   ]
+  }
  },
  {
   "area": "trading",
@@ -110,7 +202,77 @@
     "description": "Pass `ack` to hold the response until the engine acknowledges the request (up to the gateway's `wait_ack_sec`). Without it the call returns immediately with a `PENDING` status and the verdict arrives on the private WebSocket."
    }
   ],
-  "body": "OrderRequest"
+  "body": {
+   "schema": "OrderRequest",
+   "fields": [
+    {
+     "name": "symbol",
+     "type": "string",
+     "required": true,
+     "description": "Instrument, e.g. `AAPL` (case-insensitive)."
+    },
+    {
+     "name": "side",
+     "type": "enum(BUY,SELL)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "order_type",
+     "type": "enum(MARKET,LIMIT,STOP,STOP_LIMIT,FOK,ICEBERG,IOC,TRAILING_STOP)",
+     "required": true,
+     "description": "Decides which of price / stop_price / visible_qty / trail_offset are required or forbidden."
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
+     "required": true,
+     "description": "Shares; a positive whole number."
+    },
+    {
+     "name": "tif",
+     "type": "enum(DAY,GTC,ATO,ATC)",
+     "required": false,
+     "description": "Time in force: how long the order may rest. Default DAY."
+    },
+    {
+     "name": "price",
+     "type": "number|null",
+     "required": false,
+     "description": "Limit price on the symbol's tick grid. Required for LIMIT, FOK, IOC, STOP_LIMIT and ICEBERG; forbidden for MARKET, STOP and TRAILING_STOP."
+    },
+    {
+     "name": "stop_price",
+     "type": "number|null",
+     "required": false,
+     "description": "Trigger price. Required for STOP and STOP_LIMIT; for TRAILING_STOP an optional initial stop (default: last trade +/- `trail_offset`); forbidden otherwise."
+    },
+    {
+     "name": "visible_qty",
+     "type": "integer|null",
+     "required": false,
+     "description": "ICEBERG only: the quantity shown at a time; must be smaller than `quantity`."
+    },
+    {
+     "name": "trail_offset",
+     "type": "number|null",
+     "required": false,
+     "description": "TRAILING_STOP only: distance the stop trails the market."
+    },
+    {
+     "name": "smp_action",
+     "type": "enum(NONE,CANCEL_AGGRESSOR,CANCEL_RESTING,CANCEL_BOTH)|null",
+     "required": false,
+     "description": "Self-match prevention. Omit to use the gateway's configured default; `NONE` explicitly allows trading with yourself."
+    },
+    {
+     "name": "client_tag",
+     "type": "string|null",
+     "required": false,
+     "description": "Your own label (max 64 chars), echoed on every event and in `GET /orders` for this order."
+    }
+   ]
+  }
  },
  {
   "area": "trading",
@@ -126,7 +288,53 @@
     "description": "Pass `ack` to hold the response until the engine acknowledges the request (up to the gateway's `wait_ack_sec`). Without it the call returns immediately with a `PENDING` status and the verdict arrives on the private WebSocket."
    }
   ],
-  "body": "OcoRequest"
+  "body": {
+   "schema": "OcoRequest",
+   "fields": [
+    {
+     "name": "oco_id",
+     "type": "string",
+     "required": true,
+     "description": "Your id for the pair, unique among your live pairs; used to cancel it."
+    },
+    {
+     "name": "symbol",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "quantity",
+     "type": "integer",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "tif",
+     "type": "enum(DAY,GTC,ATO,ATC)",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "client_tag",
+     "type": "string|null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "leg1",
+     "type": "OcoLegRequest",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "leg2",
+     "type": "OcoLegRequest",
+     "required": true,
+     "description": ""
+    }
+   ]
+  }
  },
  {
   "area": "trading",
@@ -171,7 +379,47 @@
     "description": "Pass `ack` to hold the response until the engine acknowledges the request (up to the gateway's `wait_ack_sec`). Without it the call returns immediately with a `PENDING` status and the verdict arrives on the private WebSocket."
    }
   ],
-  "body": "ComboRequest"
+  "body": {
+   "schema": "ComboRequest",
+   "fields": [
+    {
+     "name": "combo_id",
+     "type": "string",
+     "required": true,
+     "description": "Your id for the combo; used to cancel it."
+    },
+    {
+     "name": "combo_type",
+     "type": "enum(AON)",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "tif",
+     "type": "enum(DAY,GTC,ATO,ATC)",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "smp_action",
+     "type": "enum(NONE,CANCEL_AGGRESSOR,CANCEL_RESTING,CANCEL_BOTH)|null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "client_tag",
+     "type": "string|null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "legs",
+     "type": "array[ComboLegRequest]",
+     "required": true,
+     "description": "2-10 legs; AON guards the entry only, see leg risk."
+    }
+   ]
+  }
  },
  {
   "area": "trading",
@@ -208,7 +456,17 @@
   "path": "/api/v1/mass-cancel",
   "summary": "Cancel all my orders",
   "params": [],
-  "body": "MassCancelRequest"
+  "body": {
+   "schema": "MassCancelRequest",
+   "fields": [
+    {
+     "name": "symbol",
+     "type": "string|null",
+     "required": false,
+     "description": "Only cancel this symbol. Omit to cancel everything."
+    }
+   ]
+  }
  },
  {
   "area": "market",
@@ -820,7 +1078,7 @@
     "name": "types",
     "in": "query",
     "required": false,
-    "type": "array|null",
+    "type": "array[string]|null",
     "description": "Restrict to these record types (repeat the parameter): INIT, CORP_ACTION, ADD_CONSTITUENT, DELIST, REBALANCE. Default: all."
    },
    {
@@ -1422,7 +1680,17 @@
   "path": "/api/v1/audit/snapshots",
   "summary": "Pin a collection as a snapshot",
   "params": [],
-  "body": "AuditSnapshotRequest"
+  "body": {
+   "schema": "AuditSnapshotRequest",
+   "fields": [
+    {
+     "name": "collection_id",
+     "type": "string",
+     "required": true,
+     "description": "The collection to pin, by id."
+    }
+   ]
+  }
  },
  {
   "area": "audit",
@@ -1861,7 +2129,47 @@
   "path": "/api/v1/audit/analyze",
   "summary": "Pivot",
   "params": [],
-  "body": "AuditAnalyzeRequest"
+  "body": {
+   "schema": "AuditAnalyzeRequest",
+   "fields": [
+    {
+     "name": "snapshot_id",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "measure",
+     "type": "string",
+     "required": true,
+     "description": "`orders`, `owner_cancel_rate` or `median_lifetime`."
+    },
+    {
+     "name": "dimensions",
+     "type": "array[string]",
+     "required": false,
+     "description": "Up to two of `gateway`, `symbol`, `phase`, `type`, `side`, `end`, `run`."
+    },
+    {
+     "name": "q",
+     "type": "string|null",
+     "required": false,
+     "description": "An episodes filter."
+    },
+    {
+     "name": "from_ns",
+     "type": "string|null",
+     "required": false,
+     "description": "Window start, epoch ns."
+    },
+    {
+     "name": "to_ns",
+     "type": "string|null",
+     "required": false,
+     "description": "Window end, epoch ns."
+    }
+   ]
+  }
  },
  {
   "area": "audit",
@@ -2215,7 +2523,29 @@
   "path": "/api/v1/audit/jobs",
   "summary": "Queue a derivative job",
   "params": [],
-  "body": "AuditJobRequest"
+  "body": {
+   "schema": "AuditJobRequest",
+   "fields": [
+    {
+     "name": "kind",
+     "type": "enum(prepare,verify,forensics_import,rerun,queue,export,debrief,scan,threshold_sweep)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "snapshot_id",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "options",
+     "type": "AuditJobOptions",
+     "required": false,
+     "description": ""
+    }
+   ]
+  }
  },
  {
   "area": "audit",
@@ -2283,7 +2613,35 @@
   "path": "/api/v1/audit/dispositions",
   "summary": "Set a review disposition",
   "params": [],
-  "body": "AuditDispositionRequest"
+  "body": {
+   "schema": "AuditDispositionRequest",
+   "fields": [
+    {
+     "name": "snapshot_id",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "subject",
+     "type": "AuditReviewSubject",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "state",
+     "type": "enum(unreviewed,in_review,explained,needs_follow_up,escalated)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "reason",
+     "type": "string",
+     "required": true,
+     "description": "Why: every disposition says it."
+    }
+   ]
+  }
  },
  {
   "area": "audit",
@@ -2327,7 +2685,23 @@
   "path": "/api/v1/audit/cases",
   "summary": "Open a review case",
   "params": [],
-  "body": "AuditCaseRequest"
+  "body": {
+   "schema": "AuditCaseRequest",
+   "fields": [
+    {
+     "name": "title",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "question",
+     "type": "string",
+     "required": true,
+     "description": "The investigation question."
+    }
+   ]
+  }
  },
  {
   "area": "audit",
@@ -2358,7 +2732,29 @@
     "description": "The case, as `POST /cases` returned it."
    }
   ],
-  "body": "AuditCaseUpdate"
+  "body": {
+   "schema": "AuditCaseUpdate",
+   "fields": [
+    {
+     "name": "title",
+     "type": "string|null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "question",
+     "type": "string|null",
+     "required": false,
+     "description": ""
+    },
+    {
+     "name": "status",
+     "type": "enum(open,closed)|null",
+     "required": false,
+     "description": ""
+    }
+   ]
+  }
  },
  {
   "area": "audit",
@@ -2374,7 +2770,29 @@
     "description": "The case, as `POST /cases` returned it."
    }
   ],
-  "body": "AuditCaseItemRequest"
+  "body": {
+   "schema": "AuditCaseItemRequest",
+   "fields": [
+    {
+     "name": "snapshot_id",
+     "type": "string",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "kind",
+     "type": "enum(order,episode,finding,gap,gateway,candidate)",
+     "required": true,
+     "description": ""
+    },
+    {
+     "name": "ref",
+     "type": "string",
+     "required": true,
+     "description": "As the evidence basket names it, or a candidate's `<detector>:<group id>`."
+    }
+   ]
+  }
  },
  {
   "area": "audit",
@@ -2412,7 +2830,17 @@
     "description": "The case, as `POST /cases` returned it."
    }
   ],
-  "body": "AuditCaseNoteRequest"
+  "body": {
+   "schema": "AuditCaseNoteRequest",
+   "fields": [
+    {
+     "name": "body",
+     "type": "string",
+     "required": true,
+     "description": ""
+    }
+   ]
+  }
  },
  {
   "area": "audit",

@@ -170,7 +170,7 @@ sit between an engine publication and the disk, and each has a bound:
 | `pm-audit` is not running | Everything the engine publishes meanwhile | Unbounded. The next line shows a jump in `eseq` (replay: `ESEQ_GAP`), and a `# recorder-start` marker before it (replay: `RECORDER_RESTART`) says why |
 | The receive queue overflows (a burst faster than the writer) | The messages past the queue's 200 000 | Counted by `audit.missed_messages` when the next message shows the jump |
 | `pm-audit` is killed (`kill -9`) | Lines buffered but not yet written | At most `--buffer-size` messages or `--flush-interval` seconds, whichever comes first; while writes fail (disk full), everything since the first failure |
-| The host loses power or the kernel crashes | Lines written but not yet synced | About `--fsync-interval` seconds (default 1) plus the line above. A write syncs when one is due, and while no line arrives the receive loop does (it wakes at least every 0.3 s), so a quiet tail is not left in the page cache |
+| The host loses power or the kernel crashes | Lines written but not yet synced | About `--fsync-interval` seconds (default 1) plus the line above. A thread of its own syncs the file every interval, whether lines arrive or not, so a quiet tail is not left in the page cache, and the receive loop never waits for the disk. A failed sync is logged at ERROR, counted in `audit.write_errors` and tried again at the next interval. With `--fsync-interval 0` every write syncs on the receive loop instead |
 
 A stopped-and-started `pm-audit` writes one comment line, `# edumatcher-audit
 recorder-start pm-audit=<version> started=<time>`, before its first line, so the

@@ -157,7 +157,7 @@ class Executor:
             if st is None or st.halted:
                 return None
             price = st.best_ask if side == "BUY" else st.best_bid
-            if price is None:
+            if price is None or st.collar_shut():
                 return None
             band = st.collar_band()
             if band is not None:
@@ -318,6 +318,8 @@ class Executor:
         visible: int | None = None,
     ) -> NewOrder | None:
         if price is not None:
+            if st.collar_shut():
+                return None  # the engine would refuse any price
             band = st.collar_band()
             if band is not None:
                 price = min(max(price, band[0]), band[1])

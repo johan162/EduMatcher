@@ -1353,7 +1353,7 @@ _INDEX: tuple[CommandInfo, ...] = (
         name="pm-index-admin-cli",
         category="Index",
         title="Index Corporate Action / Constituent Change CLI",
-        summary="One-shot write tool for splits, dividends, share changes, and constituent add/delist.",
+        summary="One-shot write tool for share changes and constituent add/delist.",
         synopsis=(
             "pm-index-admin-cli --id <GW_ID> [--push ADDR] [--sub ADDR] [--timeout MS]",
             "                    [--dry-run] [-y] [--format table|json] COMMAND [options]",
@@ -1382,8 +1382,6 @@ _INDEX: tuple[CommandInfo, ...] = (
             Option("--format table|json", "table", "Output format"),
         ),
         subcommands=(
-            Subcommand("split", purpose="Apply a stock split or reverse split"),
-            Subcommand("dividend", purpose="Apply a cash dividend adjustment"),
             Subcommand(
                 "shares",
                 purpose="Set shares outstanding -- covers issuances and buy-backs",
@@ -2406,7 +2404,9 @@ _SETUP_AND_CONFIG: tuple[CommandInfo, ...] = (
         description=(
             "Creates the data directory and deploys the bundled sample config to "
             "<DATA_DIR>/ref_data/engine_config.json. Use once per new environment "
-            "before starting runtime processes.",
+            "before starting runtime processes. It also builds "
+            "<DATA_DIR>/companies.db (pm-compdb-cli) when the file is missing, "
+            "--no-config included; --force does not replace it.",
         ),
         options=(
             Option(

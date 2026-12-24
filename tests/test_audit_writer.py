@@ -450,38 +450,167 @@ class TestDurability:
         assert _lines(tmp_path / "audit.log") == ["a"]
 
 
-def test_the_receive_loop_syncs_a_quiet_tail(tmp_path: Path) -> None:
-    """With no line arriving, the loop's poll timeout is the only thing that
-    runs: it must sync what an earlier flush left unsynced."""
-    clock = [datetime(2026, 10, 24, 12, 0, tzinfo=timezone.utc)]
-    proc = _process(tmp_path, timezone.utc, clock)
-    mono = [100.0]
-    proc._file._clock = lambda: mono[0]
-    _record(proc, 1)
-    proc._flush_buffer()  # the first write: synced
-    mono[0] += 0.5
-    _record(proc, 2)
-    proc._flush_buffer()  # not yet due
+class TestBackgroundSync:
+    """WP-REL17: pm-audit's fsync ran on its receive thread, and on the soak
+    host it waited up to 307 ms behind other processes' SQLite checkpoints
+    (Release workplan §9.2). The file is now synced from another thread,
+    and a write never waits for that sync."""
 
-    polls = [0]
+    def test_without_sync_on_write_a_write_never_syncs(self, tmp_path: Path) -> None:
+        f = AuditFile(
+            tmp_path / "audit.log", 1 << 20, timezone.utc, sync_on_write=False
+        )
+        with patch("edumatcher.audit.writer.os.fsync") as fsync:
+            f.write("2026-10-24", ["a"])
+            f.write("2026-10-24", ["b"])
+            assert fsync.call_count == 0
+        f.close()
 
-    def idle_poll(timeout: int) -> list[Any]:
-        polls[0] += 1
-        mono[0] += timeout / 1000
-        if polls[0] == 5:
-            proc._running = False
-        return []
+    def test_sync_pending_syncs_what_was_written_once(self, tmp_path: Path) -> None:
+        f = AuditFile(
+            tmp_path / "audit.log", 1 << 20, timezone.utc, sync_on_write=False
+        )
+        with patch("edumatcher.audit.writer.os.fsync") as fsync:
+            f.sync_pending()  # nothing written yet
+            assert fsync.call_count == 0
+            f.write("2026-10-24", ["a"])
+            f.sync_pending()
+            assert fsync.call_count == 1
+            f.sync_pending()  # nothing new
+            assert fsync.call_count == 1
+        f.close()
+
+    def test_a_failed_pending_sync_is_counted_and_retried(self, tmp_path: Path) -> None:
+        f = AuditFile(
+            tmp_path / "audit.log", 1 << 20, timezone.utc, sync_on_write=False
+        )
+        f.write("2026-10-24", ["a"])
+        with patch("edumatcher.audit.writer.os.fsync", side_effect=OSError(5, "EIO")):
+            f.sync_pending()
+        assert f.sync_errors == 1
+        with patch("edumatcher.audit.writer.os.fsync") as fsync:
+            f.sync_pending()
+            assert fsync.call_count == 1
+        f.close()
+
+    def test_a_part_rolled_before_its_sync_is_still_synced(
+        self, tmp_path: Path
+    ) -> None:
+        """The roll does not sync (that would be the receive thread waiting);
+        the next pending sync, or the close, syncs the closed part too."""
+        for finish in ("sync_pending", "close"):
+            root = tmp_path / finish
+            f = AuditFile(
+                root / "audit.log", 1 << 20, timezone.utc, sync_on_write=False
+            )
+            synced: list[int] = []
+            with patch(
+                "edumatcher.audit.writer.os.fsync",
+                side_effect=lambda fd: synced.append(os.fstat(fd).st_ino),
+            ):
+                f.write("2026-10-24", ["a"])
+                f.roll()
+                assert synced == []
+                getattr(f, finish)()
+            part = root / "audit" / "audit-2026-10-24.1.log"
+            assert part.stat().st_ino in synced, finish
+            if finish == "sync_pending":
+                f.close()
+
+    def test_a_write_and_a_roll_do_not_wait_for_a_sync_in_progress(
+        self, tmp_path: Path
+    ) -> None:
+        f = AuditFile(
+            tmp_path / "audit.log", 1 << 20, timezone.utc, sync_on_write=False
+        )
+        f.write("2026-10-24", ["a"])
+        in_sync, release = threading.Event(), threading.Event()
+        real_fsync = os.fsync
+
+        def slow_fsync(fd: int) -> None:
+            if threading.current_thread().name == "syncer":
+                in_sync.set()
+                release.wait(10)
+            real_fsync(fd)
+
+        with patch("edumatcher.audit.writer.os.fsync", side_effect=slow_fsync):
+            syncer = threading.Thread(target=f.sync_pending, name="syncer")
+            syncer.start()
+            try:
+                assert in_sync.wait(5)
+                started = time.monotonic()
+                f.write("2026-10-24", ["b"])
+                f.roll()
+                f.write("2026-10-24", ["c"])
+                assert time.monotonic() - started < 1.0
+            finally:
+                release.set()
+                syncer.join(5)
+        f.close()
+        assert _lines(tmp_path / "audit" / "audit-2026-10-24.1.log") == ["a", "b"]
+        assert _lines(tmp_path / "audit.log") == ["c"]
+
+
+def _sync_process(root: Path) -> AuditProcess:
+    with (
+        patch("edumatcher.audit.main.make_subscriber"),
+        patch("edumatcher.audit.main.make_replier"),
+    ):
+        return AuditProcess(
+            root / "audit.log", False, buffer_size=1000, fsync_interval=0.02
+        )
+
+
+def test_pm_audit_syncs_on_a_thread_of_its_own(tmp_path: Path) -> None:
+    """The quiet tail included: with no line arriving, what an earlier flush
+    wrote is synced within the interval, and never on the receive thread."""
+    proc = _sync_process(tmp_path)
+    synced_on: list[str] = []
+    done = threading.Event()
+
+    def record(fd: int) -> None:
+        synced_on.append(threading.current_thread().name)
+        done.set()
+
+    def receive() -> None:
+        proc._add_to_buffer("2026-10-24", "[2026-10-24T12:00:00.000+00:00] n=1")
+        proc._flush_buffer()
+        done.wait(5)
+        proc._stop()
 
     with (
-        patch("edumatcher.audit.main.zmq.Poller") as poller,
-        patch("edumatcher.audit.writer.os.fsync") as fsync,
+        patch("edumatcher.audit.writer.os.fsync", side_effect=record),
+        patch("edumatcher.audit.main.signal.signal"),
+        patch.object(proc, "_receive", side_effect=receive),
     ):
-        poller.return_value.poll.side_effect = idle_poll
-        proc._eod_seen = True  # nothing to drain after the loop
-        proc._running = True
-        proc._receive()
-    assert fsync.call_count >= 1
-    proc._file.close()
+        assert proc.run() == 0
+    assert synced_on and synced_on[0] == "pm-audit-sync"
+    assert not any(t.name == "pm-audit-sync" for t in threading.enumerate())
+
+
+def test_a_failed_background_sync_is_a_write_error(tmp_path: Path) -> None:
+    proc = _sync_process(tmp_path)
+    failed = threading.Event()
+
+    def eio(fd: int) -> None:
+        if threading.current_thread().name == "pm-audit-sync":
+            failed.set()
+            raise OSError(5, "EIO")
+
+    def receive() -> None:
+        proc._add_to_buffer("2026-10-24", "[2026-10-24T12:00:00.000+00:00] n=1")
+        proc._flush_buffer()
+        failed.wait(5)
+        proc._stop()
+
+    with (
+        patch("edumatcher.audit.writer.os.fsync", side_effect=eio),
+        patch("edumatcher.audit.main.signal.signal"),
+        patch.object(proc, "_receive", side_effect=receive),
+    ):
+        assert proc.run() == 0
+    samples = {m.name: m.value for m in proc.metric_samples()}
+    assert samples["audit.write_errors"] >= 1
 
 
 class _TornWrites:

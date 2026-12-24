@@ -208,7 +208,7 @@ stateDiagram-v2
     QUOTING --> PAUSED : session != CONTINUOUS, or circuit_breaker.halt for this symbol
     REPRICING --> REISSUING : new quote required
     REISSUING --> QUOTING : quote.ack received
-    PAUSED --> WAITING_FOR_SESSION : circuit_breaker.resume, or session=CONTINUOUS
+    PAUSED --> WAITING_FOR_SESSION : circuit_breaker.resume, or session=CONTINUOUS while not halted
     WAITING_FOR_SESSION --> REISSUING : already CONTINUOUS at the resume
     QUOTING --> [*] : SIGINT / SIGTERM
     PAUSED --> [*] : SIGINT / SIGTERM
@@ -227,11 +227,12 @@ stateDiagram-v2
 5. Ask the engine for the gateway's current position
    (`system.position_request`) and start each symbol's tracked position from
    it, so `inventory_skew` does not restart flat
-6. Wait for `session.state` event (fail fast if not received within
-   timeout): once per process, since session state applies to the whole
-   exchange rather than to one symbol
+6. Ask which symbols are halted (`system.halt_status_request`), then wait
+   for `session.state` event (fail fast if not received within timeout):
+   once per process, since session state applies to the whole exchange
+   rather than to one symbol
 7. For each symbol still active: resolve its initial reference price and
-   begin quoting
+   begin quoting, unless the symbol is halted
 
 The per-symbol checks of step 3 and the reference price of step 7 are where
 [per-symbol failure isolation](#per-symbol-failure-isolation) applies: a
@@ -367,7 +368,10 @@ matching `circuit_breaker.resume.<SYMBOL>` topic), independent of the session
 state. On a halt for one of its symbols, the bot cancels that symbol's live
 quote and pauses immediately. On the matching resume it quotes again at once
 if the session is `CONTINUOUS`, otherwise when the session next enters
-`CONTINUOUS`. A quote that was on its way to the engine when the halt or
+`CONTINUOUS`. Until that resume the symbol stays paused, also across a close
+and the next open: an operator's halt outlasts the close. A bot that starts
+while a symbol is halted (for example, when it restarts with the engine) asks
+the engine which symbols are halted and does not quote them. A quote that was on its way to the engine when the halt or
 the phase change arrived is cancelled as soon as its acknowledgement comes
 back.
 

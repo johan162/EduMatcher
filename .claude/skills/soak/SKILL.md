@@ -116,7 +116,11 @@ predict.
 Do it in this order:
 
 1. **The verdict.** `poetry run python tools/soak/verdict.py $root --previous
-   <last run root>` (about 80 s; `--no-audit` skips the audit passes). Then
+   <last run root>`, with `--watch <watcher dir> --previous-watch <its dir>`
+   when walwatch.sh ran (about 3 minutes; `--no-audit` skips the audit
+   passes). Sections 8-12 are the checks the release analyses redid by hand:
+   use them, and write a new scratch script only for what they do not
+   cover. Then
    `python3 tools/soak/analyze.py $root 300` for every gauge, monitor events,
    WARNING templates and per-thread CPU. `python3 tools/soak/halts.py
    $root/300` gives breakers and reopens.
@@ -168,6 +172,11 @@ Do it in this order:
   overnight, is a known pattern. Look for changes against the previous run,
   not for absolute counts.
 - **`pm-eod` exit 3** means warnings, not failure.
+- **Storage changed after rel14.** From WP-REL16 on, `run.sh` turns btrfs
+  copy-on-write off for the run root (the `storage` line in `status`). The
+  soaks up to rel14 ran with it on, and their recorder lags are 2–3 times
+  higher at the opens and grow over the run (Release workplan §9). Compare
+  lags only between runs with the same `storage` line.
 
 ## 5. Write up and present
 

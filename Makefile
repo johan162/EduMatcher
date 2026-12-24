@@ -5,7 +5,8 @@
 .PHONY: help install reinstall clean-venv test test-e2e mutate forensics test-container test-short test-html verify \
 check _check lint format typecheck pre-commit \
 build clean maintainer-clean docs docs-serve web-site web-site-serve web-site-upload run pull-all \
-black flake8 mypy msgen-check msgen dbdocs dbdocs-check openapi openapi-check completion
+black flake8 mypy msgen-check msgen dbdocs dbdocs-check openapi openapi-check completion \
+mcp-check mcp-catalog-check
 
 # Makefile itself as a dependency to ensure re-evaluation when changed.
 # NOTE: Requires GNU Make 4.3+. macOS ships with 3.81 (brew install make to upgrade).
@@ -344,7 +345,7 @@ stress-test: ## Run stress tests for the system
 check: ## Run all code quality checks in parallel (format + lint + typecheck)
 	$(MAKE) -j 6 _check
 
-_check: format lint typecheck typecheck-pyright msgen-check dbdocs-check openapi-check ## Run all code quality checks (format + lint + typecheck + generated docs)
+_check: format lint typecheck typecheck-pyright msgen-check dbdocs-check openapi-check mcp-catalog-check ## Run all code quality checks (format + lint + typecheck + generated docs)
 	@:
 
 lint flake8: $(LINT_STAMP) ## Run flake8 linting [stamp-cached]
@@ -376,9 +377,35 @@ dbdocs-check: ## Verify the generated SQLite schema reference matches runtime sc
 
 openapi: ## Regenerate the committed REST contract spec/rest/openapi.json (after a deliberate API change)
 	@PYTHONPATH=$(SRC_DIR) poetry run python -m edumatcher.api_gateway.contract generate
+	@poetry run python $(MCP_DIR)/scripts/sync_catalog.py
 
 openapi-check: ## Verify spec/rest/openapi.json matches what pm-api-gwy publishes
 	@PYTHONPATH=$(SRC_DIR) poetry run python -m edumatcher.api_gateway.contract check
+
+# The MCP server (mcp/) is a separate package with its own virtualenv. Its
+# endpoint catalogue is generated from spec/rest/openapi.json (`make openapi`
+# regenerates both); the drift check needs only the standard library.
+MCP_DIR    := mcp
+MCP_PYTHON ?= python3.14
+MCP_STAMP  := $(MCP_DIR)/.venv/.installed
+
+mcp-catalog-check: ## Verify mcp/'s endpoint catalogue matches spec/rest/openapi.json
+	@poetry run python $(MCP_DIR)/scripts/sync_catalog.py --check
+
+$(MCP_STAMP): $(MCP_DIR)/pyproject.toml
+	$(MCP_PYTHON) -m venv $(MCP_DIR)/.venv
+	$(MCP_DIR)/.venv/bin/pip install -q -e $(MCP_DIR) --group $(MCP_DIR)/pyproject.toml:dev
+	@touch $@
+
+mcp-check: $(MCP_STAMP) ## Check the MCP server package: tests, catalogue, mypy, pyright, black, flake8
+	set -e  # .ONESHELL: without it only the last line's status counts
+	cd $(MCP_DIR)
+	.venv/bin/pytest -q -p no:cacheprovider
+	.venv/bin/python scripts/sync_catalog.py --check
+	.venv/bin/mypy src tests scripts
+	.venv/bin/pyright src tests
+	.venv/bin/black --check src tests scripts
+	.venv/bin/flake8 --config ../.flake8 src tests scripts
 
 completion: ## Regenerate bash/zsh completion scripts for every pm-* command
 	@poetry run python tools/gen_completion.py

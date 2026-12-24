@@ -279,7 +279,7 @@ class Agent:
             if st.halted:
                 return None
             price = st.best_ask if sd == "BUY" else st.best_bid
-            if price is None:
+            if price is None or st.collar_shut():
                 return None
             # Inside the collar, the order limits and the position limit,
             # as every other order (the basket path does the same).
@@ -448,6 +448,8 @@ class Agent:
             return []
         # A thin book's touch can lie outside the collar: as for a new order.
         st = market.symbols.get(o.symbol) if market is not None else None
+        if st is not None and st.collar_shut():
+            return []
         band = st.collar_band() if st is not None else None
         if band is not None:
             price = min(max(price, band[0]), band[1])
@@ -539,13 +541,16 @@ class Agent:
         if stop <= 0:
             return []
         band = st.collar_band()
+        # A collar that accepts no price refuses a bracket's or a
+        # stop-limit's limit: a plain STOP (no price) protects instead.
+        shut = st.collar_shut()
 
         def clamp(price: int) -> int:
             if band is not None:
                 price = min(max(price, band[0]), band[1])
             return max(1, price)
 
-        if kind == "bracket":
+        if kind == "bracket" and not shut:
             target = (
                 math.ceil(cost * (1 + pct)) if long else math.floor(cost * (1 - pct))
             )
@@ -596,7 +601,11 @@ class Agent:
                 qty=size,
                 trail_offset_ticks=max(1, round(last * pct)),
             )
-        elif kind == "stop_limit" and (band is None or band[0] <= stop <= band[1]):
+        elif (
+            kind == "stop_limit"
+            and not shut
+            and (band is None or band[0] <= stop <= band[1])
+        ):
             # Outside the band (WP-AIS09) the limit would sit at the band's
             # edge, which a band that moved since refuses: a plain STOP below.
             gap = max(1, round(stop * pct / 2))

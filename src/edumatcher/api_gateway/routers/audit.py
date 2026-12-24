@@ -2764,7 +2764,8 @@ async def add_audit_case_item(
         if body.kind in ("finding", "candidate"):
             _require_subject(service, body.snapshot_id, body.kind, body.ref)
         item_id = service.review.add_item(case_id, body.snapshot_id, body.kind, body.ref, actor)  # fmt: skip
-        return next(i for i in service.review.case(case_id)["items"] if i["item_id"] == item_id)  # fmt: skip
+        item: dict[str, Any] = next(i for i in service.review.case(case_id)["items"] if i["item_id"] == item_id)  # fmt: skip
+        return item
 
     try:
         return await _in_snapshot(work)

@@ -22,14 +22,15 @@ The 30 chapters (00–29) form **one sequence**. Each chapter's
 *Prerequisites* section names what it needs, and for almost every chapter that
 is everything before it: later exercises reuse the configuration, the
 processes and the orders that earlier ones set up. Work through the chapters
-in order and stop when you have covered what you need: [Choose your path](#choose-your-path) below shows where. Three chapters can be
+in order and stop when you have covered what you need;
+[Choose your path](#choose-your-path) below shows where. Three chapters can be
 taken early:
 
 - **18: Exchange Observer Processes** needs only chapters 00–03. Taking it
   straight after chapter 03 gives you the viewers and monitors for every
   later chapter.
 - **26: Market Index** needs only chapters 00–03 (plus `pm-stats` from
-  chapter 15 for Exercise 9).
+  chapter 15 for Exercises 8 and 9).
 - **29: IPO Valuation** needs only chapter 00 for its first six exercises;
   the last two also need 00–03 and 07.
 
@@ -190,7 +191,7 @@ and 29 prices an IPO.
 | 23 | [RALF Post-Trade Protocol](220-ralf.md) | Write a clearing, drop-copy or audit consumer | [RALF Gateway](../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md), [RALF Protocol](../protocols-and-clients/part-2-specifications/040-ralf.md) |
 | 24 | [CALF Market-Data Protocol](230-calf.md) | Write a market-data consumer with snapshots and replay | [CALF Gateway](../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md), [CALF Protocol](../protocols-and-clients/part-2-specifications/030-calf.md) |
 | 25 | [API Gateway REST/WebSocket](240-api-gwy.md) | Trade and query over REST, and stream over WebSocket | [API Gateway](../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md), [REST API Reference](../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md) |
-| 26 | [Market Index (`pm-index`)](250-index.md) | Run an index and apply corporate actions without disturbing its level | [Market Index](../operator-market/part-2-measure-and-close/070-market-index.md), [Index Administration (`pm-index-admin-cli`)](../operator-market/part-2-measure-and-close/080-index-administration.md) |
+| 26 | [Market Index (`pm-index`)](250-index.md) | Run an index and change its constituents without disturbing its level | [Market Index](../operator-market/part-2-measure-and-close/070-market-index.md), [Index Administration (`pm-index-admin-cli`)](../operator-market/part-2-measure-and-close/080-index-administration.md) |
 | 27 | [ALF TCP Gateway](260-alf-gwy.md) | Speak ALF over a raw socket | [ALF Gateway](../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md), [ALF Protocol](../protocols-and-clients/part-2-specifications/010-alf.md) |
 | 28 | [BALF TCP Gateway](270-balf-gwy.md) | Speak the binary order-entry protocol | [BALF Gateway](../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md), [BALF Protocol](../protocols-and-clients/part-2-specifications/020-balf.md) |
 | 29 | [IPO Valuation](280-ipo-valuation.md) | Price an IPO, then list it and let the opening auction judge the price | [IPO Valuation Guide](../valuation-guide/00-front/010-how-to-use-this-book.md), [Listing a New Symbol](../operator-market/part-1-open-the-market/010-new-symbols.md) |

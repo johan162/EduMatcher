@@ -12,14 +12,18 @@ public HTTP interface, so it does not import `edumatcher`.
 - **Scope:** trading (orders, OCO, combos, positions, fills), market data
   (book, trades, OHLC, index levels, news, companies, reference data), clearing
   and audit. Admin and market-maker quoting endpoints are deliberately not
-  exposed. A trader key sees its own clearing data; exchange-wide clearing
+  exposed: every request, from a typed tool or `call_api`, must be an endpoint
+  of the catalogue below, and an id is sent as one escaped path segment, so an
+  id such as `../admin/market/halt` cannot reach another endpoint. A trader key sees its own clearing data; exchange-wide clearing
   views and all audit endpoints need an `ADMIN`-role key (otherwise
   `ROLE_DENIED`). Most audit reads need a `snapshot_id` from
   `POST /api/v1/audit/snapshots`; the `market-analyst` skill describes the
   workflow.
 - **Live events:** with `connect(stream=True)` (the default), background
   readers on `/ws/private` and `/ws/market-data` buffer events. The agent
-  polls them with `get_events(since=cursor, wait_seconds=...)`.
+  polls them with `get_events(since=cursor, wait_seconds=...)`. Cursors
+  continue across reconnects, and lost events are reported (`dropped`,
+  `stream.gap`, `cursor_reset`) rather than hidden.
 
 ## Install
 
@@ -75,11 +79,14 @@ and a `reject_code`.
 `skills/` holds agent skills that teach an agent how to use the tools:
 
 - `market-analyst`: answers questions about symbols, companies, indexes, news
-  and market state (read-only).
+  and market state. It never places orders, so a read-only key is enough
+  (`connect` reports `read_only: true`); the clearing and audit questions
+  need a trader or ADMIN key.
 - `order-ops`: covers order mechanics, including all order types,
-  amend/replace/cancel, OCO brackets, combos and reading rejects.
+  amend/replace/cancel, OCO brackets, combos and reading rejects. Needs a
+  trader key.
 - `ai-trader`: runs a disciplined observe → decide → act → verify loop with a
-  mandate and risk rules.
+  mandate and risk rules. Needs a trader key.
 
 Install them by copying or symlinking each directory where your agent looks
 for skills, e.g. `~/.copilot/skills/` (GitHub Copilot), `~/.claude/skills/`
@@ -87,7 +94,8 @@ for skills, e.g. `~/.copilot/skills/` (GitHub Copilot), `~/.claude/skills/`
 
 ## Endpoint catalogue
 
-`src/edumatcher_mcp/catalog.json` lists the endpoints `call_api` may reach. It
+`src/edumatcher_mcp/catalog.json` lists the endpoints any tool may reach, with
+their parameters and request-body fields. It
 is generated from the gateway's spec and must be regenerated when the REST
 contract changes (after `make openapi` in the repository root):
 

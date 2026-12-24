@@ -125,7 +125,7 @@ way.
 | L017 | 2026-11-13 | CLIs (`health -q`) | `health -q` exits `-1` (status 255) while the non-quiet path exits 1, in four CLIs | Low | Fixed (WP-FL16) |
 | L018 | 2026-11-13 | trader-gui (admin order detail) | A 404 from the order-audit endpoint shows "No audited events for this order." without the index's reach (`indexed_through`), so an order newer than the last index build looks unknown | Low | Fixed (WP-FL18) |
 | L019 | 2026-11-14 | pm-clearing (close snapshots) | `position_close_snapshot` is never pruned and keeps every flat position: one full position table per day in `clearing.db` and in every nightly backup | Low | Fixed (WP-FL14) |
-| L020 | 2026-11-14 | engine / market sim / bots (corporate actions) | A split or dividend is applied to the index only; nothing adjusts the market's price, so the next trade moves the index by the split factor | Medium | Open (interim contract documented, WP-FL20; WP-FL21 for 1.x) |
+| L020 | 2026-11-14 | engine / market sim / bots (corporate actions) | A split or dividend is applied to the index only; nothing adjusts the market's price, so the next trade moves the index by the split factor | Medium | Open (interim contract documented, WP-FL20; design and command surface before 1.0.0, implementation in 1.1.0: Release workplan WP-REL33, R-D31 (b)) |
 | L021 | 2026-11-14 | pm-engine (halts) | Halts are not persisted: an engine restart silently clears every circuit-breaker and operator halt, so a symbol an operator halted trades again after a restart, with no resume published | Medium | Fixed (WP-FL03) |
 | L022 | 2026-11-14 | pm-engine / subscribers (end of a run) | Trades lost just before an engine stop are undetectable downstream: the next run starts a new id sequence, and `system.eod` does not say which id the run ended at | Medium | Fixed (WP-FL04) |
 | L023 | 2026-11-14 | pm-clearing (repair) | No way to repair `clearing.db` once a feed gap is known: nothing rebuilds the ledger from the audit trail | Medium | Fixed (WP-FL05) |
@@ -152,8 +152,13 @@ way.
 | L044 | 2026-11-23 | pm-engine (target-only commands) | `risk.kill_switch`, `quote.cancel` and `system.gateway_disconnect` name only the gateway they act on, so any PUSH client can cancel or disconnect any participant, and pm-admin's `KICK` reaches the audit trail as the target's own logout, unattributed and without an ack (Admin commands review 2026-11 §9) | Low | Fixed 2026-11-24 (ADMIN `risk.gateway_kick` with ack and `admin.action`; the self-service messages stay, see entry) |
 | L045 | 2026-11-23 | deployment (container stop) | `stop_grace_period` is 30 s (60 s for ai-sim) while `pm-opctl-cli stop` may wait up to four 15 s waves; a slow engine stop is SIGKILLed by Docker before the recorders' wave (pm-opctl review 2026-11 §9) | Low | Fixed 2026-11-24 (`stop --timeout`, entrypoint budget 60 s, grace 70 s) |
 | L046 | 2026-12-16 | pm-config-deploy / pm-api-gwy (key storage) | The compiled artifact holds every REST API key in plaintext; WP-CFL01 makes its file mode follow the sources, but a digest-only artifact would not need to be private at all (Config Loading review 2026-12, Q1 (c)) | Low | Open (1.x) |
-| L047 | 2026-12-16 | web-apps lalf-client (book-gui, dash-gui, terminal-gui) | `LalfClient.log` promises never to throw, but its first record after failover runs `mkdirSync` on the failover directory, which throws when it cannot be created (dash-gui review 2026-12 §9) | Low | Open |
-| L048 | 2026-12-18 | audit-GUI job store (pm-api-gwy) | Three api-gwy instances starting at once create `jobs.db` together; one died with `database is locked` on `PRAGMA journal_mode=WAL` (`audit/service/jobs.py:136`), seen once in the PC6 run (Audit-Part-Compression plan §5 L7) | Low | Open |
+| L047 | 2026-12-16 | web-apps lalf-client (book-gui, dash-gui, terminal-gui) | `LalfClient.log` promises never to throw, but its first record after failover runs `mkdirSync` on the failover directory, which throws when it cannot be created (dash-gui review 2026-12 §9) | Low | Fixed 2026-12-23 |
+| L048 | 2026-12-18 | audit-GUI job store (pm-api-gwy) | Three api-gwy instances starting at once create `jobs.db` together; one died with `database is locked` on `PRAGMA journal_mode=WAL` (`audit/service/jobs.py:136`), seen once in the PC6 run (Audit-Part-Compression plan §5 L7) | Low | Fixed 2026-12-23 |
+| L049 | 2026-12-20 | data directory (`config._resolve_data_dir`, pm-config-deploy) | An explicit `EDUMATCHER_DATA_DIR` that does not exist yet is replaced by `./data` of the current directory, with only a stderr warning: `pm-config-deploy --example s300-sim` wrote its config into the checkout's `data/ref_data/` instead of the directory named | Medium | Fixed (Release workplan WP-REL32, 2026-12-23) |
+| L050 | 2026-12-22 | pm-engine (circuit breaker in matching) | The breaker checks each trade after the matching step, so a market order or stop cascade in a thin book prints the whole sweep before the halt: rel17's HMC printed 241.88, 17.8 % off, and that print became the day's last trade (X87; R-D18 (b), deferred). Second case in rel21: a buy-stop cascade took UNP from 153.55 to 184.77 before its L3 halt | Medium | Open (1.x) |
+| L051 | 2026-12-22 | pm-mm-bot (halts at start) | pm-mm-bot learns a halt only from `circuit_breaker.halt`, which the engine sends once at a restart; after an engine restart with an operator halt in force it quotes the halted symbol, and every quote is refused until the operator resumes it (Release workplan §15, WP-REL27) | Low | Fixed 2026-12-23 |
+| L052 | 2026-12-23 | pm-engine and gateways (latency at the opens) | The engine queue p99 at the opens averaged 498 ms in rel17 and 453 ms in rel30, against 378–435 ms in the soaks before; CPU, capacity, load and engine stalls were ruled out, and the cause is not found (Release workplan §12.2, §17.3) | Low | Open (1.x) |
+| L053 | 2026-12-23 | WalCheckpointer (`stats.wal_frames_max`) | At one open of rel30 the stats `-wal` file held 42 833 frames while no gauge sample read more than 14 378; the gauge is a lower bound of what the WAL held, and the cause is not found (Release workplan §17.3) | Low | Open (1.x) |
 
 ## L001 — Topic literals in pm-sim-forensics
 
@@ -676,6 +681,37 @@ it creates a session, and a `gateway_disconnect` for one creates nothing. What
 remains per refused id is the publisher's sequence counter for
 `system.gateway_auth.<id>` (136 B); removing it needs the gateways to refuse
 ids that are not configured participants before forwarding.
+
+**Analysis (2026-12-23).** By inspection, the only state left per refused id
+is the engine publisher's counter (`messaging/bus.py:156`, `:165`). WP-FL02
+kept it because "gap detection needs it", but nothing reads that counter for
+this family:
+
+- pm-alf-gwy and pm-balf-gwy check sequences only on
+  `_PRIVATE_EVENT_PREFIXES` (`alf_gwy/gateway.py:169`, `:1566`;
+  `balf_gwy/gateway.py:1413`), and `system.gateway_auth.` is not one of them;
+- pm-stats does not subscribe to it (`stats/main.py:1120`);
+- pm-audit checks the socket-wide `eseq`, not the per-topic counter
+  (`audit/main.py:670`).
+
+So the counter costs memory and nothing uses it. The growth is small
+against what an ALF client can already do: `HELLO` carries no credential
+(`alf_gwy/gateway.py:1002-1009`), so any client that can reach the port can
+log on as any configured participant. 100 MB takes about 770 000 HELLOs
+with invented ids, and an engine restart frees it.
+
+Options:
+
+- (a) **Recommended:** close as Accepted. The trust boundary is the network,
+  as the protocol book already says. Correct WP-FL02's reason in the
+  outcome.
+- (b) The publisher keeps no per-topic counter for `system.gateway_auth.`.
+  This is a special case in the generic bus code, about 0.5 d with a test.
+- (c) The gateways refuse ids that are not configured before forwarding.
+  They would need their own copy of the participant list, which goes stale
+  when participants change.
+
+No API change in any option.
 
 ## L032 — The engine ignores a quote's `tick_decimals`
 
@@ -1288,7 +1324,7 @@ newest trade minted (`last_trade_id()`, one assignment per trade).
 `system.eod` and `system.session_status.{gateway_id}` gained `last_trade_id`
 (nullable; null for a run without trades), filled by the engine; the REST
 session-status example, the OpenAPI contract and the api-gwy layout test's
-engine double carry it too (those three fixed by Johan during the WP).
+engine double carry it too (those three fixed during the WP).
 
 - pm-clearing: `_handle_eod` compares the run's last id with the last one
   received (`_check_run_end`) and records a `GAP` with reason `end_of_run`
@@ -1316,7 +1352,7 @@ never sees that `system.eod`); the clearing-GUI chapter says so.
 Texts: the operator guide's clearing-GUI chapter (reasons `feed`, `restart`,
 `end_of_run`) and statistics chapter (`source` values), the `feed_gaps` DDL
 comment and the regenerated schema reference, the clearing ledger entry; the
-new pm-stats ERROR has a ledger entry (written by Johan).
+new pm-stats ERROR has a ledger entry.
 
 Tests: `tests/test_engine_run_end.py` (5; failed first on the missing API),
 `tests/test_clearing_restart_gap.py` (4 new; 3 failed first),
@@ -2082,6 +2118,59 @@ the uplink's error path.
 `writeFallback`, count it, and write the record to stderr instead; one test
 per copy, or move the package to one shared workspace.
 
+**Analysis (2026-12-23).** The first failure is a process exit, not a
+throw into a caller *(repro)*. The first fallback write comes from
+`triggerFailover`, called from `retry()` (`client.ts:257`). `retry()`
+runs from a timer as `void this.retry()` (`:237`), so the `mkdirSync` error
+becomes an unhandled promise rejection, and Node 22+ ends the process on
+one. A scratch script (not kept) drives the real
+`LalfClient` against the package's `FakeLogServer`, with `failoverDir`
+`/dev/null/logs`, and stops the server:
+
+```
+state=RECONNECTING t=602
+pm-log-srv unreachable for 0s, falling back to /dev/null/logs/repro.log
+EXIT code=1
+Error: ENOTDIR: not a directory, mkdir '/dev/null/logs'
+    at LalfClient.writeFallback (client.ts:337:7)
+    at LalfClient.triggerFailover (client.ts:322:10)
+    at LalfClient.retry (client.ts:257:12)
+```
+
+Node v24.22.3. The three copies (book-gui, dash-gui, terminal-gui) are
+byte-identical (same md5).
+
+**Who can hit it.** The shipped compose files set
+`LOG_FAILOVER_DIR=/app/logs` on a named volume
+(`deployment/curl/compose.yaml:81-83`), so the directory exists and
+`mkdirSync` succeeds. The bridges' default outside a container is
+`<data dir>/logs` (`apps/bridge/src/config.ts:159`). The crash needs a
+failover directory that does not exist and cannot be created, plus a
+pm-log-srv outage longer than `failoverTimeoutSec` (30 s). In a container
+`restart: unless-stopped` brings the bridge back, and its start-up probe
+then logs to stdout. Run by hand, it stays down.
+
+An unwritable directory that *does* exist is handled: `createWriteStream`
+fails asynchronously, the `error` listener swallows it, and the records are
+lost without a word.
+
+**Fix (not done).** In `writeFallback`, catch the `mkdirSync` and
+`createWriteStream` failure. Then write that record and every later one to
+stderr, with one stderr line naming the reason. Do the same for the async
+`error`. Add one vitest per copy: an uncreatable failover directory, the
+server stopped, the client still alive, and `log()` not throwing. About
+0.5 d for all three copies. No API change.
+
+**Fixed (2026-12-23).** `writeFallback` (`packages/lalf-client/src/client.ts`,
+identical in book-gui, dash-gui and terminal-gui) now catches the
+`mkdirSync`/`createWriteStream` failure, and the stream's `error` listener
+no longer swallows a failed open. Either way `giveUpFallback` writes one
+line to stderr, "cannot write <path> (<reason>); logging to stderr", and
+every later record of the run goes to stderr. Records already handed to a
+stream that then fails to open are lost; the stderr line marks when
+that happened. Two new tests in each copy's `test/client.test.ts`, failing first:
+a directory that cannot be made (the unhandled rejection that ended the
+process) and a directory that cannot be written (records swallowed).
 
 ## L048 — Concurrent first creation of the audit-GUI job store
 
@@ -2102,3 +2191,256 @@ in the wp25, wp26 or wp27 soaks (0 lines in log.db).
 fresh path and constructs `JobStore` in each; if it fails, retry the
 `journal_mode` switch on `OperationalError` for a bounded time, or create the
 store once before the instances start.
+
+**Analysis (2026-12-23), reproduced.** Three threads construct the real
+`JobStore` on a fresh path at once, behind a barrier (a scratch script, not kept).
+In two runs of 200 trials, 51 and 33 trials
+had an error:
+
+```
+51/200 trials had an error
+database is locked count 51 after s: max 0.001
+33/200 trials had an error
+conn.execute("PRAGMA journal_mode=WAL") count 33 after s: max 0.017
+```
+
+SQLite 3.51.2. Every error comes from `PRAGMA journal_mode=WAL`
+(`audit/service/jobs.py:136`), within 17 ms, though the connection has
+`timeout=30`. This fits SQLite's rule that it does not call the busy
+handler when waiting could deadlock. Here one connection holds a SHARED
+lock and needs EXCLUSIVE to switch to WAL, while another holds RESERVED for
+the `CREATE TABLE`s. That mechanism is from the SQLite documentation, not
+traced inside SQLite.
+
+The race exists only while the file is new. Once the database is in WAL
+mode, the same pragma (also at `:146` in every `_tx`) changes nothing and
+needs no exclusive lock. Besides the api-gwy instances
+(`session.py:1174`), the worker (`worker.py:222`, `:275`) and
+`exports.py:481` also construct `JobStore`, so they can race too, but only
+at the store's first creation.
+
+The consequence is one api-gwy exit at the first start on a fresh data
+directory. `EM_RESTART_DEAD` restarts it within a minute (PC6 run).
+
+**Fix (not done).** In `JobStore.__init__`, retry the pragma and the
+schema on `sqlite3.OperationalError` "database is locked", with a short
+sleep, for up to `timeout` seconds. Test first: the repro as a pytest
+(3 threads × 50 fresh paths), which fails today. About 0.25 d. No API or
+schema change.
+
+**Fixed (2026-12-23).** `JobStore.__init__` retries the WAL switch and the
+schema on "database is locked" every 10 ms for up to 30 s, the connection's
+own busy timeout; any other `OperationalError` is raised at once. Test
+first: `test_several_processes_can_create_the_store_at_once`
+(`tests/test_audit_service_jobs.py`, 3 threads × 40 fresh paths) failed
+with `database is locked` before the change.
+
+## L049 — An explicit data directory that does not exist yet is silently replaced
+
+**Found:** 2026-12-20, the MCP component review
+(`reviews/EduMatcher-MCP-Review-2026-12.md` §9).
+
+**Finding.** `config._resolve_data_dir` (`src/edumatcher/config.py:230-250`)
+takes `EDUMATCHER_DATA_DIR` first, but when that directory does not exist it
+falls back to `./data` in the current directory and prints only a warning to
+stderr. A command that *creates* data then writes to the fallback.
+*(repro)* From the checkout, with `EDUMATCHER_DATA_DIR` set to a scratch path
+that did not exist, `poetry run pm-config-deploy --example s300-sim` printed
+"Compiled … to /home/…/EduMatcher/data/ref_data/engine_config.json" and
+created `data/ref_data/` in the repository (removed again). `pm-setup` does
+not have the problem: it uses `data_dir.data_dir_preference`, which never
+falls back. An operator who exports a new data directory and deploys a
+configuration before running `pm-setup` gets the configuration somewhere
+else, and every process started later with the variable set finds none.
+
+**Recommendation.** When `EDUMATCHER_DATA_DIR` is set explicitly, never fall
+back: commands that create data (pm-config-deploy, pm-setup) create it, and
+the others stop with "EDUMATCHER_DATA_DIR=<path> does not exist; run pm-setup
+first". Keep the `./data` fallback only for the unset case it was written for
+(a host process beside a container's data volume).
+
+## L050: The breaker halts after a sweep, not before its first outlying fill
+
+**Found:** 2026-12-22, the rel17 soak (Release workplan §11.3, X87; case
+study `EduMatcher-Case-Study-HMC-2026-12-21.md`).
+
+**Finding.** `_check_circuit_breaker` runs on each trade as the trades are
+published, after the matching step that produced them
+(`engine/main.py:3947-3958`). An aggressor that walks a thin book therefore
+completes its whole sweep, and every stop the sweep triggers runs, before
+the breaker halts the symbol. In the rel17 soak a 516-lot market sell (a
+triggered trailing stop) took HMC's bids from 294.74 down to a lone bid at
+241.88 in one matching step. The breaker then rejected that 17.8 % move with
+an L3 halt, but 241.88 had already printed and stayed the day's last trade.
+WP-REL20 removed the worst consequence: the next day's static band no longer
+centres on such a print after a halted close with no closing trade. The
+print itself still happens.
+
+**Second case (2026-12-22, the rel21 soak, Release workplan §14.4).** The
+same mechanism on the buy side, on the code with WP-REL20. On day 6 UNP
+fell from 184.74 to 147.67 in 96 s after the open, through four reopening
+auctions. At 08:54:03.117Z a one-lot sell into MM01's bid at 153.13 (inside
+the collar) triggered two trailing buy stops. The first, now a market buy,
+took 17 lots at 153.55 and found no ask above that up to a GTC iceberg at
+184.77, left from when UNP traded there 106 s earlier. That print
+triggered five more buy stops, which filled at 184.77, and only then did
+the breaker halt UNP for the rest of the day (trigger 184.77, reference
+148.40). WP-REL20 held: day 7's reference was the backstop's 163.24, not
+the 184.77 print, and UNP traded 829 times on day 7 (the median symbol
+606). rel17 and rel21 each had one such case, both an L3 halt for the
+rest of the day after a sweep through an empty side of the book.
+
+**Recommendation.** Check the breaker's levels inside the matching walk:
+before each fill of an aggressor, compare the fill's price with the rolling
+reference, and stop matching before the first fill that would cross a level.
+The rest of the aggressor is then cancelled or rests in the halt's call
+phase, as for an order that arrives during a halt. This changes how
+matching works (how much of an order fills, which stops trigger), so it
+needs its own review, a forensics oracle change (D-checks replay the walk),
+and a soak.
+
+## L051: pm-mm-bot does not ask which symbols are halted at start
+
+**Found:** 2026-12-22, WP-REL27 (Release workplan §15, the check of the
+engine's one-shot start-up messages).
+
+**Finding.** pm-mm-bot pauses a symbol only when `circuit_breaker.halt`
+arrives (`mm_bot/bot.py:1768`). An engine restart publishes the operator
+halts it restores once (`_publish_restart_halts`), before a client started
+with it has subscribed, and pm-mm-bot restarts with the engine. It then
+quotes an operator-halted symbol. The engine refuses each quote
+(`engine/main.py:4564`); the bot logs one WARNING per reason and retries
+with a backoff of up to `heartbeat_interval_sec` (5 s) until the operator's
+`circuit_breaker.resume`, which it receives. No order rests and no price
+is affected.
+
+**Recommendation.** Ask `system.halt_status` at start, as pm-md-gwy and the
+AI traders do (`ai_trader/worker.py:220`), and pause each symbol it lists;
+a wired test with an operator halt restored at the engine's start.
+
+**Analysis (2026-12-23).** By inspection, the defect is wider than an
+engine restart. pm-mm-bot keeps no halt flag of its own: a halt only sets
+the symbol to `PAUSED` (`mm_bot/bot.py:1768-1779`). At every move into
+`CONTINUOUS`, `_handle_session_state` moves every `PAUSED` symbol to
+`WAITING_FOR_SESSION` and schedules a quote (`bot.py:1740-1753`). An
+operator halt outlasts the close (`engine/main.py:3075-3077`, Q3). So a
+symbol halted by the operator during one day is quoted again at the next
+day's open, with no restart at all. The engine refuses each quote
+(`engine/main.py:4564`). The bot logs one WARNING per reason
+(`bot.py:1547`) and retries every 5 s or less (`bot.py:1561-1565`) until
+the operator resumes the symbol.
+
+There are three ways in:
+
+1. an engine restart with an operator halt restored (the original case:
+   `_publish_restart_halts` fires once at `engine/main.py:1693`);
+2. a bot started, or restarted alone, while any halt is in force: it never
+   asks;
+3. an operator halt kept across a close and the next open.
+
+None of these rests an order or moves a price; the cost is refused quote
+traffic and a WARNING. The soaks never cover the case: they have no
+operator halts. rel30's 13 `quote REJECTED: … halted` lines were all
+breaker halts during continuous trading, at most one WARNING per symbol and
+reason. Their cause was not traced.
+
+**Fix (not done), about 0.5 d.**
+
+- Keep a per-symbol `halted` flag, set by `circuit_breaker.halt` and
+  cleared by `circuit_breaker.resume`.
+- `_handle_session_state` leaves a halted symbol `PAUSED`.
+- At start, and after the engine's restart is seen, ask
+  `system.halt_status` as the AI traders do (`ai_trader/worker.py:220`,
+  `market_state.py:442`). Mark each listed symbol halted and clear any
+  symbol not listed.
+
+Tests first:
+
+- (1) unit: halt, `CLOSED`, then `CONTINUOUS` sends no quote (fails
+  today);
+- (2) wired engine: an operator halt restored at the engine's start, and
+  the bot sends no quote for that symbol (fails today);
+- (3) resume after (1) or (2) quotes again.
+
+No API change: `system.halt_status` exists.
+
+**Fixed (2026-12-23).** In `mm_bot/bot.py`:
+
+- `SymbolState.halted`, set by `circuit_breaker.halt` and cleared by
+  `circuit_breaker.resume`;
+- `_handle_session_state` leaves a halted symbol `PAUSED` at an open;
+- start-up asks `system.halt_status` before it waits for the session (the
+  engine answers in order, so the reply is in by then), and a reply that
+  comes later still pauses each listed symbol;
+- a halt or resume that arrives during the start-up waits now sets the flag:
+  `_buffer_event` dropped both before, a fourth way in found while fixing;
+- `_resolve_initial_state` does not quote a halted symbol and pulls an
+  adopted quote, as a halt while quoting does.
+
+Tests first, each failing before the change:
+`test_an_operator_halt_kept_over_the_close_is_not_quoted_at_the_open` and
+`test_a_symbol_halted_before_start_up_is_not_quoted` (wired engine,
+`tests/test_mm_bot_engine_wired.py`: 5 and 6 refused quotes before), and
+`test_a_halt_during_start_up_is_kept` (`tests/test_mm_bot_multi.py`).
+Participant guide, market-maker bot chapter: start-up step 6, the state
+diagram and the halt paragraph updated.
+
+## L052: Why the opens' queue p99 varies between soaks
+
+**Found:** 2026-12-23, the rel30 soak (Release workplan §17.3, R-D28 (a)).
+
+**Finding.** The engine's `engine.queue_ms_p99` at the seven opens of a
+soak averaged:
+
+| Run | Mean (ms) | Range (ms) |
+|---|---|---|
+| wp24 | 430 | 221–775 |
+| wp25 | 427 | 247–617 |
+| wp27 | 378 | 265–534 |
+| rc2 | 406 | 226–536 |
+| rel14 | 435 | 293–569 |
+| rel17 | 498 | 307–644 |
+| rel21 | 418 | 292–552 |
+| rel30 | 453 | 204–782 |
+
+The per-open spread within a run (±100 ms or more) is wider than the
+differences between runs. §12.2 ruled out CPU (the engine's main thread
+peaks at 0.69–0.75 of a core in every run), the engine's capacity, the
+load (94–122 k messages in an opening minute) and engine stalls. The soak
+tools sample threads every 10 s and record nothing about time spent
+waiting on I/O or the GIL, so they cannot find the cause. The opens stay
+sub-second and nothing is lost.
+
+**Recommendation.** One soak with off-CPU sampling of pm-engine, pm-alf-gwy
+and pm-stats over the opening minutes (`perf sched` or `py-spy record
+--idle` for 60 s from each open), to see what the main threads wait on. A
+candidate by inspection only: the recorders' checkpoint threads copy WAL
+frames to the same disk during the burst.
+
+## L053: The WAL frame gauge can read less than the WAL held
+
+**Found:** 2026-12-23, the rel30 soak (Release workplan §17.3, R-D29 (a)).
+
+**Finding.** `WalCheckpointer.take_frames_max` (`wal_checkpointer.py`)
+reports the most frames a checkpoint pass found since the last sample. At
+00:52:15Z the stats `-wal` file was 176 471 992 bytes, which is
+32 + 42 833 × 4 120, or 42 833 frames. The gauge samples around it read
+144, 14 183, 10 529 and 8 424 frames, and none in that hour read more than
+14 378.
+
+A committed frame cannot be checkpointed without a pass that reports at
+least that many frames. Nor can the WAL start over, or be cut back by
+`journal_size_limit`, without such a pass. So either the file held frames
+that were never committed (a write transaction that spilled pages and
+rolled back), or another connection checkpointed `stats.db`. At the
+other large open (23:52Z) the gauge read 56 786 frames, which the 30 s
+file samples missed. The gauge is therefore a lower bound. The `-wal`
+file itself was back at the 64 MiB limit 30 s later, and the recorder lags
+were flat.
+
+**Recommendation.** A bench on a copy of a soak's `stats.db` that replays
+an opening burst through pm-stats' writer. It should log every pass (frames,
+checkpointed) with the file size after each commit, and the writer's
+rollbacks. From that, either fix the gauge (for example, report the file
+size in frames too) or document it as a lower bound in the statistics
+chapter.

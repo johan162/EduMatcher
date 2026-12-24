@@ -320,6 +320,14 @@ The payload's `gateway_id` is the session's own `ID` and its `event_type` is
 always `order.fill`, so neither is repeated. `DC_FILL` carries no side and no
 order state such as `REMAINING`/`STATUS`.
 
+**Compatibility within DC1.** Later gateways may add message types (one per
+new drop-copy event type), fields and values; they never remove or rename
+one, and never change what one means. A client MUST ignore a message type
+and a field it does not recognise, and MUST still count the `SEQ` of a
+message it ignores: `SEQ` is one counter per gateway ID across every message
+that carries it, so skipping it would look like lost fills. The examples in
+`docs/examples/dc/` do this.
+
 ```text
 > HELLO|CLIENT=risksys|PROTO=DC1|ID=TRADER01
 WELCOME|PROTO=DC1|GW=dc-gwy01|ID=TRADER01|HBINT=2|IDLE=20

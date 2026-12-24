@@ -66,7 +66,10 @@ Use `client_tag` to label orders with the thesis id.
 
 **Verify** — read `accepted`/`reject_code` on every reply; on a reject, fix the
 cause (tick grid, collar, halt, session) or abandon — do not retry blindly.
-Track fills from events and reconcile with `get_positions` every few cycles.
+Track fills from events and reconcile with `get_positions` every few cycles,
+and at once when `get_events` reports `dropped`, a `stream.gap` event,
+`cursor_reset: true` or a new `orders.snapshot`: events were lost, so rebuild
+from `list_orders` and `get_positions` before the next decision.
 
 ## 3. Risk rules (always on)
 
@@ -76,6 +79,9 @@ Track fills from events and reconcile with `get_positions` every few cycles.
   chase the reopen.
 - Session moving to `CLOSING_AUCTION`/`CLOSED` → stop opening new positions;
   flatten if the mandate says intraday only.
+- A combo that ends `FAILED` or `CANCELLED` may leave one leg filled (leg
+  risk): check `get_positions` and close the unwanted leg, or treat it as a
+  new position with its own exit.
 - Never leave orders working you cannot account for; at the end call
   `list_orders` and cancel strays.
 - Never hold a position without a planned exit.

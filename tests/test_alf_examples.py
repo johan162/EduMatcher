@@ -660,3 +660,75 @@ def test_c_example_client_handles_new_ack_metadata_in_source() -> None:
     assert 'alf_get_field(msg, "RTAG")' in source
     assert '"TAG="' in source
     assert '"RTAG="' in source
+
+
+def test_python_example_shows_an_unknown_message_and_value(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """WP-REL35 (Q11): a later ALF1 may add message types, fields and values;
+    the example shows what it does not know and keeps the session."""
+    monkeypatch.syspath_prepend(str(EXAMPLE_DIR / "python"))
+    AlfClient = import_module("alf_client").AlfClient
+    parse_alf_line = import_module("alf_parser").parse_alf_line
+    client = AlfClient(SimpleNamespace(gateway_id="TRADER01", known_symbols=[]))
+    lines: list[str] = []
+    monkeypatch.setattr(client, "_pr", lines.append)
+    monkeypatch.setattr(client, "_ts", lambda: "09:30:00.000")
+
+    for raw in (
+        "CORP_NOTICE|SYM=AAPL|KIND=SPLIT|RATIO=2:1",
+        "CANCELLED|ORDER_ID=ORD1|TAG=T1|CANCEL_REASON=CORPORATE_ACTION|NEW_FIELD=x",
+    ):
+        client._handle(parse_alf_line(raw))
+
+    joined = "\n".join(lines)
+    assert "CORP_NOTICE" in joined and "RATIO" in joined
+    assert "reason=CORPORATE_ACTION" in joined
+
+
+def test_c_example_shows_an_unknown_message_and_value(c_example_binary: Path) -> None:
+    """As above, for alf_client.c, against a scripted gateway."""
+    srv = socket.socket()
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+    sent = threading.Event()
+
+    def serve() -> None:
+        conn, _ = srv.accept()
+        with conn:
+            buf = b""
+            while b"\n" not in buf:
+                buf += conn.recv(4096)
+            conn.sendall(
+                b"WELCOME|PROTO=ALF1|GW=stub|ID=TRADER01|HBINT=60|IDLE=60\n"
+                b"CORP_NOTICE|SYM=AAPL|KIND=SPLIT|RATIO=2:1\n"
+                b"CANCELLED|ORDER_ID=ORD1|TAG=T1|CANCEL_REASON=CORPORATE_ACTION|NEW_FIELD=x\n"
+            )
+            sent.set()
+            while conn.recv(4096):  # until the client's EXIT closes it
+                pass
+
+    thread = threading.Thread(target=serve, daemon=True)
+    thread.start()
+    proc = subprocess.Popen(
+        [str(c_example_binary), "--host", "127.0.0.1", "--port",
+         str(srv.getsockname()[1]), "--id", "TRADER01", "--no-color"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )  # fmt: skip
+    try:
+        assert sent.wait(5)
+        time.sleep(0.5)  # let the client read and print the lines
+        out, _ = proc.communicate("EXIT\n", timeout=10)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        thread.join(timeout=5)
+        srv.close()
+    assert proc.returncode == 0, out
+    assert "CORP_NOTICE" in out and "RATIO=2:1" in out
+    assert "CORPORATE_ACTION" in out
+    assert "Protocol error" not in out

@@ -1906,6 +1906,18 @@ class TestLifecycleAcrossSymbols:
             bot._symbols_state[s].reissue_at is not None for s in ("AAPL", "MSFT")
         )
 
+    def test_a_halt_during_start_up_is_kept(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """L051: a halt that arrives while start-up waits for a reply still
+        pauses the symbol. (Fails today: dropped, and AAPL is quoted.)"""
+        bot, push, sub, _ = _build_bot(monkeypatch, ["AAPL", "MSFT"])
+        _queue_startup(sub, ["AAPL", "MSFT"])
+        sub.recv_queue.insert(-1, encode("circuit_breaker.halt.AAPL", {}))
+        bot.run()
+        assert set(_quotes(push)) == {"MSFT"}
+        assert bot._symbols_state["AAPL"].state == BotState.PAUSED
+
     def test_shutdown_waits_for_every_symbols_cancel_confirmation(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:

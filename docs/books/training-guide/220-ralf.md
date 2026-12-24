@@ -280,7 +280,7 @@ Reference implementations used in this training chapter:
 - docs/examples/ralf/ralf_parser.c
 - docs/examples/ralf/ralf_subscriber.c
 
-Use these to bootstrap both quick lab subscribers and production-like integration test harnesses.
+Start from these for quick lab subscribers and for integration tests.
 
  
 
@@ -405,3 +405,5 @@ incidents versus routine noise.
 - [RALF Protocol Appendix](../protocols-and-clients/part-2-specifications/040-ralf.md)
 - [Protocol Support Library Examples](../protocols-and-clients/part-4-writing-clients/030-example-libraries.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)
+
+**Next:** [24 — CALF Market-Data Protocol](230-calf.md)

@@ -13,6 +13,7 @@ import os
 import time
 from dataclasses import dataclass
 from typing import Any, Literal
+from urllib.parse import quote
 
 import httpx
 from mcp.server.mcpserver import MCPServer
@@ -65,9 +66,19 @@ class Session:
     rest: RestClient
     identity: Any
     stream: EventStream | None
+    #: A read-only key: market data and reference reads only, no gateway.
+    read_only: bool = False
+
+
+def _error_code(exc: ApiError) -> str | None:
+    detail = exc.detail
+    return str(detail.get("code")) if isinstance(detail, dict) else None
 
 
 _session: Session | None = None
+#: The last event cursor of an earlier session in this process: a new session's
+#: cursors continue from it, so a cursor kept across a reconnect hides nothing.
+_last_cursor = 0
 #: Test hook: an httpx transport used instead of the network.
 _transport: httpx.AsyncBaseTransport | None = None
 
@@ -87,9 +98,46 @@ def _require_stream() -> EventStream:
     return stream
 
 
+def _path(template: str, ids: dict[str, str]) -> str:
+    """Fill *template*'s ``{name}`` fields, each id escaped as one path segment.
+
+    Escaping keeps ``/``, ``?`` and ``#`` inside the segment; ``.`` and ``..``
+    would still be resolved by httpx, so they are refused, as is an empty id.
+    """
+    for name, value in ids.items():
+        if value in ("", ".", ".."):
+            raise ToolError(f"{name}={value!r} is not a valid id")
+    return template.format_map({k: quote(v, safe="") for k, v in ids.items()})
+
+
 async def _call(
-    method: str, path: str, *, params: dict[str, Any] | None = None, body: Any = None
+    method: str,
+    path: str,
+    *,
+    ids: dict[str, str] | None = None,
+    params: dict[str, Any] | None = None,
+    body: Any = None,
 ) -> Any:
+    """Send one request, which must be a catalogued endpoint.
+
+    Typed tools name their endpoint by its catalogue template and pass the ids
+    separately; call_api passes a concrete path, matched as given. Either way
+    no tool reaches an admin or market-maker quoting endpoint.
+    """
+    if ids is None:
+        exposed = catalog.match(method, path.split("?", 1)[0])
+    else:
+        exposed = catalog.find(method, path)
+        path = _path(path, ids)
+    if exposed is None:
+        raise ToolError(
+            f"{method} {path} is not an exposed endpoint; see list_endpoints"
+        )
+    if _require().read_only and method.upper() != "GET":
+        raise ToolError(
+            f"{method} {path} needs a trading key; this session's API key is"
+            " read-only (market data and reference reads only)"
+        )
     try:
         return await _require().rest.request(method, path, params=params, json=body)
     except ApiError as exc:
@@ -98,8 +146,8 @@ async def _call(
         raise ToolError(f"{method} {path} failed: {type(exc).__name__}: {exc}") from exc
 
 
-def _get(path: str, **params: Any) -> Any:
-    return _call("GET", path, params=params)
+def _get(path: str, ids: dict[str, str] | None = None, /, **params: Any) -> Any:
+    return _call("GET", path, ids=ids, params=params)
 
 
 def _body(**fields: Any) -> dict[str, Any]:
@@ -119,43 +167,77 @@ async def connect(
     """Log on to the exchange's REST gateway with an API key.
 
     The key is validated against GET /api/v1/status and then remembered for the
-    rest of this MCP session; later tools do not take it again. With
-    stream=True, background WebSocket readers start buffering your private order
-    events and the always-on session/halt/news channels (see get_events).
-    Returns who you are (gateway id, role, permissions).
+    rest of this MCP session; later tools do not take it again. A read-only key
+    (the gateway answers READ_ONLY there) is accepted for reading: market data,
+    reference data and news work, order and account tools do not, and there is
+    no private event feed. With stream=True, background WebSocket readers start
+    buffering your private order events and the always-on session/halt/news
+    channels (see get_events). Returns who you are (gateway id, role, or
+    read_only: true).
     """
     global _session
     await disconnect()
     rest = RestClient(base_url, api_key, transport=_transport)
+    read_only = False
     try:
-        identity = await rest.get("/api/v1/status")
+        try:
+            identity = await rest.get("/api/v1/status")
+        except ApiError as exc:
+            if exc.status != 403 or _error_code(exc) != "READ_ONLY":
+                raise
+            await rest.get("/api/v1/session")  # any valid key may read this
+            identity, read_only = {"read_only": True}, True
     except (ApiError, httpx.HTTPError) as exc:
         await rest.aclose()
         raise ToolError(f"Could not log on to {base_url}: {exc}") from exc
     events = None
     if stream:
-        events = EventStream(base_url, api_key)
+
+        async def key_valid() -> bool:
+            # The WebSocket closes with 1008 for an unknown key and for an
+            # engine refusal alike. GET /session takes any valid key, so only
+            # a 401 there means the key itself is refused (a disabled
+            # gateway's 403 ENGINE_AUTH on /status can clear).
+            try:
+                await rest.get("/api/v1/session")
+            except ApiError as exc:
+                return exc.status != 401
+            except httpx.HTTPError:
+                return True
+            return True
+
+        events = EventStream(
+            base_url,
+            api_key,
+            start=_last_cursor,
+            key_valid=key_valid,
+            private=not read_only,
+        )
         events.start()
-    _session = Session(rest, identity, events)
+    _session = Session(rest, identity, events, read_only)
     return {"base_url": rest.base_url, "identity": identity, "streaming": stream}
 
 
 @server.tool(annotations=WRITE)
 async def disconnect() -> str:
     """Forget the API key and stop streaming."""
-    global _session
+    global _session, _last_cursor
     session, _session = _session, None
     if session is None:
         return "not connected"
     if session.stream is not None:
         await session.stream.close()
+        _last_cursor = session.stream.cursor
     await session.rest.aclose()
     return "disconnected"
 
 
 @server.tool(annotations=READ)
 async def whoami() -> Any:
-    """Your gateway identity, role and session status (GET /api/v1/status)."""
+    """Your gateway identity, role and session status (GET /api/v1/status),
+    or {"read_only": true} for a read-only key."""
+    if _require().read_only:
+        return _require().identity
     return await _get("/api/v1/status")
 
 
@@ -198,13 +280,13 @@ async def get_reference(
 @server.tool(annotations=READ)
 async def get_company(symbol: str) -> Any:
     """Company profile for a symbol: name, sector, description, fundamentals."""
-    return await _get(f"/api/v1/companies/{symbol}")
+    return await _get("/api/v1/companies/{symbol}", {"symbol": symbol})
 
 
 @server.tool(annotations=READ)
 async def get_book(symbol: str, levels: int = 10) -> Any:
     """Order book snapshot (aggregated price levels per side) for one symbol."""
-    return await _get(f"/api/v1/book/{symbol}", levels=levels)
+    return await _get("/api/v1/book/{symbol}", {"symbol": symbol}, levels=levels)
 
 
 @server.tool(annotations=READ)
@@ -215,12 +297,15 @@ async def get_news(
     status: str | None = None,
     from_: str | None = None,
     to: str | None = None,
+    offset: int | None = None,
 ) -> Any:
     """Latest market news, newest first. `filter` narrows by symbol/sector/text;
-    `from_`/`to` are ISO timestamps or YYYY-MM-DD."""
+    `from_`/`to` are ISO timestamps or YYYY-MM-DD. Page with `offset`: the
+    number of headlines to skip (limit is 1-500 per page)."""
     return await _get(
         "/api/v1/news",
         limit=limit,
+        offset=offset,
         filter=filter,
         sentiment=sentiment,
         status=status,
@@ -287,9 +372,11 @@ async def get_index_history(
     from_: str | None = None,
     to: str | None = None,
     limit: int = 500,
+    after: str | None = None,
 ) -> Any:
     """Index levels: daily OHLC per index, or intraday levels for one index
     (index_id required; `bucket` downsamples). Index ids are in get_reference('indexes').
+    Paginate with `after` = previous next_cursor, keeping the same filters.
     """
     if interval == "daily":
         return await _get(
@@ -297,6 +384,7 @@ async def get_index_history(
             index_id=index_id,
             date=date,
             limit=limit,
+            after=after,
             **{"from": from_, "to": to},
         )
     if index_id is None:
@@ -307,6 +395,7 @@ async def get_index_history(
         interval=bucket,
         date=date,
         limit=limit,
+        after=after,
         **{"from": from_, "to": to},
     )
 
@@ -329,12 +418,14 @@ async def list_orders() -> Any:
 @server.tool(annotations=READ)
 async def get_order(order_id: str, timeline: bool = False) -> Any:
     """One of your orders; timeline=True adds its full event history."""
-    order = await _get(f"/api/v1/orders/{order_id}")
+    order = await _get("/api/v1/orders/{order_id}", {"order_id": order_id})
     if not timeline:
         return order
     return {
         "order": order,
-        "timeline": await _get(f"/api/v1/history/orders/{order_id}"),
+        "timeline": await _get(
+            "/api/v1/history/orders/{order_id}", {"order_id": order_id}
+        ),
     }
 
 
@@ -426,7 +517,13 @@ async def amend_order(
     """Change price and/or total quantity of a working order (quantity is the new
     total, not an increment). Price changes and size increases lose time priority."""
     body = _body(price=price, quantity=quantity)
-    return await _call("PATCH", f"/api/v1/orders/{order_id}", params=ACK, body=body)
+    return await _call(
+        "PATCH",
+        "/api/v1/orders/{order_id}",
+        ids={"order_id": order_id},
+        params=ACK,
+        body=body,
+    )
 
 
 @server.tool(annotations=WRITE)
@@ -460,14 +557,20 @@ async def replace_order(
         client_tag,
     )
     return await _call(
-        "POST", f"/api/v1/orders/{order_id}/replace", params=ACK, body=body
+        "POST",
+        "/api/v1/orders/{order_id}/replace",
+        ids={"order_id": order_id},
+        params=ACK,
+        body=body,
     )
 
 
 @server.tool(annotations=DESTRUCTIVE)
 async def cancel_order(order_id: str) -> Any:
     """Cancel one working order."""
-    return await _call("DELETE", f"/api/v1/orders/{order_id}", params=ACK)
+    return await _call(
+        "DELETE", "/api/v1/orders/{order_id}", ids={"order_id": order_id}, params=ACK
+    )
 
 
 @server.tool(annotations=DESTRUCTIVE)
@@ -505,7 +608,9 @@ async def place_oco(
 @server.tool(annotations=DESTRUCTIVE)
 async def cancel_oco(oco_id: str) -> Any:
     """Cancel both legs of an OCO pair."""
-    return await _call("DELETE", f"/api/v1/oco/{oco_id}", params=ACK)
+    return await _call(
+        "DELETE", "/api/v1/oco/{oco_id}", ids={"oco_id": oco_id}, params=ACK
+    )
 
 
 @server.tool(annotations=WRITE)
@@ -516,9 +621,17 @@ async def place_combo(
     smp_action: SmpAction | None = None,
     client_tag: str | None = None,
 ) -> Any:
-    """All-or-none multi-symbol order (2-10 legs; every leg fills or none do).
+    """Multi-symbol AON combo of 2-10 legs, each a child order on its own book.
     Each leg is {symbol, side, order_type, quantity, price?, stop_price?}.
-    combo_id is your own id, used to cancel it."""
+    combo_id is your own id, used to cancel it.
+
+    AON guards the entry only: if every leg can fill completely now, the legs
+    are matched; otherwise none is matched on entry and all rest. Later fills
+    are not atomic, so a combo carries leg risk: one leg can fill while another
+    never does. The combo then ends FAILED (or CANCELLED if you cancel it), the
+    open legs are cancelled, and the filled leg stays a real position. Watch
+    combo.status events (PARTIALLY_MATCHED, MATCHED, FAILED) and check
+    get_positions after a FAILED or CANCELLED combo."""
     body = _body(
         combo_id=combo_id,
         combo_type="AON",
@@ -533,7 +646,9 @@ async def place_combo(
 @server.tool(annotations=DESTRUCTIVE)
 async def cancel_combo(combo_id: str) -> Any:
     """Cancel a working combo order."""
-    return await _call("DELETE", f"/api/v1/combos/{combo_id}", params=ACK)
+    return await _call(
+        "DELETE", "/api/v1/combos/{combo_id}", ids={"combo_id": combo_id}, params=ACK
+    )
 
 
 # --- live events -------------------------------------------------------------
@@ -570,12 +685,31 @@ async def get_events(
     """Buffered WebSocket events with cursor > since, oldest first.
 
     Pass the returned next_cursor as `since` on the next call to see only new
-    events. wait_seconds (max 60) long-polls until something arrives. feed
-    'private' = your acks/fills/cancels; 'market' = subscribed market data plus
+    events; cursors continue across connect/disconnect. limit is 1-1000.
+    wait_seconds (max 60) long-polls until something arrives. feed 'private' =
+    your own events (order.ack, order.fill, order.amended, order.cancelled,
+    combo/oco acks...); 'market' = subscribed market data plus
     session/circuit_breaker/news. `types` filters on the event type, e.g.
-    ["trade", "news", "session"]. Buffers are bounded; old events drop.
+    ["trade", "news", "session"].
+
+    Lost events are reported, never hidden:
+    - `dropped` names each feed whose bounded buffer (2000 events) evicted
+      events after `since`;
+    - a `stream.gap` event (`missed`: count) marks private events the gateway
+      dropped for a slow socket;
+    - after a WebSocket reconnect the private feed starts with an
+      `orders.snapshot`: your orders and positions as the engine holds them;
+    - `cursor_reset: true` means `since` came from an earlier server process,
+      so the events start again from the oldest buffered.
+    After a drop, a gap or a reset, rebuild your view with list_orders and
+    get_positions.
     """
+    if not 1 <= limit <= 1000:
+        raise ToolError(f"limit must be between 1 and 1000, not {limit}")
     stream = _require_stream()
+    cursor_reset = since > stream.cursor
+    if cursor_reset:
+        since = 0
     deadline = time.monotonic() + min(wait_seconds, 60.0)
     while True:
         seen = stream.cursor
@@ -587,12 +721,22 @@ async def get_events(
             break
         await stream.wait(seen, remaining)
     next_cursor = events[-1]["cursor"] if len(events) == limit else seen
-    return {"events": events, "next_cursor": max(next_cursor, since)}
+    return {
+        "events": events,
+        "next_cursor": max(next_cursor, since),
+        "dropped": stream.dropped(since, feed),
+        "cursor_reset": cursor_reset,
+    }
 
 
 @server.tool(annotations=READ)
 async def stream_status() -> Any:
-    """WebSocket connection state, buffer sizes and active subscriptions."""
+    """WebSocket connection state, buffer sizes and active subscriptions.
+
+    A feed is `connected` once the gateway accepted the key. `error` says why
+    it is not: a feed whose API key the gateway refuses stays down; any other
+    refusal (the gateway's reason is quoted) or network error is retried with
+    a backoff of up to 10 s."""
     return _require_stream().status()
 
 
@@ -604,7 +748,9 @@ async def list_endpoints(
     area: Literal["trading", "market", "clearing", "audit"] | None = None,
     search: str | None = None,
 ) -> Any:
-    """Discover REST endpoints callable through call_api, with their parameters.
+    """Discover REST endpoints callable through call_api, with their parameters
+    and request-body fields (name, type, required; a nested object is named by
+    its schema, e.g. legs: array[ComboLegRequest]).
     Areas: trading, market (reference, history, news), clearing and audit.
     Clearing: a trader key sees its own positions, exposure, trades, balances,
     settlements and daily P&L; summary, participants, symbols, flows,
@@ -618,7 +764,7 @@ async def list_endpoints(
     return {"count": len(found), "endpoints": found}
 
 
-@server.tool(annotations=WRITE)
+@server.tool(annotations=DESTRUCTIVE)  # it can DELETE orders and mass-cancel
 async def call_api(
     method: Literal["GET", "POST", "PATCH", "DELETE"],
     path: str,
@@ -629,10 +775,6 @@ async def call_api(
     call_api("GET", "/api/v1/clearing/exposure"). Fill path parameters in
     `path`; query parameters go in `params`, JSON bodies in `body`.
     Admin and market-maker endpoints are not available."""
-    if catalog.match(method, path.split("?", 1)[0]) is None:
-        raise ToolError(
-            f"{method} {path} is not an exposed endpoint; see list_endpoints"
-        )
     return await _call(method, path, params=params, body=body)
 
 

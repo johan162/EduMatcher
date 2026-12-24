@@ -287,7 +287,7 @@ all: clean cover cover-parts pdf-docs pdf-parts-a4 bundle-quiz epub-docs
 pdfs: ## Build all PDF documentation variants in parallel
 	@$(MAKE) cover pdf-docs cover-parts pdf-parts-a4 bundle-quiz 
 
-pdf-docs: check-latex-engine $(BACK_COVER_PNG) ## Build all PDF documentation variants in parallel
+pdf-docs: check-latex-engine $(BACK_COVER_PNG) $(EPUB_COVER) ## Build all PDF documentation variants in parallel
 	@set -e
 	@rm $(DIST_DIR)/$(PROJECT)_*.pdf 2>/dev/null || true  # Remove old PDFs to prevent confusion
 	@$(MAKE) -j4 $(EXCHANGE_INTRO_A4_PDF) $(EXCHANGE_INTRO_DARK_A4_PDF) $(EXCHANGE_INTRO_B5_PDF) $(EXCHANGE_INTRO_DARK_B5_PDF)
@@ -312,7 +312,10 @@ really-clean: clean ## Remove all generated files and node_modules (use with cau
 bundle-quiz:  ## Build the quiz bundle zip file
 	$(MAKE) -C knowledge-check bundle-quiz
 
-cover:  ## Build the cover images for the book with version number injected
+cover: $(EPUB_COVER) ## Build the cover image for the book with version number injected
+
+$(EPUB_COVER): $(ASSETS_DIR)/cover-exchange-intro-template.html $(SCRIPTS_DIR)/mkfigs.sh $(LOCAL_SCRIPTS_DIR)/count_gloss.sh $(BOOK_MANIFEST) $(wildcard src/*/) src/90-backmatter/20-glossary.md Makefile version.toml
+	@set -e
 	@echo -e "$(DARKYELLOW)- Building cover image ...$(NC)"
 	@echo -e "$(DARKYELLOW)  - Injecting version number $(BRIGHTCYAN)v$(VERSION)$(DARKYELLOW) into cover template...$(NC)"
 	@echo -e "$(DARKYELLOW)  - Injecting chapter count $(BRIGHTCYAN)$(NUM_CHAPTERS)$(DARKYELLOW) and glossary count $(BRIGHTCYAN)$(NUM_GLOSSARY)$(DARKYELLOW) into cover template...$(NC)"
@@ -326,7 +329,7 @@ cover:  ## Build the cover images for the book with version number injected
 
 back-cover: $(BACK_COVER_PNG) ## Render the illustrated back cover at B5 and 300 dpi
 
-$(BACK_COVER_PNG): $(BACK_COVER_HTML)
+$(BACK_COVER_PNG): $(BACK_COVER_HTML) $(ASSETS_DIR)/isbn-978-91-535-3254-5.png
 	@set -eu
 	@echo -e "$(DARKYELLOW)- Rendering the B5 back cover...$(NC)"
 	@work=$$(mktemp -d)
@@ -373,7 +376,7 @@ $(ASSETS_DIR)/cover-exchange-intro-part-%.png: $(ASSETS_DIR)/cover-exchange-intr
 # $(call) expansion and are resolved at recipe-execution time.
 # ============================================================================================
 define BUILD_EXCHANGE_INTRO_PDF
-$$($1_PDF): $$(EXCHANGE_INTRO_PDF_MD_SOURCES) $$(EXCHANGE_INTRO_PDF_DEPS) $$($1_TEMPLATE) $$(EXCHANGE_INTRO_LUA_FILTER) $$(BACK_COVER_PNG) $$(BACK_COVER_TEX) | $(DIST_DIR) $(NODE_MODULES_PATH)
+$$($1_PDF): $$(EXCHANGE_INTRO_PDF_MD_SOURCES) $$(EXCHANGE_INTRO_PDF_DEPS) $$($1_TEMPLATE) $$(EXCHANGE_INTRO_LUA_FILTER) $$(EPUB_COVER) $$(BACK_COVER_PNG) $$(BACK_COVER_TEX) | $(DIST_DIR) $(NODE_MODULES_PATH)
 	@echo -e "$(DARKYELLOW)- Updating version number $(BRIGHTCYAN)v$(VERSION)$(DARKYELLOW) in LaTeX template $$(BRIGHTCYAN)\"$$(notdir $$($1_TEMPLATE))\"$(DARKYELLOW)...$(NC)"
 	@sed -i.bak -E 's/Version: [0-9]+(\.[0-9]+)*(rc[0-9]{1,2})?/Version: $(VERSION)/g' $$($1_TEMPLATE)
 	@rm -f $$($1_TEMPLATE).bak
@@ -472,7 +475,7 @@ $(EPUB_CSS): $(EPUB_CSS_IN)
 	@mkdir -p $(EXCHANGE_INTRO_BUILD_DIR)
 	@sed -e "s/@@EPUB_FIGURE_MAX_WIDTH@@/$(EPUB_FIGURE_MAX_WIDTH)/g" $(EPUB_CSS_IN) > $(EPUB_CSS)
 
-$(EXCHANGE_INTRO_EPUB): $(EXCHANGE_INTRO_MD_SOURCES) $(EPUB_DEPS) $(EPUB_CSS) | $(NODE_MODULES_PATH) $(DIST_DIR)
+$(EXCHANGE_INTRO_EPUB): $(EXCHANGE_INTRO_MD_SOURCES) $(EPUB_DEPS) $(EPUB_CSS) $(EPUB_COVER) | $(NODE_MODULES_PATH) $(DIST_DIR)
 	@echo -e "$(DARKYELLOW)- Building $(BRIGHTCYAN)\"$(notdir $(EXCHANGE_INTRO_EPUB))\"$(DARKYELLOW)...$(NC)"
 	@mkdir -p $(EXCHANGE_INTRO_BUILD_DIR)
 	@echo -e "$(DARKYELLOW)  - Expanding shell command outputs in markdown sources...$(NC)"
@@ -506,7 +509,7 @@ $(EXCHANGE_INTRO_EPUB): $(EXCHANGE_INTRO_MD_SOURCES) $(EPUB_DEPS) $(EPUB_CSS) | 
 	|| { echo -e "$(RED)✗ pandoc EPUB build failed for $(BRIGHTCYAN)\"$(notdir $(EXCHANGE_INTRO_EPUB))\"$(RED).$(NC)" >&2; exit 1; }
 	@echo -e "$(GREEN)✓ Exchange Intro EPUB built: $(BRIGHTCYAN)\"$(notdir $(EXCHANGE_INTRO_EPUB))\"$(GREEN)$(NC)"
 
-epub-docs: cover $(EXCHANGE_INTRO_EPUB) ## Build the Exchange Intro book as a single reflowable EPUB3 book
+epub-docs: $(EXCHANGE_INTRO_EPUB) ## Build the Exchange Intro book as a single reflowable EPUB3 book
 
 epub-docs-verify: epub-docs ## Build the Exchange Intro EPUB and validate it with epubcheck
 	@echo -e "$(DARKYELLOW)- Validating $(BRIGHTCYAN)\"$(notdir $(EXCHANGE_INTRO_EPUB))\"$(DARKYELLOW) with epubcheck...$(NC)"

@@ -33,8 +33,8 @@ each one means in an EduMatcher deployment.
 
 | Term | In general | In EduMatcher |
 |---|---|---|
-| **Image** | A read-only template: a file system plus a default command | Nine of them: `edumatcher` (the whole exchange), `edumatcher-ai-sim` (the same exchange preset to trade by itself) and one per web GUI |
-| **Container** | A running instance of an image, with its own processes, network interface and writable layer | Up to eight run at once: the exchange container and seven GUI containers |
+| **Image** | A read-only template: a file system plus a default command | Ten of them: `edumatcher` (the whole exchange), `edumatcher-ai-sim` (the same exchange preset to trade by itself) and one per web GUI |
+| **Container** | A running instance of an image, with its own processes, network interface and writable layer | Up to nine run at once: the exchange container and eight GUI containers |
 | **Compose file** | A YAML file that describes several containers and how they connect, so you start them with one command instead of one at a time | `compose.yaml` and its overlays. Several files can be combined, each adding to the last |
 | **Bind mount** and **named volume** | Two ways to give a container storage that outlives it. A bind mount is a directory on your disk; a named volume is storage the container engine manages for you | Everything the exchange produces lives in a bind mount (`./data`), so you can see it. The GUIs keep small private state in named volumes |
 | **Published port** | A port on your machine forwarded to a port in a container | How *you* (your browser, `curl`, a protocol client) reach the system. The containers do not use them to reach each other |
@@ -86,7 +86,7 @@ flowchart LR
 Because they describe one system, the compose files in `deployment/curl/` are
 **twins** of those in `deployment/docker/`. They differ in only two ways:
 they name images on GHCR instead of having `build:` sections, and they put all
-seven GUIs in one file.
+eight GUIs in one file.
 
 ### What is in each directory
 
@@ -101,7 +101,7 @@ seven GUIs in one file.
 | `compose.ssh.yaml` | Overlay: run an SSH server in the exchange container |
 | `compose.guis.yaml` | Overlay: every GUI that talks to the exchange (all but `config-gui`) |
 | `compose.config-gui.yaml` | Overlay: the configuration builder, which talks to nothing |
-| `compose.ai-sim.yaml` | A separate, self-contained stack: the AI-trader simulation and six GUIs |
+| `compose.ai-sim.yaml` | A separate, self-contained stack: the AI-trader simulation and seven GUIs |
 | `Makefile` | Every build and run command, with the right files and variables filled in |
 | `.env.example` | The default settings, copied to `.env` on first use |
 | `.dockerignore` | Keeps everything except the wheel and the entrypoint out of the build |
@@ -114,17 +114,17 @@ seven GUIs in one file.
 |---|---|
 | `install.sh` | The one-line installer: resolves a release, downloads the files below, writes `.env` and starts everything |
 | `edumatcher.sh` | The control script copied into the install directory: `start`, `stop`, `status`, `config`, `update` and the rest |
-| `compose.yaml` | The exchange and all seven GUIs, from GHCR images |
+| `compose.yaml` | The exchange and all eight GUIs, from GHCR images |
 | `compose.zmq.yaml` | Overlay: publish the ZeroMQ bus (`EM_ZMQ=1` in `.env`) |
 | `compose.ai-sim.yaml` | The AI-trader simulation, from GHCR images (`install.sh --sim`) |
-| `compose.guis.yaml` | The seven GUIs alone, pointed at a pipx exchange on the host (`install.sh --guis`) |
+| `compose.guis.yaml` | The eight GUIs alone, pointed at a pipx exchange on the host (`install.sh --guis`) |
 | `.env.example` / `.env.sim.example` / `.env.guis.example` | The default settings for the exchange, the simulation and the GUI-only install |
 | `README.md` | Usage notes for a released install |
 
 
 ## The images
 
-### Nine images, one backend Dockerfile
+### Ten images, one backend Dockerfile
 
 | Image | Built from | Listens on (in the container) | Contains |
 |---|---|---|---|
@@ -278,7 +278,7 @@ your `.env` or shell.
 
 ### The web GUI images
 
-All seven GUI Dockerfiles follow one pattern, also in two stages:
+All eight GUI Dockerfiles follow one pattern, also in two stages:
 
 ```mermaid
 flowchart LR
@@ -316,7 +316,7 @@ installation chapter lists which of them the compose files actually pass on.
 
 You never need to do this yourself, but it explains what you pull. Publishing a
 GitHub release runs `.github/workflows/publish-images.yml`. It builds all
-nine images (`edumatcher`, `edumatcher-ai-sim` and the seven GUIs) natively on
+ten images (`edumatcher`, `edumatcher-ai-sim` and the eight GUIs) natively on
 an `amd64` and an `arm64` runner, and joins each pair into one multi-arch
 manifest. Both backend images and the log console get the release's own wheel
 in their `.wheel/` drop box, so their Python code is exactly the release. The
@@ -565,9 +565,9 @@ generated once and kept in `data/ssh-hostkeys/`, so recreating the container
 does not trigger a "host key changed" warning. No key material is ever built
 into the image.
 
-### `compose.guis.yaml`: the six connected web GUIs
+### `compose.guis.yaml`: the seven connected web GUIs
 
-Adds six services in the **same compose project** as the exchange. That is
+Adds seven services in the **same compose project** as the exchange. That is
 the important part: being in one project puts them on one private network,
 where the exchange answers to the hostname `edumatcher`.
 
@@ -669,7 +669,7 @@ Its differences from the plain exchange:
 | `EM_SPEED` / `EM_START` | `1` / *(empty)* | Run the trading calendar faster than real time, from a chosen start |
 | data | `./data-sim` | Its own data directory, so it never touches the exchange's `./data` |
 | read-only key | `PM_READONLY_API_KEY`, default `key-readonly-9vaho7` | Fixed, because the configuration is fixed: no two-phase start needed |
-| GUIs | six (no config-gui) | Nothing to configure in a preset simulation |
+| GUIs | seven (no config-gui) | Nothing to configure in a preset simulation |
 
 It publishes **the same host ports** as the exchange stack, so only one of the
 two can run at a time. Running the simulation is covered in the AI Traders
@@ -963,7 +963,7 @@ in
 
 `EM_STACK=sim` (which tells `edumatcher.sh` to drive `compose.ai-sim.yaml`),
 `EM_VERSION`, `GHCR_OWNER`, `EM_SPEED`, `EM_START`, `EM_CONFIG_FILE`, `TZ`,
-`BIND_ADDR`, `EDUMATCHER_GATEWAY_BIND_HOST`, `PM_READONLY_API_KEY` and the six
+`BIND_ADDR`, `EDUMATCHER_GATEWAY_BIND_HOST`, `PM_READONLY_API_KEY` and the
 GUI ports.
 
 ### Variables only `entrypoint.sh` reads
@@ -994,7 +994,7 @@ right files.
 | | `make info` | Show the detected engine, compose tool and image name |
 | Build | `make build` | Build a wheel from your checkout with Poetry, place it in `.wheel/`, build the exchange image |
 | | `make build PYPI=1` / `VERSION=x.y.z` | Build the exchange image from a PyPI release instead |
-| | `make build-guis [GUI=<name>]` | Rebuild all seven GUI images, or one. `log-gui` gets a wheel from your checkout (or PyPI with `PYPI=1` / `VERSION=`) |
+| | `make build-guis [GUI=<name>]` | Rebuild all eight GUI images, or one. `log-gui` gets a wheel from your checkout (or PyPI with `PYPI=1` / `VERSION=`) |
 | | `make build-sim` | Build `edumatcher-ai-sim:local` from your checkout |
 | Run | `make up [ZMQ=1] [SSH=1] [CONFIG=…] [PROFILE=…]` | Start the exchange alone |
 | | `make up-all [BUILD=1] [CONFIG_GUI=1] …` | Start the exchange and the GUIs in two phases |
@@ -1096,7 +1096,7 @@ selects `compose.ai-sim.yaml`; otherwise it uses `compose.yaml`, plus
 | `./edumatcher.sh upgrade [-y]` (or `--upgrade`) | — | Find the newest release, pull it, then (if the system was running, and after a warning and a question (`-y` skips it)) stop, replace the images, remove the old ones and restart. A stopped system is only upgraded, not started. A failed pull changes nothing |
 | `./edumatcher.sh pull` | — | Download the images, start nothing |
 | `./edumatcher.sh update [version]` | — | Set `EM_VERSION`, pull, restart, without asking |
-| `./edumatcher.sh urls` / `mounts` |: / `make mounts` | |
+| `./edumatcher.sh urls` / `mounts` | — / `make mounts` | Print the browser addresses / the directory behind each container path |
 | `./edumatcher.sh uninstall [--data]` | `compose down --volumes` | `--data` also deletes `data/` and `config/` |
 
 

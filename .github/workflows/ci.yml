@@ -62,6 +62,51 @@ jobs:
       - name: REST contract (openapi.json) drift check
         run: PYTHONPATH=src poetry run python -m edumatcher.api_gateway.contract check
 
+      # The MCP server's endpoint catalogue is generated from openapi.json
+      # (`make openapi` regenerates both); standard library only.
+      - name: MCP endpoint catalogue drift check
+        run: poetry run python mcp/scripts/sync_catalog.py --check
+
+  mcp:
+    name: MCP server
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp
+
+    # mcp/ is a separate package with its own dependencies and no Poetry
+    # lock; these steps are `make mcp-check` without the root Makefile,
+    # which needs Poetry.
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install the package and its dev group
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -q -e . --group pyproject.toml:dev
+
+      - name: Tests
+        run: .venv/bin/pytest -q -p no:cacheprovider
+
+      - name: Endpoint catalogue drift check
+        run: .venv/bin/python scripts/sync_catalog.py --check
+
+      - name: Type check (mypy, pyright)
+        run: |
+          .venv/bin/mypy src tests scripts
+          .venv/bin/pyright src tests
+
+      - name: Formatting and lint
+        run: |
+          .venv/bin/black --check src tests scripts
+          .venv/bin/flake8 --config ../.flake8 src tests scripts
+
   testing:
     name: Testing
     runs-on: ubuntu-latest

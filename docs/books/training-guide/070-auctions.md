@@ -120,7 +120,8 @@ Maximum matched quantity is 400, tied between 149.80 and 150.20 with equal
 surplus (100). The engine scans candidate prices from lowest to highest and
 only replaces the current best on a **strict** improvement, so the **first**
 price reached with the best (qty, surplus) pair wins. That means the
-equilibrium price here is **149.80**, the lower of the two tied prices, not a value in between.
+equilibrium price here is **149.80**, the lower of the two tied prices, not a
+value in between.
 
 Expected: all fills print execution price `149.80`, for a total matched
 quantity of 400 shares. TRADER01's second order fills 100 of its 200 shares
@@ -147,9 +148,9 @@ EXPIRED   <MSFT order id>    (Opening auction ended)
 
 An ATO order that does not cross expires when the auction ends, instead of
 carrying on into continuous trading. You entered one in Exercise 1: the MSFT
-bid at 400.00. The uncrossing in Exercise 2 left it unfilled (no MSFT seller
-was anywhere near 400 (the day's market-maker quotes were gone after chapter
-06's close, and a quote at about 420 would be far above 400 anyway)) and the
+bid at 400.00. The uncrossing in Exercise 2 left it unfilled, because no MSFT
+seller was anywhere near 400: the day's market-maker quotes were gone after
+chapter 06's close, and a quote at about 420 would be far above 400 anyway. The
 console reported it `EXPIRED` in the same burst as the AAPL fills. Confirm it:
 
 ```

@@ -198,8 +198,10 @@ stateDiagram-v2
     PARTIAL --> EXPIRED : remainder expires
 ```
 
-`EXPIRED` is the engine ending an order because its time in force ran out (a `DAY` order at the close, an `ATO`/`ATC` order after its auction) as
-opposed to `CANCELLED`, which is someone's decision.
+`EXPIRED` is the engine ending an order because its time in force ran out (a
+`DAY` order at the close, an `ATO`/`ATC` order after its auction), as opposed
+to `CANCELLED`: the owner's or the operator's cancel, or a rule such as
+`INSUFFICIENT_LIQUIDITY` (chapter 05).
 
  
 

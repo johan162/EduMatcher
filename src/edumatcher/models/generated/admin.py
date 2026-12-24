@@ -27,7 +27,7 @@ FAMILY_VERSION = 1
 @dataclass(frozen=True, slots=True)
 class AdminActionScope:
     """What one admin command acted on, and what it did. Every field is optional
-    because every action uses a different subset -- see the family header on why
+    because every action uses a different subset; see the family header on why
     that is a stated limitation rather than a variant type. The name is inherited
     from the wire key rather than chosen: three of the seven fields are outcome
     counts rather than scope, which makes "AdminActionScope" a slightly generous
@@ -253,13 +253,13 @@ class AdminAction:
 
     This is the one topic in the system addressed to a gateway that is **not** for that
     gateway. The suffix names the ADMIN caller so a monitor can filter by operator, but
-    the event must never reach that caller's own private trading stream --
+    the event must never reach that caller's own private trading stream:
     `EngineClient._handle_event` checks the prefix before the private/market-data split
     for exactly that reason, and `ADMIN_ACTION_PREFIX` is deliberately absent from
     `PRIVATE_PREFIXES`. `initiator_gateway_id` repeats the topic suffix in the body.
     That is redundant on the live wire and load-bearing off it: an event stored,
     forwarded or rendered without its topic still says who ran the command. Publishing
-    is a no-op without a `command_id` — with nothing to correlate against, a monitor
+    is a no-op without a `command_id`: with nothing to correlate against, a monitor
     record is an entry no client can tie to a request.
     """
 

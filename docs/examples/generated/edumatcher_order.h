@@ -72,7 +72,7 @@ int edu_execution_report_balf_validate(const edu_execution_report_balf_t *m, cha
 
 /* --- stop_triggered / BALF 0x21 --- A stop, stop-limit or trailing stop of
  * this session has fired. Sent before the order's own execution reports, so
- * a client knows why its stop traded -- the FIX analogue is ExecType=L.
+ * a client knows why its stop traded: the FIX analogue is ExecType=L.
  */
 
 #define EDU_STOP_TRIGGERED_BALF_MSGTYPE 0x21

@@ -7,7 +7,7 @@
       message bus rather than a single monolithic program
     - The trade-offs that architecture introduces: scalability and observability
       vs. deployment complexity and latency
-        - The role and responsibilities of each of the core runtime processes plus
+    - The role and responsibilities of each of the core runtime processes plus
       the optional AI trader, market-maker bot, and admin tools
     - Which processes are mandatory and which are optional observers
     - How to read the message-flow tables to trace an order from submission to fill
@@ -87,7 +87,11 @@ current state rather than waiting for the next change.
 
 ## Process Overview
 
-A complete EduMatcher session is built from the processes below: the core engine, its recorders, and the external protocol gateways (tabulated as **Core processes**); a set of query, admin and spy tools used as needed (tabulated as **Monitoring & Admin tools**); and a handful of AI-trader, setup and config entrypoints that each get their own section further down instead of a table row.
+The tables below list every `pm-*` command: the **core processes** (the engine,
+its recorders, the displays and the external gateways), the **monitoring and
+admin tools**, the **setup and configuration tools**, the **AI trader tools**
+and the **developer tools**. Each command has a section of its own further
+down.
 
 !!! info "Protocol families"
     EduMatcher supports multiple external protocol families with different roles:
@@ -121,6 +125,110 @@ A complete EduMatcher session is built from the processes below: the core engine
     [Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md)
     chapter for every installation mode and the `pm-setup` bootstrap command.
 
+**Core processes:**
+
+| Process            | Command                   | Role                                                       | Required?           |
+|--------------------|---------------------------|------------------------------------------------------------|---------------------|
+| **pm-engine**      | `pm-engine`               | Matching engine: the single writer                        | Yes                 |
+| **pm-alf-console**     | `pm-alf-console --id GW01`    | ALF order entry terminal (one per trader)                  | At least one        |
+| **pm-scheduler**   | `pm-scheduler`            | Drives session phase transitions                           | No                  |
+| **pm-viewer**      | `pm-viewer --symbol AAPL` | Live order book display                                    | No                  |
+| **pm-orders**      | `pm-orders`               | Cross-gateway order status monitor                         | No                  |
+| **pm-board**       | `pm-board`                | Full-screen multi-symbol display                           | No                  |
+| **pm-ticker**      | `pm-ticker`               | Scrolling market data ticker                               | No (needs pm-stats) |
+| **pm-stats**       | `pm-stats`                | OHLCV, trade, and index-level statistics to SQLite          | No, but recommended; start it before pm-engine |
+| **pm-clearing**    | `pm-clearing`             | P&L and trade settlement                                   | No                  |
+| **pm-audit**       | `pm-audit`                | Full event log to disk                                     | No, but recommended; start it before pm-engine |
+| **pm-alf-gwy**     | `pm-alf-gwy`              | ALF TCP gateway: order entry for external bots over TCP :5565 | No              |
+| **pm-ralf-gwy**    | `pm-ralf-gwy`             | External post-trade dissemination gateway (RALF)           | No                  |
+| **pm-md-gwy**      | `pm-md-gwy`               | External market-data gateway (CALF) over TCP :5570         | No                  |
+| **pm-balf-gwy**    | `pm-balf-gwy`             | External binary order-entry gateway (BALF) over TCP :5560  | No                  |
+| **pm-dc-gwy**      | `pm-dc-gwy`               | External drop-copy gateway (DC1): relays :5557 fills over TCP :5590 for non-ZeroMQ clients | No |
+| **pm-api-gwy** | `pm-api-gwy`          | REST/WebSocket order-entry and market-data API gateway     | No                  |
+| **pm-index**       | `pm-index`                | Real-time cap-weighted index calculation and dissemination | No                  |
+| **pm-log-srv**     | `pm-log-srv`              | Centralized LALF log collector: logging over TCP :5600 to `log.db` | No |
+| **pm-monitor**     | `pm-monitor`              | Health collector: judges every process by its beacons; feeds the Operator Dashboard | No |
+
+**Monitoring & Admin tools:**
+
+| Process          | Command                           | Role                                                                        | Required? |
+|------------------|-----------------------------------|-----------------------------------------------------------------------------|-----------|
+| **pm-admin**     | `pm-admin`                        | Interactive admin console                                                   | No        |
+| **pm-admin-cli** | `pm-admin-cli <command>`          | One-shot CLI admin commands                                                 | No        |
+| **pm-opctl-cli** | `pm-opctl-cli <command>`          | Start/stop/monitor named process profiles (recommended way to run the stack) | Recommended |
+| **pm-help** / **pm-man** | `pm-help [pm-command]`            | Command index and man-page reference for every pm-* command | No        |
+| **pm-cverifier** | `pm-cverifier [options] <config>` | Validate `engine_config.yaml` (YAML, schema, semantic, completeness checks) | No        |
+| **pm-clearing-cli** | `pm-clearing-cli <command> [options]` | Read/query interface for `clearing.db` (includes prune) | Optional           |
+| **pm-eod**        | `pm-eod run \| status \| balances` | Close a trading day: settlement, statements, housekeeping | Optional |
+| **pm-stats-cli**  | `pm-stats-cli <command> [options]` | Read-only query interface for `stats.db`                | Optional              |
+| **pm-audit-cli**  | `pm-audit-cli <command> [options]` | Read-only query interface for the audit log files       | Optional              |
+| **pm-audit-replay** | `pm-audit-replay [options] <command>` | Read-only reconstruction of the audit trail into causal episodes and stories | Optional |
+| **pm-index-cli**  | `pm-index-cli <command> [options]` | Read-only query interface for index history JSONL files | Optional              |
+| **pm-index-admin-cli** | `pm-index-admin-cli --id <GW_ID> <command> [options]` | One-shot CLI for index share changes and constituent changes | Optional              |
+| **pm-log-cli**   | `pm-log-cli <command> [options]`  | Read-only query/troubleshooting interface for `log.db` (includes `diagnose`, `prune`) | Optional |
+| **pm-monitor-cli** | `pm-monitor-cli <command> [options]` | Read-only health queries: live status and the event log in `metrics.db` | Optional |
+| **pm-compdb-cli** | `pm-compdb-cli <command> [options]` | Query and build the company database `companies.db` | Optional |
+| **pm-calf-spy**  | `pm-calf-spy [--channels CH] [--symbols SYM] [--ping-interval SEC] [--format human\|json]` | Read-only CALF protocol spy: connects to `pm-md-gwy` and prints every line it sends | Optional |
+| **pm-ralf-spy**  | `pm-ralf-spy --role ROLE [--channels CH] [--symbols SYM] [--ping-interval SEC] [--format human\|json]` | Read-only RALF protocol spy: connects to `pm-ralf-gwy` and prints every line it sends | Optional |
+| **pm-dc-spy**    | `pm-dc-spy [--gateway GW_ID] [--replay-of ID] [--format human\|json]` | Read-only drop-copy spy: connects to the engine's drop-copy `PUB` socket (:5557) and prints every fill event | Optional |
+| **pm-sim-forensics** | `pm-sim-forensics [--data DIR] [--out DIR]` | Cross-checks a stopped simulation run's records and writes a findings report | Optional |
+| **pm-sim-scenarios** | `pm-sim-scenarios <command> [options]` | Records labelled scenario sessions (manipulation patterns and benign look-alikes) for surveillance teaching | Optional |
+| **pm-submit-bug** | `pm-submit-bug --title TEXT --happened TEXT --expected TEXT --setup TEXT --at UTC_TIME [options]` | Builds a defect report with its logs and forensics and files it as a GitHub issue; refuses an incomplete one | No |
+
+**Setup and configuration tools:**
+
+| Process            | Command                            | Role                                                    | Required?             |
+|--------------------|------------------------------------|---------------------------------------------------------|-----------------------|
+| **pm-setup**       | `pm-setup`                         | Bootstrap working directory and runtime files           | Recommended first run |
+| **pm-config-gen**  | `pm-config-gen [options]`          | Generate `engine_config.yaml` from CLI options          | Optional              |
+| **pm-cverifier**   | `pm-cverifier CONFIG_FILE`         | Validate a config across four layers                    | Recommended           |
+| **pm-config-deploy** | `pm-config-deploy SOURCE`        | Compile and install the config every process reads      | Required to run       |
+| **pm-config-show** | `pm-config-show [options]`         | Display the deployed config, or render it as a PDF      | Optional              |
+| **pm-new-symbol** / **pm-ipo** | `pm-new-symbol --symbol SYM ...` | List a new symbol (an IPO) in the configuration and redeploy it | Optional |
+| **pm-valuation**   | `pm-valuation [options]`           | Interview-driven DCF valuation and IPO simulation for a fictive company | Optional |
+
+**Optional AI trader tools:**
+
+| Process          | Command                  | Role                                                            | Required? |
+|------------------|--------------------------|-----------------------------------------------------------------|-----------|
+| **pm-ai-trader** | `pm-ai-trader`           | Single AI trading bot gateway                                   | No        |
+| **pm-ai-swarm**  | `pm-ai-swarm`            | Coordinated multi-agent AI trading swarm                        | No        |
+| **pm-market-sim** | `pm-market-sim`         | Market model: true values and news for the AI traders           | No        |
+| **pm-news**      | `pm-news --id ADMIN_ID …` | Instructor's news desk for `pm-market-sim`                     | No        |
+| **pm-mm-bot**    | `pm-mm-bot --symbol SYM` | Autonomous [market-maker bot](../../participant-guide/part-3-market-making/030-the-market-maker-bot.md) for one or more symbols | No        |
+
+**Developer tools:**
+
+| Process          | Command                  | Role                                                            | Required? |
+|------------------|--------------------------|-----------------------------------------------------------------|-----------|
+| **pm-msgen**     | `pm-msgen <command>`     | Generates the message bindings from `spec/messages/`; source checkout only | No |
+
+!!! warning "Recorders before the engine, everything else after it"
+    The engine never repeats what it has announced, so a recorder
+    (`pm-stats`, `pm-clearing`, `pm-audit`) started after it misses the first
+    events of the run. Start the recorders, `pm-log-srv` and `pm-monitor`
+    first, then `pm-engine`, then the scheduler, the gateways, the consoles
+    and the bots. `pm-opctl-cli start` uses this order and waits for each
+    process to answer.
+
+!!! tip "Recommended startup sequence"
+    For a deterministic first run, use this order:
+
+    1. `pm-setup` creates the data directory and deploys the `s10-basic`
+       example. Stop here if that example is enough.
+    2. Or generate a configuration of your own and deploy it:
+
+        ```bash
+        pm-config-gen --symbols AAPL MSFT --participants TRADER01 TRADER02 OPS01:ADMIN --sessions-enabled --output engine_config.yaml
+        pm-config-deploy engine_config.yaml
+        ```
+
+    3. `pm-opctl-cli start` starts the system in the right order.
+       `pm-opctl-cli list` shows the status of each process, and
+       `pm-opctl-cli stop` shuts the profile down again. See
+       [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md#starting-the-stack-with-pm-opctl-cli).
+    4. Start other observers as needed (`pm-board`, `pm-viewer`, `pm-ticker`).
+
 ## Environment variables
 
 One variable, `EDUMATCHER_DATA_DIR`, controls where EduMatcher finds and
@@ -135,8 +243,8 @@ keep everything on the loopback interface.
 | `EDUMATCHER_DATA_DIR` | `~/.local/share/edumatcher` | `<repo>/src/data/` | Directory for all persistent data files (`gtc_orders.json`, `stats.db`, `audit.log`, etc.) **and** the deployed engine configuration |
 
 The engine configuration is **not** separately configurable. Every process
-reads `<EDUMATCHER_DATA_DIR>/ref_data/engine_config.json`: there is no
-`--config` flag and no `EDUMATCHER_CONFIG` variable. This is deliberate: while
+reads `<EDUMATCHER_DATA_DIR>/ref_data/engine_config.json`: no process takes a
+path to another one, and there is no `EDUMATCHER_CONFIG` variable. This is deliberate: while
 each process took its own path, starting one of them against the wrong file
 produced an exchange whose parts silently disagreed, and the symptom (a
 gateway reporting no instruments) pointed nowhere near the cause.
@@ -204,7 +312,11 @@ The data directory is selected when the EduMatcher Python package is
 imported, not from the process's current working directory:
 
 1. If `EDUMATCHER_DATA_DIR` is set, its expanded, absolute path wins: in a
-   source checkout and in an installed deployment alike.
+   source checkout and in an installed deployment alike, and also before the
+   directory exists. Then a warning on stderr says
+   `EDUMATCHER_DATA_DIR=<path> does not exist; run pm-setup first`.
+   `pm-setup` and `pm-config-deploy` create it; a command that reads data
+   fails on the missing file, naming that path.
 2. Otherwise EduMatcher checks where `edumatcher/config.py` is installed. If
    its package parent is named `src`, the process is treated as running from
    a source checkout and uses `<repo>/src/data/`.
@@ -212,7 +324,7 @@ imported, not from the process's current working directory:
    `~/.local/share/edumatcher` (for example
    `/Users/<user>/.local/share/edumatcher` on macOS). This path is fixed; it
    does not follow `XDG_DATA_HOME`.
-4. If the directory chosen above does not exist, but `./data` exists in the
+4. If the directory of step 2 or 3 does not exist, but `./data` exists in the
    current working directory, that is used instead, with a warning on
    stderr. The chosen directory is used anyway, also with a warning, when
    neither exists.
@@ -249,53 +361,6 @@ directory. A host-side `pm-*` command therefore needs
 `EDUMATCHER_DATA_DIR=~/.edumatcher/data` to read the container's data, or
 must be run from `~/.edumatcher`, where rule 4 finds `./data`.
 
-**Core processes:**
-
-| Process            | Command                   | Role                                                       | Required?           |
-|--------------------|---------------------------|------------------------------------------------------------|---------------------|
-| **pm-engine**      | `pm-engine`               | Matching engine: the single writer                        | Yes                 |
-| **pm-alf-console**     | `pm-alf-console --id GW01`    | ALF order entry terminal (one per trader)                  | At least one        |
-| **pm-scheduler**   | `pm-scheduler`            | Drives session phase transitions                           | No                  |
-| **pm-viewer**      | `pm-viewer --symbol AAPL` | Live order book display                                    | No                  |
-| **pm-orders**      | `pm-orders`               | Cross-gateway order status monitor                         | No                  |
-| **pm-board**       | `pm-board`                | Full-screen multi-symbol display                           | No                  |
-| **pm-ticker**      | `pm-ticker`               | Scrolling market data ticker                               | No (needs pm-stats) |
-| **pm-stats**       | `pm-stats`                | OHLCV, trade, and index-level statistics to SQLite          | No, but recommended immediately after pm-engine (see below) |
-| **pm-clearing**    | `pm-clearing`             | P&L and trade settlement                                   | No                  |
-| **pm-audit**       | `pm-audit`                | Full event log to disk                                     | No, but recommended immediately after pm-engine (see below) |
-| **pm-alf-gwy**     | `pm-alf-gwy`              | ALF TCP gateway: order entry for external bots over TCP :5565 | No              |
-| **pm-ralf-gwy**    | `pm-ralf-gwy`             | External post-trade dissemination gateway (RALF)           | No                  |
-| **pm-md-gwy**      | `pm-md-gwy`               | External market-data gateway (CALF) over TCP :5570         | No                  |
-| **pm-balf-gwy**    | `pm-balf-gwy`             | External binary order-entry gateway (BALF) over TCP :5560  | No                  |
-| **pm-dc-gwy**      | `pm-dc-gwy`               | External drop-copy gateway (DC1): relays :5557 fills over TCP :5590 for non-ZeroMQ clients | No |
-| **pm-api-gwy** | `pm-api-gwy`          | REST/WebSocket order-entry and market-data API gateway     | No                  |
-| **pm-index**       | `pm-index`                | Real-time cap-weighted index calculation and dissemination | No                  |
-| **pm-log-srv**     | `pm-log-srv`              | Centralized LALF log collector: logging over TCP :5600 to `log.db` | No |
-
-**Monitoring & Admin tools:**
-
-| Process          | Command                           | Role                                                                        | Required? |
-|------------------|-----------------------------------|-----------------------------------------------------------------------------|-----------|
-| **pm-admin**     | `pm-admin`                        | Interactive admin console                                                   | No        |
-| **pm-admin-cli** | `pm-admin-cli <command>`          | One-shot CLI admin commands                                                 | No        |
-| **pm-opctl-cli** | `pm-opctl-cli <command>`          | Start/stop/monitor named process profiles (recommended way to run the stack) | Recommended |
-| **pm-help** / **pm-man** | `pm-help [pm-command]`            | Command index and man-page reference for every pm-* command | No        |
-| **pm-cverifier** | `pm-cverifier [options] <config>` | Validate `engine_config.yaml` (YAML, schema, semantic, completeness checks) | No        |
-| **pm-clearing-cli** | `pm-clearing-cli <command> [options]` | Read/query interface for `clearing.db` (includes prune) | Optional           |
-| **pm-eod**        | `pm-eod run \| status \| balances` | Close a trading day: settlement, statements, housekeeping | Optional |
-| **pm-stats-cli**  | `pm-stats-cli <command> [options]` | Read-only query interface for `stats.db`                | Optional              |
-| **pm-audit-cli**  | `pm-audit-cli <command> [options]` | Read-only query interface for the audit log files       | Optional              |
-| **pm-audit-replay** | `pm-audit-replay [options] <command>` | Read-only reconstruction of the audit trail into causal episodes and stories | Optional |
-| **pm-index-cli**  | `pm-index-cli <command> [options]` | Read-only query interface for index history JSONL files | Optional              |
-| **pm-index-admin-cli** | `pm-index-admin-cli --id <GW_ID> <command> [options]` | One-shot CLI for index corporate actions and constituent changes | Optional              |
-| **pm-log-cli**   | `pm-log-cli <command> [options]`  | Read-only query/troubleshooting interface for `log.db` (includes `diagnose`, `prune`) | Optional |
-| **pm-calf-spy**  | `pm-calf-spy [--channels CH] [--symbols SYM] [--ping-interval SEC] [--format human\|json]` | Read-only CALF protocol spy: connects to `pm-md-gwy` and prints every line it sends | Optional |
-| **pm-ralf-spy**  | `pm-ralf-spy --role ROLE [--channels CH] [--symbols SYM] [--ping-interval SEC] [--format human\|json]` | Read-only RALF protocol spy: connects to `pm-ralf-gwy` and prints every line it sends | Optional |
-| **pm-dc-spy**    | `pm-dc-spy [--gateway GW_ID] [--replay-of ID] [--format human\|json]` | Read-only drop-copy spy: connects to the engine's drop-copy `PUB` socket (:5557) and prints every fill event | Optional |
-| **pm-sim-forensics** | `pm-sim-forensics [--data DIR] [--out DIR]` | Cross-checks a stopped simulation run's records and writes a findings report | Optional |
-| **pm-submit-bug** | `pm-submit-bug --title TEXT --happened TEXT --expected TEXT --setup TEXT --at UTC_TIME [options]` | Builds a defect report with its logs and forensics and files it as a GitHub issue; refuses an incomplete one | No |
-
-
 ## Port Reference
 
 Port numbers are scattered across the protocol, gateway, and configuration
@@ -304,9 +369,11 @@ chapters (for example [Protocols Overview](../../protocols-and-clients/part-1-ch
 collects every default port for every long-running process in one view, split
 into the internal ZeroMQ bus (bound only on `127.0.0.1` by default, spoken
 only between EduMatcher's own processes) and the external TCP gateways
-(bound on `0.0.0.0` by default, spoken by outside clients). All ports are
-configurable in `engine_config.yaml`; the values below are the shipped
-defaults, cross-checked against `src/edumatcher/config.py` and each
+(bound on `0.0.0.0` by default, spoken by outside clients). The external ports,
+and those of `pm-log-srv` and `pm-monitor`, are set in `engine_config.yaml`; the
+index, simulation and health ports by [environment
+variables](#network-variables); the engine's three are fixed. The values below
+are the shipped defaults, cross-checked against `src/edumatcher/config.py` and each
 process's own `config.py`.
 
 **Core processes:**
@@ -377,55 +444,6 @@ uses the web and bridge ports. They follow one scheme: `809N`, `819N`, `519N`.
 | Clearing GUI (`pm-clearing-ui`) | `8096` | `8196` / – | `pm-api-gwy` `8080` | [Clearing GUI](../../participant-guide/part-6-front-ends/040-clearing-gui.md) |
 | Audit GUI (`pm-audit-ui`) | `8097` | `8197` / – | `pm-api-gwy` `8080` (ADMIN keys only) | [Audit GUI](../../operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui.md) |
 
-**Setup and configuration tools:**
-
-| Process            | Command                            | Role                                                    | Required?             |
-|--------------------|------------------------------------|---------------------------------------------------------|-----------------------|
-| **pm-setup**       | `pm-setup`                         | Bootstrap working directory and runtime files           | Recommended first run |
-| **pm-config-gen**  | `pm-config-gen [options]`          | Generate `engine_config.yaml` from CLI options          | Optional              |
-| **pm-cverifier**   | `pm-cverifier CONFIG_FILE`         | Validate a config across four layers                    | Recommended           |
-| **pm-config-deploy** | `pm-config-deploy SOURCE`        | Compile and install the config every process reads      | Required to run       |
-| **pm-config-show** | `pm-config-show [options]`         | Display the deployed config, or render it as a PDF      | Optional              |
-| **pm-new-symbol** / **pm-ipo** | `pm-new-symbol --symbol SYM ...` | List a new symbol (an IPO) in the configuration and redeploy it | Optional |
-| **pm-valuation**   | `pm-valuation [options]`           | Interview-driven DCF valuation and IPO simulation for a fictive company | Optional |
-
-**Optional AI trader tools:**
-
-| Process          | Command                  | Role                                                            | Required? |
-|------------------|--------------------------|-----------------------------------------------------------------|-----------|
-| **pm-ai-trader** | `pm-ai-trader`           | Single AI trading bot gateway                                   | No        |
-| **pm-ai-swarm**  | `pm-ai-swarm`            | Coordinated multi-agent AI trading swarm                        | No        |
-| **pm-market-sim** | `pm-market-sim`         | Market model: true values and news for the AI traders           | No        |
-| **pm-news**      | `pm-news --id ADMIN_ID …` | Instructor's news desk for `pm-market-sim`                     | No        |
-| **pm-mm-bot**    | `pm-mm-bot --symbol SYM` | Autonomous [market-maker bot](../../participant-guide/part-3-market-making/030-the-market-maker-bot.md) for one or more symbols | No        |
-
-!!! warning "Start the engine first"
-    The engine binds the ZeroMQ sockets.  All other processes connect to those
-    sockets.  If a process starts before the engine is ready, it will either fail
-    immediately or silently lose its first messages.
-
-!!! tip "Recommended startup sequence"
-     For a deterministic first run, use this order:
-
-     1. Bootstrap session files:
-         ```bash
-         pm-setup
-         ```
-     2. Generate a config (or reuse/edit the sample config):
-         ```bash
-         pm-config-gen --symbols AAPL MSFT --participants TRADER01 TRADER02 OPS01:ADMIN --sessions-enabled --output engine_config.yaml
-         ```
-     3. Use the operational control `pm-opctl-cli` to start the system in the correct order with:
-         ```
-         pm-opctl-cli start
-         ```
-         Then use `pm-opctl-cli list` to list the status of each process, and
-         `pm-opctl-cli stop` to shut the profile down again. See
-         [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md#starting-the-stack-with-pm-opctl-cli).
-     4. Start remaining optional observers/tools as needed (`pm-board`, `pm-viewer`, `pm-ticker`).
-
-
-
 ## pm-engine: matching engine
 
 The heart of the system: receives orders, matches them, publishes events.
@@ -454,11 +472,12 @@ for the full flag reference and example output.
 None. `pm-engine` is a long-running background process after startup.
 
 **Startup behaviour**:
+
 1. Reads the deployed `<DATA_DIR>/ref_data/engine_config.json`: registers the symbol and gateway allowlists, session settings, collars, circuit breakers and tuning
 2. Binds the main ZMQ PULL :5555 and PUB :5556 sockets during engine initialisation
 3. On `run()`, bumps the run sequence (`engine_run_seq.json`) so trade ids are unique across restarts
 4. Publishes `system.startup` first: engine version, git commit, the SHA-256 and full text of the configuration, and the persisted files it is about to load. An audit reader takes it as the start of a run
-5. Restores persisted resting orders (`gtc_orders.json`), combos (`gtc_combos.json`) and book statistics (`book_stats.json`). Both `GTC` and `DAY` orders are restored, in each book's saved priority order; a `DAY` order whose business day has passed is discarded. Publishes `system.startup_recovery` with the counts
+5. Restores persisted resting orders (`gtc_orders.json`), combos (`gtc_combos.json`) and book statistics (`book_stats.json`). Both `GTC` and `DAY` orders are restored, in each book's saved priority order. If the engine was down over the close, the next opening expires the old `DAY` orders; with sessions disabled there is no opening, and a `DAY` order from an earlier date is discarded here. Publishes `system.startup_recovery` with the counts
 6. Applies config-driven seeds (book-statistics gaps, market-maker quotes, market-maker combos)
 7. Publishes what restoring left in the books' trace, the collar bands (`risk.band.<SYM>`) and a `system.book_checkpoint.<SYM>` for every book (reason `STARTUP`)
 8. Binds the dedicated drop-copy PUB :5557 socket (if that fails, it logs a warning and runs without drop copy), then enters the poll loop
@@ -470,6 +489,7 @@ unchanged, so that `pm-audit` records what the exchange was *asked* to do, not j
 what it did, including a cancel the engine ignored.
 
 **Shutdown (Ctrl-C / SIGTERM)**:
+
 1. Serialises every resting `GTC` **and** `DAY` order to `<DATA_DIR>/gtc_orders.json`. A process exit is not a day boundary, so `DAY` orders are *not* expired here; real end-of-day expiry happens when the scheduler moves the session to `CLOSED`
 2. Saves GTC combos (`gtc_combos.json`) and book statistics (`book_stats.json`)
 3. Publishes a `system.book_checkpoint.<SYM>` for every book (reason `SHUTDOWN`)
@@ -479,7 +499,7 @@ what it did, including a cancel the engine ignored.
 A message that cannot be decoded at all is discarded and counted rather than
 ending the loop, so a malformed packet cannot skip the shutdown persistence.
 
-**Messages received** (PULL :5555). The engine dispatches 38 inbound topics; a
+**Messages received** (PULL :5555). The engine dispatches 40 inbound topics; a
 topic it does not recognise is dropped, counted and answered with a
 `system.diagnostic` (`UNROUTED_TOPIC`). A handler that raises is answered with a
 `system.diagnostic` (`DISPATCH_ERROR`) and a reject to the submitting gateway.
@@ -488,10 +508,10 @@ topic it does not recognise is dropped, counted and answered with a
 |---|---|---|
 | Orders | `order.new`, `order.cancel`, `order.amend`, `order.oco`, `order.oco_cancel`, `order.combo`, `order.combo_cancel` | Gateways |
 | Quotes | `quote.new`, `quote.cancel` | Market-maker gateways |
-| Session of a gateway | `system.gateway_connect`, `system.gateway_disconnect`, `system.gateway_heartbeat` | Gateways |
+| Session of a gateway | `system.gateway_connect`, `system.gateway_disconnect`, `system.gateway_heartbeat`, `system.gateway_reject` (a line gateway reports a request it refused itself, for the audit trail) | Gateways |
 | Queries | `system.symbols_request`, `system.reference_request`, `book.snapshot_request`, `order.orders_request`, `order.price_level_orders_request`, `system.quote_bootstrap_request`, `system.quote_legs_request`, `system.position_request` | Gateways, viewers, `pm-stats` |
 | Admin queries | `system.session_state_request`, `system.session_schedule_request`, `system.gateways_request`, `system.volume_request`, `system.halt_status_request`, `system.risk_state_request` | `pm-admin`, `pm-admin-cli`, `pm-api-gwy` |
-| Risk controls | `risk.kill_switch`, `risk.kill_switch_gateway`, `risk.kill_switch_global`, `risk.circuit_breaker_halt_all`, `risk.circuit_breaker_resume_all`, `risk.symbol_halt`, `risk.symbol_resume`, `risk.cancel_symbol`, `risk.force_uncross` | Admin gateways |
+| Risk controls | `risk.kill_switch`, `risk.kill_switch_gateway`, `risk.kill_switch_global`, `risk.circuit_breaker_halt_all`, `risk.circuit_breaker_resume_all`, `risk.symbol_halt`, `risk.symbol_resume`, `risk.cancel_symbol`, `risk.gateway_kick`, `risk.force_uncross` | Admin gateways |
 | Session control | `session.transition`, `session.next` | Scheduler, admin |
 | Reference data | `system.reference_reload` | `pm-api-gwy` |
 
@@ -519,7 +539,10 @@ Reference](../../protocols-and-clients/part-5-message-reference/010-message-refe
 The drop-copy socket is bound after startup (see step 8). See [Drop-Copy Feed](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md) for the subscription protocol and replay support.
 
 !!! warning
-    Start the engine **first**: gateways and subscribers will fail to connect otherwise.
+    Start the engine before the scheduler, the gateways and the consoles,
+    which need its answer to log on, and after the recorders, which would
+    otherwise miss its first messages. See the start order in
+    [Process Overview](#process-overview).
 
 
 
@@ -557,6 +580,7 @@ pm-alf-console --id <GW_ID>
 - `HELP`, `CLEAR`, `EXIT`, `QUIT`
 
 **Connection behaviour**:
+
 1. Sends `system.gateway_connect` to the engine
 2. Waits up to 3 s for `system.gateway_auth.<GW_ID>`
 3. If accepted, asks for the symbol list, its resting orders and its position,
@@ -762,6 +786,7 @@ Inside the picker: type to narrow the list by prefix, `↑`/`↓` to move,
 advertised in the footer that crosses the bottom border.
 
 **Display**:
+
 - Two-line header: last price with directional colour/arrow, change / %, session OHLC seeded from `pm-stats` DB, previous-close, bid/ask, spread, volume, and a live clock
 - Three equal-height columns filling the terminal: **Bids** (with proportional depth bars), **Asks**, and **Trades** (newest first, uptick/downtick coloured)
 - Bids and asks show proportional depth micro-bars per price level
@@ -895,7 +920,7 @@ to disk in batches. The buffer is flushed to disk when either:
 - the oldest buffered message has waited `--flush-interval` seconds (e.g., 10 seconds)
 
 On shutdown (Ctrl-C, SIGINT, or SIGTERM), any remaining buffered messages are
-automatically flushed to disk before the process exits, ensuring no data is lost.
+automatically flushed to disk before the process exits.
 A failed write (disk full) keeps its lines in memory, counts
 `audit.write_errors` and is retried; a receive loop that dies of anything
 else ends the process with exit status 1.
@@ -1119,7 +1144,7 @@ price-derived values for table/JSON/CSV rendering.
 See [Positions and P&L](../../participant-guide/part-5-positions-and-results/010-positions-and-pnl.md) for the full accounting model.
 
 
-## pm-clearing-cli - Clearing Query CLI
+## pm-clearing-cli: Clearing Query CLI
 
 `pm-clearing-cli` is a command-line interface for querying `clearing.db`
 without writing SQL manually. It supports both read-style reporting commands
@@ -1243,7 +1268,7 @@ pm-stats [--db data/stats.db] [--snapshot-interval SEC] \
 |-----------------------|-----------------|-------------------------------------------------------------------------------------------------|
 | `--db`                | `data/stats.db` | SQLite database file path                                                                       |
 | `--snapshot-interval` | `900` (15 min)  | Seconds between `price_snapshots` rows per symbol. Use a smaller value for finer intraday resolution, e.g. `60` for one-minute snapshots. |
-| `--keep-days`         | `0` (keep all)  | Keep N days of `trade_log`, `order_events`, `price_snapshots` and `feed_gaps`; older rows are deleted at startup and once an hour. Daily rollups are always kept. The file stops growing at N days (SQLite reuses the freed pages) |
+| `--keep-days`         | `0` (keep all)  | Keep N days of `trade_log`, `order_events`, `price_snapshots` and `feed_gaps`; older rows are deleted at startup and once an hour. Daily rollups are always kept. The file stops growing at N days (SQLite reuses the freed pages), which also bounds how long each checkpoint of its write-ahead log takes: those grow with the tables. See [The filesystem under the data directory](../../operator-setup/part-1-install-and-deploy/010-installation.md#the-filesystem-under-the-data-directory) |
 | `--keep-order-events-days` | as `--keep-days` | Keep N days of `order_events` alone, overriding `--keep-days` for them. Fractions are fine (`0.05` is about an hour); under an AI swarm order events are most of the file |
 | `--human-gateways`    | none            | Comma-separated gateway id globs, e.g. `TRADER*`, whose `order_events` prune on `--keep-human-order-events-days` instead. A person places a handful of orders a day and should not lose them on a clock set for a hundred bots |
 | `--keep-human-order-events-days` | as `--keep-order-events-days` | Keep N days of `order_events` for gateways matching `--human-gateways`; `0` keeps them for good. Requires `--human-gateways`: on its own it would match nobody and change nothing |
@@ -1309,7 +1334,7 @@ If one side of the book is empty the available side is used as the mid-price; if
 sides are empty the last known trade price is used instead.
 
 **Trade log** rows are appended on every `trade.*` event: no aggregation, one row per
-matched trade pair, using the trade UUID from the engine as the primary key.
+matched trade pair, with the engine's trade ID (`<run>-<counter>`, for example `000042-000000001`) as the primary key.
 
 **Startup behaviour**: on startup `pm-stats` sends a `book.snapshot_request` via PUSH
 `:5555` for every symbol it discovers from `system.symbols.STATS`. This primes the
@@ -1324,7 +1349,7 @@ day-to-day reporting), plus `instruments` and `stats_meta` (reference/meta),
 `index_daily_stats` / `index_level_snapshots` (index history, fed by
 `pm-index`). See
 [Statistics and Reporting — The Statistics Database Schema](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md#the-statistics-database-schema)
-for the complete reference, including those five tables.
+for the complete reference, including those six tables.
 
 All three tables below store prices as **integer ticks**, with a per-row
 `tick_decimals` column giving the conversion: `display price = price /
@@ -2073,6 +2098,37 @@ about the trail it holds.
 that is the finding, see `report.md`; `2` usage error (unknown check ID,
 `--data` not a directory).
 
+## pm-sim-scenarios: labelled surveillance sessions
+
+`pm-sim-scenarios` records short sessions that each plant one behavioural
+pattern (layering, churn, a circular ring, stop hunting, …) or a benign
+look-alike of one, with ordinary market activity around it. It runs an engine
+inside its own process, connects to no deployment, and writes the session as an
+audit collection with a label manifest, `scenario_labels.json`, beside its
+`audit.log`. Use the sessions to teach surveillance in the Audit GUI or to test
+a detector.
+
+```
+pm-sim-scenarios list
+pm-sim-scenarios record NAME --out DIR [--minutes M] [--seed N] [--config FILE]
+pm-sim-scenarios corpus --out DIR [--store STORE] [--only A,B] [--minutes M]
+                        [--seed N] [--config FILE]
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `--out DIR` | required | The directory to write to; it must not exist yet |
+| `--minutes M` | `10` | Length of the continuous phase |
+| `--seed N` | `0` | The same seed gives the same session |
+| `--config FILE` | built in | An engine configuration with `simulation: true`; any other is refused |
+| `--store STORE` | none | `corpus`: also pin each session into this Audit GUI store |
+| `--only A,B` | all | `corpus`: only these scenarios |
+
+`list` names the scenarios and says what each does. Exit codes: `0` done, `1`
+error, `2` refused (not a simulation, an existing `--out`, an unknown
+scenario). See [Behavioural Detectors](../../operator-gateways-and-recovery/part-2-observe-and-recover/095-behavioural-detectors.md)
+and the [Audit GUI](../../operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui.md).
+
 ## pm-compdb-cli: Company Database CLI
 
 A SQLite database of company profiles for the 300 tickers of the s300
@@ -2081,6 +2137,8 @@ edit it. It also holds 100 Swedish and other Nordic companies whose tickers
 `pm-market-sim` does not trade. The companies are made up: each ticker keeps its
 sector and industry from `pm-market-sim` (and so the news it gets), but every
 name, person and number is invented. No running process is needed.
+`pm-setup` builds `<DATA_DIR>/companies.db` when it is missing, whatever
+configuration it deploys; every bundled example's symbols have a profile.
 
 ```bash
 pm-compdb-cli [--db PATH] [--format table|grid|markdown|json|csv] [--no-header] COMMAND [options]
@@ -2090,7 +2148,7 @@ pm-compdb-cli add|update SYMBOL FIELD=VALUE...
 
 | Subcommand | Does |
 |---|---|
-| `init` | Build the database of the 300 bundled companies; `--force` replaces an existing one |
+| `init` | Build the database of the 400 bundled companies (the 300 of the s300 simulation and the 100 Nordic ones); `--force` replaces an existing one |
 | `columns` | List the columns, their types and what each holds |
 | `show SYMBOL...` | Everything about one or more companies |
 | `list` | List companies: `-c`/`--columns` comma-separated columns or `all` (default `symbol,name,sector,industry,market_cap_musd,pe_ratio`); `-w`/`--where COLUMN OP VALUE` with `OP` one of `=` `!=` `<` `<=` `>` `>=` `~` (contains, any case), repeat to narrow; `-s`/`--sort` sort column, `--desc`; `-n`/`--limit` at most N rows |
@@ -2188,7 +2246,7 @@ None.
 
 ### Reading a company profile
 
-The Company tab of `pm-trader` and `pm-terminal`, and `pm-compdb-cli show`,
+The Company tab of the Trading GUI and TapeDeck, and `pm-compdb-cli show`,
 present the same profile. This section explains every value in it, in the
 order the tab shows them: what the value is, how it is calculated, how to read
 it, and how it affects the company, its valuation and its market position. The
@@ -2624,6 +2682,15 @@ Runs one autonomous market-maker gateway. Connects as a `MARKET_MAKER`
 participant, posts a two-sided quote per symbol, and automatically reprices on
 fills, mid-price drift, and session transitions.
 
+The engine does not collar a market maker's quote, but the bot keeps its own
+quotes inside the price collar. It takes the band from the engine's reply to
+its start-up symbols request (`system.symbols`, which carries each symbol's
+collar band and last trade) and then from each `risk.band.<SYM>` (published at
+every close). Both legs stay within the static band and the dynamic band
+around the last trade, one tick apart if both land on the same edge. When the
+two bands do not overlap, it sends no quote. A symbol without a collar is
+quoted as priced.
+
 One process is one gateway and can quote several symbols: repeat `--symbol`,
 give `--symbols A,B,C`, or use `--all-symbols`. Each symbol is isolated from
 the others' failures. To compete on the same symbol, or to keep symbols under
@@ -2731,7 +2798,8 @@ Unknown keys are rejected with a suggestion for the likely typo. A
 
 1. Opens ZMQ PUSH and SUB sockets
 2. Sends `system.gateway_connect` and waits for `system.gateway_auth` ACK
-3. Requests the symbol list and verifies the assigned symbol exists
+3. Requests the symbol list and verifies the assigned symbol exists, and asks
+   which symbols are halted, so that it does not quote those
 4. Sends `QBOOT` (quote bootstrap) request, if an active quote already exists
    for `(gateway_id, symbol)`, adopts it instead of creating a duplicate
 5. Sends `QLEGS` request to reconcile quote-leg mapping
@@ -3006,10 +3074,10 @@ For external usage and examples see
 ## pm-dc-spy (drop-copy spy)
 
 `pm-dc-spy` is a read-only CLI client for the engine's drop-copy feed
-(`DropCopyPublisher`, `PUB :5557`): it opens a plain `zmq.SUB` connection (
-no handshake, no heartbeat, unlike CALF/RALF) subscribes to fill events
-for one gateway or all gateways, and prints every message it receives,
-human-readable or as JSON. It never mutates exchange state, and any number
+(`DropCopyPublisher`, `PUB :5557`): it opens a plain `zmq.SUB` connection
+(no handshake and no heartbeat, unlike CALF and RALF), subscribes to the fill
+events of one gateway or of all gateways, and prints every message it
+receives, human-readable or as JSON. It never mutates exchange state, and any number
 of instances can run at once (e.g. one per terminal, each with a different
 `--gateway` filter).
 
@@ -3065,6 +3133,7 @@ pm-index [--reset] [--log-level LEVEL] [-v|-vv] [-q] [--log-target TARGET] [--lo
 None. `pm-index` is a long-running background process after startup.
 
 **Startup behaviour:**
+
 1. Reads all `indices:` entries from `engine_config.yaml`
 2. For each index: loads divisor and last prices from the state file if present, or initialises fresh from constituent reference prices and `base_value`
 3. Validates that every constituent symbol appears in `symbols:` with a positive `outstanding_shares`
@@ -3075,6 +3144,7 @@ None. `pm-index` is a long-running background process after startup.
 8. Enters the poll loop
 
 **Shutdown (Ctrl-C):**
+
 1. Flushes all pending structural/audit JSONL history writes
 2. Closes ZMQ sockets
 
@@ -3091,7 +3161,7 @@ None. `pm-index` is a long-running background process after startup.
 | Topic                      | Purpose                                                                                                          |
 |----------------------------|---------------------------------------------------------------------------------------------------------------------|
 | `index.history_request`    | Returns structural/audit records (`INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST`) from the JSONL history file, not level/EOD data, which lives in pm-stats |
-| `index.corp_action`        | Applies a stock split, cash dividend, or shares-issuance adjustment                                              |
+| `index.corp_action`        | Applies a shares-issuance adjustment; a stock split or cash dividend from the exchange-wide corporate action (1.1.0) |
 | `index.constituent_change` | Adds or removes a constituent symbol from an index basket                                                        |
 
 **Messages published** (PUB :5558):
@@ -3111,7 +3181,7 @@ None. `pm-index` is a long-running background process after startup.
 | `data/indexes/<ID>_state.json`    | Divisor, last prices, and intraday OHLC checkpoint: rewritten after each EOD and corporate action                |
 | `data/indexes/<ID>_history.jsonl` | Append-only JSONL **structural/audit trail** with `INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, and `DELIST` records only: level and EOD history is recorded by `pm-stats` in `data/stats.db` instead (see the pm-stats section) |
 
-See [Market Index (pm-index)](../../operator-market/part-2-measure-and-close/070-market-index.md) for configuration details, calculation explanation, and corporate action procedures.
+See [Market Index (pm-index)](../../operator-market/part-2-measure-and-close/070-market-index.md) for configuration details, calculation explanation, and how share changes are applied.
 
 
 
@@ -3152,6 +3222,7 @@ pm-api-gwy [--instance NAME] [--host ADDR] [--port PORT] [--engine-host HOST] [-
 No terminal input. External clients connect via HTTP or WebSocket.
 
 **Startup behaviour:**
+
 1. Reads the named `api_gateways.<NAME>` entry from `engine_config.yaml`
 2. Exits immediately if `enabled: false`
 3. Sends `system.gateway_connect` to the engine and waits for `system.gateway_auth` ACK
@@ -3394,7 +3465,7 @@ refuses a second connection under the same id.
 
 ## pm-cverifier: config verifier
 
-Validates `engine_config.yaml` across four layers: YAML syntax, JSON schema, semantic checks, and completeness checks. Produces a human-readable or JSON report and exits with a non-zero code if any findings meet or exceed the minimum severity threshold.
+Validates `engine_config.yaml` across four layers: YAML syntax, JSON schema, semantic checks, and completeness checks. Prints a text or JSON report and says in its exit code how serious the findings are.
 
 ```bash
 pm-cverifier [--format text|json] [--level info|warn|error] [--no-color] [--strict] CONFIG_FILE
@@ -3417,8 +3488,11 @@ None. `pm-cverifier` reads the config file, prints its report, and exits.
 
 **Exit codes:**
 
-- `0`: no findings at or above the threshold (or `--strict` and no warnings/errors)
-- `1`: one or more findings at or above the threshold
+- `0`: no errors and no warnings (advisories do not count)
+- `1`: one or more warnings, no errors
+- `2`: one or more errors, or, with `--strict`, one or more warnings
+
+`--level` only filters what is shown; it does not change the exit code.
 
 
 
@@ -3530,7 +3604,9 @@ None.
 It creates the data directory and deploys a bundled sample configuration
 (`s10-basic` unless `--config` names another) to
 `<DATA_DIR>/ref_data/engine_config.json`, so a fresh environment can start the
-exchange immediately.
+exchange immediately. It also builds the company database
+`<DATA_DIR>/companies.db` (see `pm-compdb-cli`) when the file is missing,
+`--no-config` included; `--force` does not replace it.
 
 Use this once per new environment (VM, container volume, or fresh local
 workspace) before starting runtime processes.
@@ -3570,11 +3646,10 @@ None. It reads `SOURCE`, writes
 `<DATA_DIR>/ref_data/engine_config.json` plus a copy of the source beside it,
 and exits.
 
-Validation runs all four `pm-cverifier` layers. That is stricter than starting
-used to be: a configuration with, say, a `MARKET_MAKER` gateway and no
+Validation runs all four `pm-cverifier` layers, and any error refuses the
+deployment: for example a `MARKET_MAKER` gateway with no
 `market_maker_quotes` (`M001`), or an API credential naming a `gateway_id`
-absent from `participants` (`M022`), will now refuse to deploy where it
-previously ran. Warnings do not block: a command that refused on advice would
+absent from `participants` (`M022`). Warnings do not block: a command that refused on advice would
 push people back towards editing the deployed copy by hand.
 
 Compiling also resolves every default exactly once. That is what allows the
@@ -3822,11 +3897,12 @@ including CSV export and Python plotting.
 
 ## pm-index-admin-cli: Index Corporate Action / Constituent Change CLI
 
-One-shot CLI for applying corporate actions (splits, cash dividends, share
-issuances and buy-backs) and constituent changes (add/delist) to a running
-`pm-index` process. Unlike `pm-index-cli` above, this tool is a **write**
-tool and talks directly to `pm-index`'s live PUSH/PULL socket pair: it does
-not read JSONL files and does not require `--config`.
+One-shot CLI for applying share issuances and buy-backs and constituent
+changes (add/delist) to a running `pm-index` process. It has no `split` or
+`dividend`: an index-only adjustment is undone by the symbol's next trade,
+and 1.1.0 adds an exchange-wide corporate action instead. Unlike
+`pm-index-cli` above, this tool **writes**: it talks directly to `pm-index`'s
+PULL socket, reads no JSONL files and needs no `--config`.
 
 ```bash
 pm-index-admin-cli --id <GW_ID> [--push ADDR] [--sub ADDR] [--timeout MS] [--dry-run] [-y] [--format table|json] COMMAND [options]
@@ -3853,8 +3929,6 @@ None (one-shot; runs a single subcommand and exits).
 
 | Subcommand | Purpose |
 |---|---|
-| `split` | Apply a stock split or reverse split |
-| `dividend` | Apply a cash dividend adjustment |
 | `shares` | Set shares outstanding: covers both issuances and buy-backs |
 | `add` | Add a new constituent |
 | `delist` | Remove a constituent |
@@ -3864,19 +3938,17 @@ None (one-shot; runs a single subcommand and exits).
 
 | Subcommand | Arguments | Notes |
 |---|---|---|
-| `split` | `--sym SYMBOL`, `--ratio N:M` | `4:1` is a 4-for-1 split, `1:10` a 1-for-10 reverse split |
-| `dividend` | `--sym SYMBOL`, `--amount AMOUNT` | Dividend per share in price units; must be > 0 |
-| `shares` | `--sym SYMBOL`, and either `--new-shares N` or `--delta N` | `--new-shares` is the new absolute total; `--delta` is a signed change to the last known count (negative for a buy-back), resolved via `history` and shown in the prompt |
+| `shares` | `--sym SYMBOL`, and either `--new-shares N` or `--delta N` | `--new-shares` is the new absolute total; `--delta` is a signed change (negative for a buy-back) that `pm-index` applies to its live count |
 | `add` | `--sym SYMBOL`, `--shares N`, `--price PRICE` | Initial shares outstanding and reference price; both must be > 0 |
 | `delist` | `--sym SYMBOL` | |
 | `history` | `--from UNIX_TS`, `--to UNIX_TS`, `--types T,T,...`, `--limit N` | Defaults: last 24 h, all types (`INIT`, `CORP_ACTION`, `DELIST`, `ADD_CONSTITUENT`), 50 rows |
 
-Every mutating subcommand (`split`, `dividend`, `shares`, `add`, `delist`)
-prints the action and prompts `Continue? [y/N]` before sending, unless
-`-y`/`--yes` is given. `pm-index` has no dedicated buy-back action type: the
-`shares` subcommand's `--delta` flag models a buy-back as a negative delta
-against the constituent's last known share count, resolved via `history`
-before sending an absolute `SHARES_ISSUANCE` value.
+Every mutating subcommand (`shares`, `add`, `delist`) prints the action and
+prompts `Continue? [y/N]` before sending, unless `-y`/`--yes` is given.
+`pm-index` has no dedicated buy-back action type: the `shares` subcommand's
+`--delta` sends a `SHARES_ISSUANCE` with a signed `shares_delta`, which
+`pm-index` applies to the share count it holds; the reply reports the
+resulting count.
 
 This tool has no `connect()`/authentication step, unlike `pm-admin-cli`:
 `pm-index`'s PULL socket accepts any non-empty `gateway_id`, using it only as
@@ -3993,8 +4065,7 @@ the Quick Start's [Install and Start](../../quick-start/part-1-see-it-run/020-in
 ## pm-help / pm-man: Command Index and Man-Page Reference
 
 Lists every `pm-*` command with a one-sentence explanation, or prints a full
-man page for one of them. `pm-man` is a plain alias for the exact same tool --
-use whichever name is more familiar.
+man page for one of them. `pm-man` is an alias for the same tool.
 
 ```bash
 pm-help [--format table|text] [-v]
@@ -4028,9 +4099,9 @@ without its `pm-` prefix, so `pm-help viewer` finds `pm-viewer`.
 
 None. Each invocation prints its output once and exits.
 
-This tool is local reference data -- hand-curated, not scraped from each
-command's own `--help` output -- so it can show information no `argparse`
-parser exposes on its own, such as ports and ZeroMQ message-bus involvement.
+This tool is local reference data, written by hand and not taken from each
+command's own `--help` output, so it can show what `--help` cannot, such as
+ports and ZeroMQ message-bus involvement.
 It does not participate in the runtime message bus.
 
 **Examples:**
@@ -4079,7 +4150,7 @@ from the single PUB socket: none of them coordinate with each other.
 
 ## pm-balf-gwy: BALF TCP Gateway
 
-`pm-balf-gwy` is implemented and provides external binary order-entry over TCP.
+`pm-balf-gwy` provides external binary order entry over TCP.
 It accepts BALF binary frames from low-latency programmatic clients and
 translates them into the same engine order flow as the ALF gateways.
 
@@ -4108,8 +4179,7 @@ pm-balf-gwy [--bind 0.0.0.0] [--port 5560] [--engine-host HOST] [--log-level LEV
 
 ## pm-md-gwy (CALF Market-Data Gateway)
 
-`pm-md-gwy` is implemented and provides external market-data distribution over
-CALF/TCP. It consumes engine (and index) PUB topics and exposes seven
+`pm-md-gwy` provides external market-data distribution over CALF/TCP. It consumes engine (and index) PUB topics and exposes seven
 sequence-aware channels: `TOP` (top-of-book), `TRADE` (executed trades),
 `STATE` (session and halt/resume state), `INDEX` (index level updates),
 `DEPTH` (full book depth), `AUCTION` (auction uncross results), and `CB`
@@ -4186,8 +4256,8 @@ See [CALF Protocol Spy (pm-calf-spy)](../../protocols-and-clients/part-4-writing
 it accepts LALF ("Logging ALF") TCP connections from any number of `pm-*`
 processes and appends every received log record to a queryable SQLite
 database (`log.db`), the same "dedicated collector + SQLite + read-only
-query CLI" shape `pm-stats`/`pm-audit` already use for market data and
-trading events, applied here to operational `logging`-module output.
+query CLI" design that `pm-stats` and `pm-audit` use for market data and
+trading events, applied to operational log records.
 
 Every other long-running `pm-*` process sends its own log records here by
 default (`--log-target server`): it probes for a running `pm-log-srv` for
@@ -4236,6 +4306,18 @@ troubleshooting heuristics with concrete recommendations), `prune`
 (manual retention maintenance), `explain SEQ` (one row with its log-ledger
 explanation and suggested actions) and `ledger` (browse and check the log
 ledger).
+
+`tail` and `query` share these filters: `--process NAME`, `--level
+LEVEL[,LEVEL...]`, `--logger PATTERN` (an SQL `LIKE` pattern) and `--explain`
+(the log-ledger explanation and actions under each WARNING-or-worse row).
+
+| Command | Its other options |
+|---|---|
+| `tail` | `--interval SEC` (polling, default `1.0`), `--before N` (show N existing rows first, 1–999; `-50` is short for `--before 50`) |
+| `query` | `--since ISO_TS`, `--until ISO_TS`, `--grep TEXT` (case-insensitive), `--has-exception`, `--limit N` (default `500`), `--reverse` (oldest first instead of newest first) |
+| `processes` | `--active` (only the connected ones) |
+| `prune` | `--days N` (delete rows older than this; default `30`) |
+| `ledger` | `list`, `show`, `check` (compare the ledger with the call sites in the source), `export` (the whole ledger as JSON) |
 
 See [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) for the full operational guide
 (starting the server, every `pm-log-cli` subcommand, and a workflow

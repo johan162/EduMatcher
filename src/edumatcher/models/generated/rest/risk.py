@@ -53,9 +53,9 @@ class KillSwitchAck(BaseModel):
     cancelled_quote_order_ids: list[str]
     """AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather
     than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled
-    quote LEGS, each an independent Order with its own order_id, not quote objects
-    — a quote's own quote_id is client-supplied and optional (see quote.yaml), so
-    it cannot serve as this list's key even when present.
+    quote LEGS, each an independent Order with its own order_id, not quote
+    objects: a quote's own quote_id is client-supplied and optional (see
+    quote.yaml), so it cannot serve as this list's key even when present.
     """
     command_id: str | None = Field(default=None, max_length=64)
 
@@ -75,8 +75,8 @@ class KillSwitchGateway(BaseModel):
     """Scope the cancel to one instrument; omitted cancels across all."""
     quotes_only: bool
     """Cancel only the target's quotes, leaving its other resting orders. With
-    `symbol`, this is an admin pulling one market maker's quote on one instrument
-    -- through this ADMIN message rather than by sending the participant's own
+    `symbol`, this is an admin pulling one market maker's quote on one instrument,
+    through this ADMIN message rather than by sending the participant's own
     quote.cancel, which would put the target's name on the audit trail and fail
     while it is disconnected.
     """
@@ -106,9 +106,9 @@ class KillSwitchGatewayAck(BaseModel):
     cancelled_quote_order_ids: list[str]
     """AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather
     than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled
-    quote LEGS, each an independent Order with its own order_id, not quote objects
-    — a quote's own quote_id is client-supplied and optional (see quote.yaml), so
-    it cannot serve as this list's key even when present.
+    quote LEGS, each an independent Order with its own order_id, not quote
+    objects: a quote's own quote_id is client-supplied and optional (see
+    quote.yaml), so it cannot serve as this list's key even when present.
     """
     command_id: str | None = Field(default=None, max_length=64)
 
@@ -171,13 +171,13 @@ class KillSwitchGlobalAck(BaseModel):
     cancelled_quote_order_ids: list[str]
     """AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather
     than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled
-    quote LEGS, each an independent Order with its own order_id, not quote objects
-    — a quote's own quote_id is client-supplied and optional (see quote.yaml), so
-    it cannot serve as this list's key even when present.
+    quote LEGS, each an independent Order with its own order_id, not quote
+    objects: a quote's own quote_id is client-supplied and optional (see
+    quote.yaml), so it cannot serve as this list's key even when present.
     """
     affected_gateways: int = Field(ge=0)
     affected_gateway_ids: list[str]
-    """AR-0.5: the gateway ids counted in affected_gateways — every gateway that had
+    """AR-0.5: the gateway ids counted in affected_gateways: every gateway that had
     at least one order or quote leg cancelled by this sweep.
     """
     command_id: str | None = Field(default=None, max_length=64)
@@ -198,7 +198,7 @@ class Band(BaseModel):
     kind: BandKind
     tick_decimals: int | None = Field(default=None, ge=0, le=9)
     """Decimal scale of the `*_ticks` prices in this message (1 tick =
-    10^-tick_decimals) -- the symbol's. Every message that carries a tick price
+    10^-tick_decimals), the symbol's. Every message that carries a tick price
     carries its scale, so a reader of one line can turn it into money without
     guessing.
     """
@@ -240,9 +240,9 @@ class SymbolHaltAck(BaseModel):
     cancelled_quote_order_ids: list[str]
     """AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather
     than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled
-    quote LEGS, each an independent Order with its own order_id, not quote objects
-    — a quote's own quote_id is client-supplied and optional (see quote.yaml), so
-    it cannot serve as this list's key even when present.
+    quote LEGS, each an independent Order with its own order_id, not quote
+    objects: a quote's own quote_id is client-supplied and optional (see
+    quote.yaml), so it cannot serve as this list's key even when present.
     """
     command_id: str | None = Field(default=None, max_length=64)
 
@@ -300,9 +300,9 @@ class CancelSymbolAck(BaseModel):
     cancelled_quote_order_ids: list[str]
     """AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather
     than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled
-    quote LEGS, each an independent Order with its own order_id, not quote objects
-    — a quote's own quote_id is client-supplied and optional (see quote.yaml), so
-    it cannot serve as this list's key even when present.
+    quote LEGS, each an independent Order with its own order_id, not quote
+    objects: a quote's own quote_id is client-supplied and optional (see
+    quote.yaml), so it cannot serve as this list's key even when present.
     """
     command_id: str | None = Field(default=None, max_length=64)
 
@@ -380,9 +380,9 @@ class CircuitBreakerHaltAllAck(BaseModel):
     cancelled_quote_order_ids: list[str]
     """AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather
     than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled
-    quote LEGS, each an independent Order with its own order_id, not quote objects
-    — a quote's own quote_id is client-supplied and optional (see quote.yaml), so
-    it cannot serve as this list's key even when present.
+    quote LEGS, each an independent Order with its own order_id, not quote
+    objects: a quote's own quote_id is client-supplied and optional (see
+    quote.yaml), so it cannot serve as this list's key even when present.
     """
 
 

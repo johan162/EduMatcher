@@ -29,7 +29,7 @@ where processes are started by hand.
 
 !!! tip "VM or container?"
     Use [`deployment/docker/`](../../architecture-and-development/part-4-developing/050-containers-and-networks.md) when you want the
-    whole system, exchange plus all seven web GUIs, running with one command,
+    whole system, exchange plus all eight web GUIs, running with one command,
     or when you are changing code and need a fast rebuild. Use the VM when you
     want a real machine, a snapshot you can roll back to, or a demo that
     survives being handed to somebody else. The VM installs the backend only;
@@ -72,7 +72,7 @@ Without a repository checkout:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh \
-    | bash -s -- --version 1.0.0rc2rc1
+    | bash -s -- --version 1.0.0
 ```
 
 `curl_setup_vm.sh` downloads `mknode.sh` and `install_edumatcher.sh` into a

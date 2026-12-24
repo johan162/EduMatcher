@@ -19,6 +19,7 @@ h1 { font: bold 24pt/1.1 Chivo, "Liberation Sans", sans-serif; letter-spacing: -
 .deck { font: italic 15pt/1.4 "Playfair Display", Georgia, serif; color: var(--gold) }
 .candles { position: absolute; right: 0; top: 0; width: 32mm; height: 19mm }
 .columns { display: grid; grid-template-columns: minmax(0, 1fr) 51mm; align-items: start; gap: 7mm }
+.blurb { font-size: 9.5pt }
 .blurb p + p { margin-top: 2.6mm }
 .blurb h2 { margin: 5mm 0 2mm }
 ul { padding: 0; margin: 0; list-style: none }
@@ -29,6 +30,7 @@ aside h3 { font: bold 15pt/1.2 "Playfair Display", Georgia, serif; color: var(--
 aside p + p { margin-top: 2.5mm }
 .companion { border-top: .2mm solid #52616a; margin: 4mm 0 2mm; padding-top: 3mm }
 .closing { margin-top: 4mm; padding-left: 3mm; border-left: .65mm solid var(--gold); font: italic 11pt/1.35 "Playfair Display", Georgia, serif }
+.isbn-barcode { position: absolute; left: 11mm; bottom: 18mm; width: 38mm; height: auto }
 footer { position: absolute; left: 11mm; right: 11mm; bottom: 9mm; border-top: .2mm solid #536069; padding-top: 3mm }
 footer a { color: var(--paper); font: 8pt "Liberation Mono", monospace; text-decoration: none }
 @media print { body { background: var(--ink) } * { print-color-adjust: exact; -webkit-print-color-adjust: exact } }
@@ -74,10 +76,11 @@ footer a { color: var(--paper); font: 8pt "Liberation Mono", monospace; text-dec
       <p>He enjoys making complex systems understandable and, perhaps less commonly, writing the documentation.</p>
       <p>Johan lives in Stockholm with his family and when not working on software he enjoys designing analog computers and is still in search for the perfect integrator!</p>
       <h2 class="label companion">The companion</h2>
-      <p>Johan also wrote <strong>MarketSim</strong>, a micro-market simulator with automated traders. It runs a multi-process exchange on a laptop, with ZeroMQ carrying messages between services. Its protocols include ALF (“Almost Fix”) and its siblings BALF, CALF, RALF, and LALF.</p>
-      <p>Run it in a container with a single command and watch the market move as you read.</p>
+      <p>There is a companion software; <strong>MarketSim</strong>, a micro-market simulator with auto-mated traders that emulates a real-world exchange environ-ment.</p>
+      <p>Run it in a container with a single command and watch the market move as you follow it via either one of the six available Web interfaces or the command line interfaces.</p>
     </aside>
   </div>
+  <img class="isbn-barcode" src="isbn-978-91-535-3254-5.png" alt="ISBN 978-91-535-3254-5 barcode">
   <footer>
     <span class="label">Companion simulator</span>
     <a href="https://johan162.github.io/market-sim/index.html">johan162.github.io/market-sim/index.html</a>

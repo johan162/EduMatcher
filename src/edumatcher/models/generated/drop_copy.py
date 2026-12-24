@@ -62,7 +62,7 @@ _DROP_COPY_EVENT_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "enum",
         "unit": None,
         "required": True,
-        "doc": 'One value today. An enum rather than a free string so that a second event type is a spec change with a regenerated binding, rather than a new dict key no reader knows about -- `DropCopyPublisher`\'s own docstring promised "every fill and cancel" while only fills existed, which is how the gap went unnoticed. Section 27.3.',
+        "doc": 'One value today. An enum rather than a free string so that a second event type is a spec change with a regenerated binding, rather than a new dict key no reader knows about: `DropCopyPublisher`\'s own docstring promised "every fill and cancel" while only fills existed, which is how the gap went unnoticed. Section 27.3.',
         "values": _DROP_COPY_EVENT_EVENT_TYPE_VALUES,
     },
     {
@@ -101,7 +101,7 @@ _DROP_COPY_EVENT_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "float",
         "unit": "display_price",
         "required": True,
-        "doc": "Display money, not ticks -- converted once in `_publish_trade`.",
+        "doc": "Display money, not ticks, converted once in `_publish_trade`.",
         "constraints": {"gt": 0},
     },
     {
@@ -121,7 +121,7 @@ class DropCopyEvent:
     system: one execution, as it happens.
 
     Fed from the engine's single trade-publication path, so it covers every fill-
-    producing flow -- new orders, quotes, combo legs, OCO legs, auction uncrosses, stop
+    producing flow: new orders, quotes, combo legs, OCO legs, auction uncrosses, stop
     cascades and amend-rematches. It was once wired only into the new-order loop, and
     quote and auction fills were invisible to clearing as a result. This is a *derived
     copy* of `order.fill.{GW_ID}`, not the same message: it is sequenced, buffered for
@@ -321,7 +321,7 @@ _DROP_COPY_REPLAY_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "string",
         "unit": None,
         "required": True,
-        "doc": "Who asked for the replay. Topic-only — deliberately not in the body, which is byte-identical to the live event.",
+        "doc": "Who asked for the replay. Topic-only, deliberately not in the body, which is byte-identical to the live event.",
         "constraints": {"max_len": 32},
     },
     {
@@ -344,7 +344,7 @@ _DROP_COPY_REPLAY_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "string",
         "unit": None,
         "required": True,
-        "doc": "Whose fill this was — not the recipient the topic names.",
+        "doc": "Whose fill this was, not the recipient the topic names.",
         "constraints": {"max_len": 32},
     },
     {
@@ -411,13 +411,13 @@ class DropCopyReplay:
     participant that reconnects mid-session can close its sequence gap.
 
     The body is byte-identical to the live event, including the original `seq` and
-    `timestamp` -- a replayed fill is the same fill, not a new one. Only the topic
+    `timestamp`; a replayed fill is the same fill, not a new one. Only the topic
     differs, and it names the *recipient* rather than the gateway, so two simultaneous
     replays do not interleave. `recipient_id` is therefore not the same thing as
     `gateway_id`, which is why the body keeps carrying the latter. The in-process replay
     method takes `gateway_id` as a required argument and replays only that gateway's
     events. There is no request message. `DropCopyPublisher.replay()` is in-process
-    only, callable from the engine and reachable by no protocol -- the module docstring
+    only, callable from the engine and reachable by no protocol: the module docstring
     described a `drop_copy.replay_request` that was never built. Section 27.3.
     """
 

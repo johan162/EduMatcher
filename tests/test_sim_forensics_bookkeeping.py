@@ -131,6 +131,26 @@ def test_a4_allows_the_uncross_stop_cascade_but_not_another_symbol(
     assert out.note == "1 stop-cascade prints after an uncross"
 
 
+def test_a4_finds_a_stop_cascade_print_after_the_closing_uncross(
+    world: Path, open_ds: OpenDataset
+) -> None:
+    """WP-REL26 (R-D22): the close's prints release no stops, so a
+    continuous print right after the closing uncross is a violation. The
+    fixture's opening auction is made the closing one. (Fails today: A4
+    took it for the cascade.) A reopen's print in the closing auction still
+    releases stops, so its cascade passes."""
+    db = world / "clearing.db"
+    sql(db, "UPDATE session_events SET payload_json = replace(payload_json, 'OPENING_AUCTION', 'CLOSING_AUCTION')")  # fmt: skip
+    sql(db, "UPDATE trade_events SET match_type = 'REOPEN_AUCTION' WHERE id = ?", T1)
+    sql(db, "UPDATE trade_events SET ts_ns = ? WHERE id = ?", TRADES[0].ts_ns, T2)
+    assert run(open_ds, world, "A4").samples == []
+    sql(db, "UPDATE trade_events SET match_type = 'CLOSING_AUCTION' WHERE id = ?", T1)
+    out = run(open_ds, world, "A4")
+    assert out.samples == [
+        {"trade_id": T2, "aggressor_side": "BUY", "phase": "CLOSING_AUCTION"}
+    ]
+
+
 def test_a4_is_skipped_without_phase_rows(world: Path, open_ds: OpenDataset) -> None:
     sql(world / "clearing.db", "DELETE FROM session_events")
     (result,) = run_checks(open_ds(world), [REGISTRY["A4"]], 10)

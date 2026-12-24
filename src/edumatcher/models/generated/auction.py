@@ -90,7 +90,7 @@ _AUCTION_INDICATIVE_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "int",
         "unit": "dimensionless",
         "required": False,
-        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing.",
+        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing.",
         "constraints": {"ge": 0, "le": 9},
     },
     {
@@ -110,10 +110,10 @@ class AuctionIndicative:
 
     The difference from `auction.result` is tense. That one reports what happened; this
     one reports what would happen if the phase ended now, and a client must not mistake
-    the second for the first -- which is why `md_gateway` projects it to a CALF `INDIC`
+    the second for the first, which is why `md_gateway` projects it to a CALF `INDIC`
     rather than an `AUCTION`. `eq_price` is null when the book would not cross at all.
-    That is a real and informative state during a call phase -- nothing would trade yet
-    -- and is not the same as a price of zero, so it is a null rather than an omission.
+    That is a real and informative state during a call phase (nothing would trade yet)
+    and is not the same as a price of zero, so it is a null rather than an omission.
     Field names are shared with `circuit_breaker.extend`'s indicative deliberately. A
     reopening auction and a scheduled one are the same mechanism, and a client that
     learned to read one should not have to learn the other.
@@ -386,7 +386,7 @@ _AUCTION_RESULT_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "int",
         "unit": "dimensionless",
         "required": False,
-        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing.",
+        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing.",
         "constraints": {"ge": 0, "le": 9},
     },
     {

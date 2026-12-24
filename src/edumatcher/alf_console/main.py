@@ -128,7 +128,9 @@ from edumatcher.models.price import (
 # Extracted submodules — re-exported here so that existing
 # ``from edumatcher.alf_console.main import ...`` imports keep working.
 from .completer import GatewayCompleter as GatewayCompleter  # noqa: F401
-from .display import _SysStdoutProxy as _SysStdoutProxy  # noqa: F401  # type: ignore
+from .display import (  # noqa: F401
+    _SysStdoutProxy as _SysStdoutProxy,  # pyright: ignore[reportPrivateUsage]
+)
 from .display import (
     HELP_TEXT,
     PROMPT_STYLE,

@@ -485,8 +485,8 @@ transition times.
 
 Times are `HH:MM` in `locale.session_timezone` (default `Europe/Stockholm`).
 Naive `--start` values use this timezone too; an explicit UTC offset is converted
-to the session timezone. Any day left with no resolved schedule (
-not covered by `weekdays`/`weekend` and not individually specified)
+to the session timezone. Any day left with no resolved schedule
+(not covered by `weekdays`/`weekend` and not individually specified)
 defaults to **CLOSED**, exactly like an omitted `holidays:` block. See
 [Bank holidays and weekends](#bank-holidays-and-weekends) below for how the
 `holidays:` entry and the `locale.country` key interact.

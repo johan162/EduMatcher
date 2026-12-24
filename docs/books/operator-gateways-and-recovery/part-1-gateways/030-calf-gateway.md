@@ -277,8 +277,8 @@ Use `nc` (or `telnet`) to validate the line protocol from the command line befor
 writing any code:
 
 !!! tip "Prefer a ready-made client?"
-    [`pm-calf-spy`](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-calf.md) does everything below for you (
-handshake, subscribe, and pretty-print every line) without hand-typing
+    [`pm-calf-spy`](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-calf.md) does everything below for you
+(handshake, subscribe, and pretty-print every line) without hand-typing
     protocol messages: `pm-calf-spy --channels TOP,TRADE --symbols AAPL`.
 
 ```bash

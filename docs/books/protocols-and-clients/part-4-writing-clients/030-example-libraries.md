@@ -25,7 +25,7 @@ and the REST API:
 | REST | `pm-api-gwy`  | 8080 | `docs/examples/REST` |
 
 This chapter does not cover the ready-to-use engine configuration templates
-under `docs/examples/ref_data` — see
+under `docs/examples/ref_data`; see
 [Example Engine Configs](../../operator-setup/part-2-configure/040-example-configs.md) for those.
 
 See also: [Protocol Overview](../part-1-choosing-and-connecting/010-protocols-overview.md)
@@ -62,7 +62,7 @@ Response values preserve case: keep the complete `ORDER_ID` unchanged when
 sending `AMEND` or `CANCEL`. Prices on this TCP connection are decimal display
 prices, not the engine's internal integer ticks.
 
-### Python API — `alf_parser.py`
+### Python API: `alf_parser.py`
 
 **`parse_alf_line(line: str) → AlfMessage`**
 : Parse one ALF line.  Returns an `AlfMessage(msg_type, fields)` frozen
@@ -146,7 +146,7 @@ values.  Command history is persisted to `~/.alf_client_history`.
 `AMEND` and `CANCEL` need the order's full 32-character ID, exactly as the
 `ACK` line or the `ORDERS` table prints it.
 
-### C API — `alf_parser.h`
+### C API: `alf_parser.h`
 
 **`int alf_parse_line(char *line, alf_message_t *out)`**
 : Parse one mutable ALF line in-place.  Returns 0 on success, negative
@@ -384,7 +384,7 @@ MSGTYPE|KEY=VALUE|KEY=VALUE\n
 Fields missing `=` raise `CalfParseError`.  Duplicate keys: last value wins
 (same as ALF), the parser never raises for this case.
 
-### Python API — `calf_parser.py`
+### Python API: `calf_parser.py`
 
 **`parse_calf_line(line: str) → CalfMessage`**
 : Parse one CALF line.  Returns a `CalfMessage(msg_type, fields)` frozen
@@ -433,7 +433,7 @@ python3 calf_subscriber.py --host 127.0.0.1 --port 5570 \
     --resume --resume-ch TOP --resume-sym AAPL --lastseq 1042 --epoch 3f9a01bc
 ```
 
-Channels are not selected with a flag — the client always requests every
+Channels are not selected with a flag: the client always requests every
 channel the connected gateway advertises via `WELCOME|CH_SUPPORTED=`
 (`TOP`, `TRADE`, `STATE`, `DEPTH`), plus a separate session-wide
 `SUB|CH=STATE|SYM=*` subscription and, if `--index` is given, `SUB|CH=INDEX`.
@@ -441,7 +441,7 @@ Run `python3 calf_subscriber.py --help` for the full flag list, including
 `--client` and `--no-state-wildcard` (skip the session-wide `STATE`
 subscription).
 
-### C API — `calf_parser.h`
+### C API: `calf_parser.h`
 
 **`int calf_parse_line(char *line, calf_message_t *out)`**
 : Parse one mutable CALF line in-place.  Returns 0 on success, negative on
@@ -531,7 +531,7 @@ MSGTYPE|KEY=VALUE|KEY=VALUE\n
 
 Identical text-line structure to CALF; field parsing rules are the same.
 
-### Python API — `ralf_parser.py`
+### Python API: `ralf_parser.py`
 
 **`parse_ralf_line(line: str) → RalfMessage`**
 : Parse one RALF line.  Returns a `RalfMessage(msg_type, fields)` frozen
@@ -580,7 +580,7 @@ python3 ralf_subscriber.py --host 127.0.0.1 --port 5580 \
     --role CLEARING --lastseq 77 --epoch b4f8a907
 ```
 
-Pass `--channels` explicitly to override a role's default channel set —
+Pass `--channels` explicitly to override a role's default channel set;
 this is also how to trigger `ERR|CODE=ENTITLEMENT_DENIED` on purpose, by
 requesting a channel outside the role's entitlement:
 
@@ -593,7 +593,7 @@ python3 ralf_subscriber.py --role CLEARING --channels AUDIT
 Run `python3 ralf_subscriber.py --help` for the full flag list, including
 `--client` and `--symbols` (defaults to `*`).
 
-### C API — `ralf_parser.h`
+### C API: `ralf_parser.h`
 
 **`int ralf_parse_line(char *line, ralf_message_t *out)`**
 : Parse one mutable RALF line in-place.  Returns 0 on success, negative on
@@ -680,7 +680,7 @@ MSGTYPE|KEY=VALUE|KEY=VALUE\n
 Identical text-line structure to CALF and RALF; field parsing rules are the
 same.
 
-### Python API — `dc_parser.py`
+### Python API: `dc_parser.py`
 
 **`parse_dc_line(line: str) → DcMessage`**
 : Parse one DC1 line.  Returns a `DcMessage(msg_type, fields)` frozen
@@ -717,7 +717,7 @@ python3 dc_subscriber.py --host 127.0.0.1 --port 5590 --id TRADER01
 Run `python3 dc_subscriber.py --help` for the full flag list, including
 `--client`.
 
-### C API — `dc_parser.h`
+### C API: `dc_parser.h`
 
 **`int dc_parse_line(char *line, dc_message_t *out)`**
 : Parse one mutable DC1 line in-place.  Returns 0 on success, negative on
@@ -813,7 +813,7 @@ Prices are encoded as fixed-point integers scaled by `100_000_000`
 | `MSG_HEARTBEAT_ACK` | `0x31` | Heartbeat acknowledgement |
 | `MSG_LOGOUT` | `0x40` | Session logout |
 
-### Python API — `balf_parser.py`
+### Python API: `balf_parser.py`
 
 **`parse_header(frame: bytes) → Header`**
 : Parse the 8-byte BALF header.  Returns a `Header(magic, version, msg_type,
@@ -862,7 +862,7 @@ Prices are encoded as fixed-point integers scaled by `100_000_000`
   `client_order_id`, `order_id`, `fill_price`, `fill_qty`,
   `remaining_qty`, `timestamp_ns`, `symbol`, `side` (`BUY`/`SELL`) and `status`
   (`PARTIAL`/`FILLED`).  `fill_price`
-  is already converted to a float via `decode_price()` — no further
+  is already converted to a float via `decode_price()`; no further
   scaling is needed.
 
 ### Python usage pattern
@@ -887,10 +887,10 @@ elif hdr.msg_type == MSG_ORDER_ACK:
     print(f"order_id={ack['order_id']} accepted={ack['accepted']}")
 ```
 
-### C reference decoder — `balf_parser.c`
+### C reference decoder: `balf_parser.c`
 
 Unlike the ALF and CALF C libraries, `balf_parser.c` has no header file and
-its functions are all `static` — it is a single self-contained reference
+its functions are all `static`: it is a single self-contained reference
 program, not a linkable library.  It builds a synthetic `LOGON_ACK` frame in
 memory, decodes it with the same `split_frame`/`parse_header` logic a real
 client would use, and prints the result as a self-test:
@@ -912,7 +912,7 @@ cc -std=c11 -Wall -Wextra -pedantic -O2 -I../generated \
 `docs/examples/generated` (hence the extra sources); `LOGON_ACK`, `CANCEL_ACK`
 and `AMEND_ACK` are decoded by hand.
 
-There is no BALF C (or Python) network client example — only the parsing
+There is no BALF C (or Python) network client example; only the parsing
 logic is provided. A client written on it must handle three things beyond the
 happy path:
 
@@ -957,7 +957,7 @@ See also:
 
 `pm-api-gwy` exposes a JSON REST API for order submission and session queries.
 The support library (`api_gateway_client`) uses only the Python standard
-library and the C standard socket API — no third-party HTTP libraries are
+library and the C standard socket API, no third-party HTTP libraries are
 required. The two WebSocket examples need the `websockets` package
 (`pip install websockets`).
 
@@ -1003,7 +1003,7 @@ export EDUMATCHER_API_KEY="key-trader01-rpi8z7"   # a key from pm-config-show -a
 
 The snippets below write `key-trader-demo` where your own key goes.
 
-### Python API — `api_gateway_client.py`
+### Python API: `api_gateway_client.py`
 
 **`ApiGatewayClient(base_url, api_key, timeout=5.0)`**
 : Construct a client for the given base URL and API key.
@@ -1109,7 +1109,7 @@ python3 market_data.py --symbol AAPL --trade
 python3 admin_halt_reopen.py --symbol MSFT --key <admin key>
 ```
 
-### C API — `api_gateway_client.h`
+### C API: `api_gateway_client.h`
 
 **`ApiGatewayClient api_gateway_client(host, port, api_key)`**
 : Construct a client struct (stack-allocated).
@@ -1179,5 +1179,5 @@ Use the parser libraries as the protocol boundary in your client code:
    replay on reconnect.
 
 This keeps socket handling separate from protocol semantics and makes unit
-testing straightforward — pass raw strings or byte buffers directly into the
+testing straightforward: pass raw strings or byte buffers directly into the
 parser functions without a network connection.

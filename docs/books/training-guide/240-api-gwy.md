@@ -795,3 +795,5 @@ Before starting [26 — Market Index (pm-index)](250-index.md), you can stop
 `pm-api-gwy`; it is not required there. Keep `pm-engine` and `pm-stats`
 running if you want to reuse the same session, or start fresh: Chapter 26
 generates its own config with `pm-config-gen`.
+
+**Next:** [26 — Market Index (pm-index)](250-index.md)

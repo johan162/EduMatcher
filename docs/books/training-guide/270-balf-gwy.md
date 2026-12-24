@@ -604,9 +604,8 @@ following:
 
 ## Where to go next
 
-This completes the BALF training chapter. `pm-engine`, `pm-balf-gwy`, and any
-supporting processes can remain up if you want to continue live testing, or you
-can stop them and start fresh for the next chapter.
+This was the last of the protocol chapters. Chapter 29 prices an IPO: its first
+six exercises need no running exchange, and Exercise 7 asks you to stop it.
 
  
 
@@ -617,3 +616,5 @@ can stop them and start fresh for the next chapter.
 - [The Configuration Workflow](../operator-setup/part-2-configure/010-the-configuration-workflow.md): `balf_gateway:` generation with `pm-config-gen`
 - [Protocol Support Library Examples](../protocols-and-clients/part-4-writing-clients/030-example-libraries.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)
+
+**Next:** [29 — IPO Valuation](280-ipo-valuation.md)

@@ -277,6 +277,34 @@ class TestClamps:
         _, [o] = _orders(ExecutionSpec(style="marketable", cross_ticks=50), st=st)
         assert o.price_ticks == st.collar_band()[1]  # type: ignore[index]
 
+    def test_disjoint_shrunk_bands_still_clamp(self) -> None:
+        """X88: with the trader's two shrunk bands apart, a marketable buy at
+        the touch (29 457) used to go out unclamped and be refused."""
+        st = SymbolState(
+            "AAPL",
+            best_bid=29437,
+            best_ask=29457,
+            last_trade=29437,
+            static_ref=24188,
+            collar_static_pct=0.2,
+            collar_dynamic_pct=0.03,
+        )
+        _, [o] = _orders(ExecutionSpec(style="marketable", cross_ticks=50), st=st)
+        assert o.price_ticks is not None and 28554 <= o.price_ticks <= 29025
+
+    def test_a_shut_collar_sends_nothing(self) -> None:
+        st = SymbolState(
+            "AAPL",
+            best_bid=30990,
+            best_ask=31010,
+            last_trade=31000,
+            static_ref=24188,
+            collar_static_pct=0.2,
+            collar_dynamic_pct=0.03,
+        )
+        _, out = _orders(ExecutionSpec(style="marketable", cross_ticks=50), st=st)
+        assert out == []
+
     def test_max_order_qty(self) -> None:
         _, [o] = _orders(ExecutionSpec(), st=_st(max_order_qty=7))
         assert o.qty == 7

@@ -356,8 +356,8 @@ make dev-web      # Vite dev server only
 
 This assumes `pm-log-srv` is running locally on its default ports and that
 `log.db` exists. The bridge resolves `log.db`'s location by mirroring
-`edumatcher.config._resolve_data_dir()`'s priority order exactly (
-`EDUMATCHER_DATA_DIR`, then `<repo>/src/data`, then the installed-package home
+`edumatcher.config._resolve_data_dir()`'s priority order exactly
+(`EDUMATCHER_DATA_DIR`, then `<repo>/src/data`, then the installed-package home
 directory fallback) so in a normal checkout neither side needs configuring to
 agree with the other. It logs the resolved absolute paths at startup; check
 that line first if a view is unexpectedly empty.
@@ -623,8 +623,8 @@ pm-stats shows its 10 errors. **Hide probes** is on, so the two start-up probes 
 Surfaces `pm-log-cli`'s rule-based heuristics on a 60-second schedule, with a
 manual **Re-run** button.
 
-Each finding shows the heuristic name, what was found, a recommendation, and (
-importantly) the **exact `pm-log-cli` command to reproduce it**. Heuristics
+Each finding shows the heuristic name, what was found, a recommendation, and
+(importantly) the **exact `pm-log-cli` command to reproduce it**. Heuristics
 that found nothing are listed compactly at the bottom, because "we checked and
 it was fine" is information too.
 

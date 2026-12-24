@@ -87,6 +87,17 @@ describe("sessionFromLine", () => {
         ?.nextState,
     ).toBeNull();
   });
+
+  it("ignores an unknown message type and field, and passes an unknown phase through (WP-REL35)", () => {
+    // A later CALF1 may add message types, fields and values; a client ignores what it does not know.
+    expect(sessionFromLine("PLAN|CH=STATE|SYM=*|SEQ=3|SESSION=CLOSED")).toBeNull();
+    expect(
+      sessionFromLine("STATE|CH=STATE|SYM=*|SEQ=4|SESSION=CONTINUOUS|NEW_FIELD=x"),
+    ).toEqual({ state: "CONTINUOUS", nextState: null, nextAt: null });
+    expect(
+      sessionFromLine("STATE|CH=STATE|SYM=*|SEQ=5|SESSION=SOME_NEW_PHASE")?.state,
+    ).toBe("SOME_NEW_PHASE");
+  });
 });
 
 describe("over TCP", () => {

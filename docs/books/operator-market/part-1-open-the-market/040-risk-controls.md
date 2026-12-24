@@ -330,6 +330,14 @@ day's reference, and the engine publishes the new band (`risk.band.<SYM>`).
 business day keeps the band where the day began rather than re-centring it on
 the price the symbol has moved to.
 
+One exception: a symbol that ended the day halted, whose closing backstop
+published a print that nothing traded at (see
+[End of day: the closing auction as backstop](#end-of-day-the-closing-auction-as-backstop)).
+Its last trade is the one that tripped the breaker, a price the breaker
+itself rejected. The next day's band centres on the backstop's print
+instead. `book_stats.json` keeps that print as the collar's `close_print`
+until the next `PRE_OPEN`, so a restart overnight centres the band there too.
+
 
 
 ##  Order size and notional limits
@@ -485,10 +493,10 @@ own rolling trade reference and can halt independently.
 3. **Deviation is tested against levels.**  The absolute shift from reference is
   compared against configured levels (for example `L1=7%`, `L2=13%`,
   `L3=20%`). The highest crossed level fires. Only a continuous trade can
-  fire a level, and never one printed while the session closes: an auction
-  print, the closing auction's stop cascade and the closing backstop's
-  uncross join the window but halt nothing. A halt at the close would have
-  no market left to reopen into.
+  fire a level: an auction print, including the closing auction's and the
+  closing backstop's, joins the window but halts nothing. A halt at the
+  close would have no market left to reopen into. The close's prints also
+  trigger no stops, so no continuous trade follows them.
 
 4. **Symbol is halted.**  The engine sets `_halted_symbols[symbol] = True`,
    cancels all outstanding market-maker quotes for that symbol, and broadcasts a
@@ -513,6 +521,17 @@ own rolling trade reference and can halt independently.
      - An `auction.result.{symbol}` with `reason: "REOPEN"` is broadcast,
        after any stops the print triggered (which can halt the symbol
        again).
+
+!!! warning "The breaker acts after a matching step, not inside it"
+    The check runs on each trade as the engine publishes it, after the
+    matching step that produced the trade. An order that walks a thin book
+    therefore completes its whole sweep, and the stops the sweep triggers
+    run, before the halt. When one side of the book is empty for a long
+    stretch, a market order or a stop cascade can print far from the market,
+    and that print stays the symbol's last trade. In a soak a buy-stop
+    cascade took a symbol from 153.55 to 184.77, 24.5 % above the reference,
+    and the L3 halt came after those fills. A check before each fill is
+    planned for 1.x.
 
 ```mermaid
 stateDiagram-v2
@@ -632,8 +651,8 @@ nanosecond the uncross runs, the last order in (placed with full sight of the
 book, too late for anyone to react) is strictly advantaged. This is why real
 venues randomise the end of a call phase.
 
-ACE Is modelled after the Deusche Börse Xetra. The mechanism is publically described 
-in [Market Model for the Trading Venue Deutsche Börse Xetra](https://www.cashmarket.deutsche-boerse.com/resource/blob/4942824/7f80f5406aab402eb2e5e2436ce0821a/data/T7_Release_14.1_-_Market_Model%20_Xetra.pdf)
+ACE is modelled on Deutsche Börse's Xetra, which describes the mechanism in its
+public [Market Model for the Trading Venue Deutsche Börse Xetra](https://www.cashmarket.deutsche-boerse.com/resource/blob/4942824/7f80f5406aab402eb2e5e2436ce0821a/data/T7_Release_14.1_-_Market_Model%20_Xetra.pdf).
 
 It has two independent halves.
 
@@ -737,7 +756,19 @@ Step 3 is the only place in the engine where a price is **imposed rather than
 discovered**, and it is deliberate. A clamped print can leave the book
 crossed: bids and asks beyond the boundary do not trade. That is the intended
 outcome: that interest survives to the next session rather than executing at a
-price the corridor was built to reject.
+price the corridor was built to reject. The backstop's print, like the closing
+auction's, triggers no stop orders: a `GTC` stop it reaches waits for the next
+session's trades.
+
+A clamped print may also trade nothing: when every bid is below the corridor
+(or every ask above it), nobody accepts the boundary price. The print is
+still published (`print_price` on the resume), and it becomes the next day's
+static collar reference, where the day's last trade would otherwise be. That
+last trade is the one that tripped the breaker. In the rel17 soak a stop
+cascade printed 241.88 in a thin book, an L3 halt followed, and the backstop
+published 264.75 with no buyer. A band centred on 241.88 refused the next
+day's market. The full sequence is a case study in the design documents
+(`EduMatcher-Case-Study-HMC-2026-12-21.md`).
 
 The ordering matters and is load-bearing. The backstop runs *after* the
 scheduled `CLOSING_AUCTION → CLOSED` uncross, and `_run_uncross()` skips
@@ -1552,8 +1583,8 @@ quantity that SMP would skip or cancel does not count as eligible liquidity:
    have resolved it: `CANCEL_RESTING`/`CANCEL_BOTH` cancel the conflicting
    resting orders; `CANCEL_AGGRESSOR`/`CANCEL_BOTH` cancel the FOK itself,
 and the FOK is finalised as `CANCELLED` (`SELF_MATCH_PREVENTED`) only for
-   `CANCEL_AGGRESSOR`/`CANCEL_BOTH` with a same-gateway conflict; otherwise (
-including `CANCEL_RESTING`, and a genuine shortfall with no same-gateway
+   `CANCEL_AGGRESSOR`/`CANCEL_BOTH` with a same-gateway conflict; otherwise
+(including `CANCEL_RESTING`, and a genuine shortfall with no same-gateway
    liquidity involved) it is `REJECTED`.
 3. Only if eligible liquidity is sufficient does the FOK proceed into the
    normal sweep, which then also enforces SMP level by level as above (a

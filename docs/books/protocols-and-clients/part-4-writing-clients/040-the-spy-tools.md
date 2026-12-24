@@ -21,7 +21,7 @@
 drop-copy feed (`edumatcher.engine.drop_copy.DropCopyPublisher`, ZMQ `PUB`
 socket on port **5557**). It opens a `zmq.SUB` connection, subscribes to
 fill events for one gateway or all gateways, and prints every message it
-receives — either as a colourised, human-readable log line or as one JSON
+receives, either as a colourised, human-readable log line or as one JSON
 object per line.
 
 ```mermaid
@@ -33,7 +33,7 @@ flowchart LR
 It exists purely to make the drop-copy feed observable: to answer "what
 does the engine actually publish on 5557 when a fill happens?" without
 writing a subscriber. It never publishes anything back onto the bus, and it
-is safe to run any number of instances at once — ZeroMQ PUB/SUB fans out
+is safe to run any number of instances at once: ZeroMQ PUB/SUB fans out
 independently to every connected subscriber.
 
 
@@ -49,19 +49,19 @@ example code when you're writing your own drop-copy consumer; reach for
 `pm-dc-spy` when you just want to look at the wire.
 
 
-## Not a protocol client — a plain ZMQ SUB
+## Not a protocol client: a plain ZMQ SUB
 
 `pm-calf-spy` and `pm-ralf-spy` are TCP clients for text protocols with a
 `HELLO`/`WELCOME` handshake and a `PING`/`PONG` heartbeat to survive an idle
 timeout. The drop-copy feed is architecturally different: it is a **plain
-ZeroMQ PUB/SUB stream** (see [Drop Copy — Architecture](../part-3-session-behaviour/060-drop-copy.md#architecture)).
-There is no session to establish and no idle timeout to defend against —
+ZeroMQ PUB/SUB stream** (see [Drop Copy: Architecture](../part-3-session-behaviour/060-drop-copy.md#architecture)).
+There is no session to establish and no idle timeout to defend against:
 `zmq.SUB` sockets subscribe by topic prefix and ZMQ handles reconnection
 transparently. This means `pm-dc-spy`:
 
-- Has no `--client-name`, `--ping-interval`, or `--show-heartbeats` flags —
+- Has no `--client-name`, `--ping-interval`, or `--show-heartbeats` flags:
   there is no handshake and no heartbeat protocol to configure.
-- Prints no `WELCOME` banner — the connection line is generated locally by
+- Prints no `WELCOME` banner: the connection line is generated locally by
   `pm-dc-spy` itself, not received from the engine.
 - Does not fail at startup if `pm-engine` isn't running yet or hasn't bound
   port 5557: `zmq.SUB.connect()` succeeds immediately and ZMQ will start
@@ -77,7 +77,7 @@ pm-dc-spy
 ```
 
 `pm-engine` must already be running with the drop-copy publisher bound
-(default `127.0.0.1:5557` — see [Drop Copy](../part-3-session-behaviour/060-drop-copy.md)). You will not
+(default `127.0.0.1:5557`; see [Drop Copy](../part-3-session-behaviour/060-drop-copy.md)). You will not
 see any lines until a fill occurs.
 
 **Connection options:**
@@ -92,12 +92,12 @@ see any lines until a fill occurs.
 | Flag | Default | Description |
 |---|---|---|
 | `--gateway` | *(none)* | Only show fills for this gateway (subscribes to `drop_copy.event.<GW_ID>`). Default subscribes to the `drop_copy.event.` prefix, i.e. every gateway |
-| `--replay-of` | *(none)* | Also subscribe to `drop_copy.replay.<RECIPIENT_ID>` — the topic `DropCopyPublisher.replay()` publishes on. See [Observing replay](#observing-replay) |
+| `--replay-of` | *(none)* | Also subscribe to `drop_copy.replay.<RECIPIENT_ID>`: the topic `DropCopyPublisher.replay()` publishes on. See [Observing replay](#observing-replay) |
 
 !!! warning "No entitlement checks"
     Same caveat as the underlying feed (see
-    [Drop Copy — no authentication](../part-3-session-behaviour/060-drop-copy.md#architecture)): any
-    process — including `pm-dc-spy` — that can reach the drop-copy port can
+    [Drop Copy: no authentication](../part-3-session-behaviour/060-drop-copy.md#architecture)): any
+    process, including `pm-dc-spy`, that can reach the drop-copy port can
     subscribe to **any** gateway's fills. `--gateway` is a convenience
     filter for readability, not an access control.
 
@@ -111,7 +111,7 @@ see any lines until a fill occurs.
 | `--count N` | `0` | Exit after N messages (`0` = run until Ctrl-C) |
 
 **Diagnostics:** `--log-level`, `-v`/`--verbose`, `-q`/`--quiet`, `--version`,
-`--help` — same conventions as every other `pm-*` process (see
+`--help`, with the same conventions as every other `pm-*` process (see
 [Reference Manual → Environment variables](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#environment-variables)).
 
 
@@ -119,7 +119,7 @@ see any lines until a fill occurs.
 
 One line per fill: a local wall-clock timestamp, `FILL` (or `REPLAY`), the
 gateway ID, symbol, sequence number, `qty@price`, the liquidity flag
-(colour-coded — blue for `MAKER`, magenta for `TAKER`), and any remaining
+(colour-coded: blue for `MAKER`, magenta for `TAKER`), and any remaining
 fields as `KEY=VALUE` pairs:
 
 ```text
@@ -128,14 +128,14 @@ fields as `KEY=VALUE` pairs:
 10:02:17.520  FILL     TRADER02   AAPL       #2      100@150.05       MAKER  order_id=ord-104 trade_ids=['000042-000000001']
 ```
 
-There is no `remaining_qty` field — the drop-copy payload does not carry it
-(see [Drop Copy — `order.fill` event](../part-3-session-behaviour/060-drop-copy.md#orderfill-event)). The
+There is no `remaining_qty` field: the drop-copy payload does not carry it
+(see [Drop Copy: `order.fill` event](../part-3-session-behaviour/060-drop-copy.md#orderfill-event)). The
 "remaining fields" here are `order_id` and `trade_ids`, the only two payload
 keys left over once the envelope fields (`seq`, `timestamp`, `gateway_id`,
 `symbol`, `fill_qty`, `fill_price`, `liquidity_flag`) are printed positionally.
 
 Recall that every trade produces **two** drop-copy events, one per
-counterparty — the pair above is a single matched trade, TAKER and MAKER
+counterparty: the pair above is a single matched trade, TAKER and MAKER
 side by side.
 
 Pass `--raw` to also print the exact topic and JSON payload underneath:
@@ -148,7 +148,7 @@ Pass `--raw` to also print the exact topic and JSON payload underneath:
 
 ## JSON output
 
-`--format json` prints one JSON object per line — no banner, no colour,
+`--format json` prints one JSON object per line, no banner, no colour,
 straightforward to pipe into `jq`, log to a file, or feed into another
 program. Every field from the drop-copy payload is preserved verbatim at
 the top level; `topic`, `recv_ts`, and a derived `replay` boolean are added:
@@ -175,9 +175,9 @@ pm-dc-spy --format json | jq 'select(.symbol == "AAPL")'
 
 `DropCopyPublisher.replay(recipient_id, from_seq, gateway_id=...)` is
 currently an in-process method with no external wire protocol to trigger it
-(see [Drop Copy — Replay](../part-3-session-behaviour/060-drop-copy.md#replay)).
+(see [Drop Copy: Replay](../part-3-session-behaviour/060-drop-copy.md#replay)).
 `pm-dc-spy` cannot request a replay itself, but `--replay-of RECIPIENT_ID`
-lets you *watch* one happen — useful when a test or embedded consumer calls
+lets you *watch* one happen, useful when a test or embedded consumer calls
 `replay()` and you want to see exactly what gets re-published:
 
 ```bash
@@ -205,7 +205,7 @@ pm-dc-spy --format json > all_fills.jsonl
 
 None of these interfere with each other or with any other drop-copy
 consumer (a real risk system, the example subscriber, etc.) already
-connected — ZeroMQ `PUB`/`SUB` fans out independently per subscriber.
+connected: ZeroMQ `PUB`/`SUB` fans out independently per subscriber.
 
 
 ## Connection and protocol errors
@@ -213,12 +213,12 @@ connected — ZeroMQ `PUB`/`SUB` fans out independently per subscriber.
 - If the ZMQ socket cannot be created at all (malformed `--host`), `pm-dc-spy`
   prints `pm-dc-spy: could not connect to HOST:PORT: ...` and exits `1`.
 - A refused/unreachable connection (e.g. `pm-engine` not running yet) does
-  **not** raise an error at startup — `zmq.SUB.connect()` succeeds
+  **not** raise an error at startup: `zmq.SUB.connect()` succeeds
   immediately regardless of whether anything is listening, and ZMQ
   transparently reconnects once a `PUB` socket appears at that address. If
   you see no output, check that `pm-engine` is running and has bound port
   5557 (it logs a warning and continues without drop copy if the bind
-  fails — see [Drop Copy — Startup and shutdown](../part-3-session-behaviour/060-drop-copy.md#startup-and-shutdown)).
+  fails; see [Drop Copy: Startup and shutdown](../part-3-session-behaviour/060-drop-copy.md#startup-and-shutdown)).
 - Ctrl-C (or reaching `--count`) closes the connection cleanly and prints
   `pm-dc-spy: connection closed.`
 
@@ -227,10 +227,10 @@ connected — ZeroMQ `PUB`/`SUB` fans out independently per subscriber.
 
 **In this book:**
 
-- [Drop Copy](../part-3-session-behaviour/060-drop-copy.md) — operational guide, message format, replay semantics, and the Python subscriber example
-- [CALF Protocol Spy (pm-calf-spy)](040-the-spy-tools-calf.md) — the analogous inspection tool for the pre-trade market-data feed
-- [RALF Protocol Spy (pm-ralf-spy)](040-the-spy-tools-ralf.md) — the analogous inspection tool for the post-trade text protocol
+- [Drop Copy](../part-3-session-behaviour/060-drop-copy.md): operational guide, message format, replay semantics, and the Python subscriber example
+- [CALF Protocol Spy (pm-calf-spy)](040-the-spy-tools-calf.md): the analogous inspection tool for the pre-trade market-data feed
+- [RALF Protocol Spy (pm-ralf-spy)](040-the-spy-tools-ralf.md): the analogous inspection tool for the post-trade text protocol
 
 **Reference Manual:**
 
-- [Processes, Environment, and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — where `pm-dc-spy` sits in the process model
+- [Processes, Environment, and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md): where `pm-dc-spy` sits in the process model

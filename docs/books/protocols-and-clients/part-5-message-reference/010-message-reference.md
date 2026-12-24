@@ -18,7 +18,7 @@
       differs from a function call or shared data structure
     - How messages are defined in real systems (schema registries, IDL, plain JSON)
       and the pragmatic trade-offs EduMatcher makes
-    - What ZeroMQ requires of a message — frames, encoding, topic filters
+    - What ZeroMQ requires of a message: frames, encoding, topic filters
     - Why ZeroMQ has no broker, and what that means for reliability and operational
       complexity compared with broker-based systems (Kafka, RabbitMQ, NATS)
     - The full catalogue of messages used in EduMatcher, their fields, and which
@@ -27,8 +27,8 @@
 
 
 !!! info "Where the rest of this page comes from"
-    Everything below the narrative sections — the topic index, the record types
-    and one section per message — is **generated from `spec/messages/*.yaml`**
+    Everything below the narrative sections (the topic index, the record types
+    and one section per message) is **generated from `spec/messages/*.yaml`**
     by `pm-msgen generate`, and `pm-msgen check` fails in CI when the page and
     the spec disagree.
 
@@ -36,7 +36,7 @@
     transports and the CALF protocol, none of which the spec can state. Edit it
     freely. To change anything about a *message*, edit its spec file.
 
-## Background — Messages in a Bus System
+## Background: messages in a bus system
 
 ### What is a message?
 
@@ -47,9 +47,9 @@ message to the transport layer and moves on.
 
 Messages carry three things:
 
-1. **Identity** — what kind of event this is (the topic or message type)
-2. **Payload** — the data describing the event
-3. **Routing metadata** — information the transport needs to deliver it
+1. **Identity**: what kind of event this is (the topic or message type)
+2. **Payload**: the data describing the event
+3. **Routing metadata**: information the transport needs to deliver it
    (addresses, topic filters, sequence numbers)
 
 ### How message formats are defined in real systems
@@ -72,7 +72,7 @@ message looks like:
   library.
 
 **Hardcoded structures**
-: The simplest approach — message shape is implicit in the code that creates
+: The simplest approach: message shape is implicit in the code that creates
   and reads it. No IDL, no registry, no generator. Fast to build, but schema
   drift is invisible until something breaks at runtime.
 
@@ -87,11 +87,11 @@ generated bindings remain readable alongside the wire format they enforce.
 ### What ZeroMQ requires of a message
 
 ZeroMQ does not impose a message format.  It sees messages as one or more
-opaque **frames** — byte arrays that are sent and received atomically as a
+opaque **frames**: byte arrays that are sent and received atomically as a
 group.  It is up to the application to define what those bytes mean.
 
 Every EduMatcher message starts with these **two frames** (the main bus adds
-a third, the envelope — see [Message structure](#message-structure); the
+a third, the envelope; see [Message structure](#message-structure); the
 drop-copy socket sends the two alone):
 
 ```
@@ -104,7 +104,7 @@ frame[1]  →  JSON payload, UTF-8 encoded
 
 `frame[0]` doubles as the **PUB/SUB filter key**.  A subscriber that
 registers for prefix `"order.ack.GW01"` will receive only messages whose
-first frame starts with that string — all other messages are dropped by the
+first frame starts with that string: all other messages are dropped by the
 ZeroMQ layer before the application even sees them.  This prefix-match filter
 is evaluated in the kernel's socket buffer, not in Python, so it adds almost
 no CPU overhead regardless of how many message types are on the bus.
@@ -164,17 +164,17 @@ intake.
 ## Message structure
 
 Every inter-process communication in EduMatcher is a ZeroMQ multipart
-message — an ordered list of byte-array frames sent and received atomically.
+message: an ordered list of byte-array frames sent and received atomically.
 ZeroMQ (ZMQ) is a high-performance messaging library; the application, not
 ZMQ, decides what the frames mean.
 
 The first two frames are the message itself. Behind them rides one more
-frame, the **envelope**: metadata *about* the message — delivery sequences and
-a causal trace — rather than content of it, as ASCII fields separated by `|`:
+frame, the **envelope**: metadata *about* the message (delivery sequences and
+a causal trace) rather than content of it, as ASCII fields separated by `|`:
 
 | Frame | PUB (engine → subscribers) | PUSH (client → engine) |
 |---|---|---|
-| `frame[0]` | Topic string (UTF-8) — used for PUB/SUB prefix filtering | Topic string |
+| `frame[0]` | Topic string (UTF-8): used for PUB/SUB prefix filtering | Topic string |
 | `frame[1]` | JSON payload (UTF-8) | JSON payload |
 | `frame[2]` | `seq`\|`eseq`\|`msg_id`\|`causation_id`\|`correlation_id` | `msg_id`\|`causation_id`\|`correlation_id` |
 
@@ -303,11 +303,11 @@ Sent by a gateway to submit a new order for matching.
 | `symbol` | string | Instrument ticker, e.g. `MSFT` |
 | `side` | `"BUY"` \| `"SELL"` | Order side |
 | `order_type` | string | `MARKET`, `LIMIT`, `STOP`, `STOP_LIMIT`, `FOK`, `ICEBERG`, `IOC`, `TRAILING_STOP` |
-| `tif` | `"DAY"` \| `"GTC"` \| `"ATO"` \| `"ATC"` | Time-in-force. `FOK`/`IOC` are `order_type` values, not `tif` values — there is no `FOK` time-in-force |
+| `tif` | `"DAY"` \| `"GTC"` \| `"ATO"` \| `"ATC"` | Time-in-force. `FOK`/`IOC` are `order_type` values, not `tif` values: there is no `FOK` time-in-force |
 | `quantity` | integer | Total order quantity |
 | `remaining_qty` | integer | Unfilled quantity (equals `quantity` on submission) |
 | `gateway_id` | string | Originating gateway identifier, e.g. `TRADER01` |
-| `ts_ns` | integer | Client-supplied submission time, Unix epoch **nanoseconds**. **Not** what the book uses for time priority — see `arrival_seq` — so a back-dated value cannot jump the queue |
+| `ts_ns` | integer | Client-supplied submission time, Unix epoch **nanoseconds**. **Not** what the book uses for time priority (see `arrival_seq`), so a back-dated value cannot jump the queue |
 | `arrival_seq` | integer \| absent | Engine-assigned monotonic arrival sequence, and the actual time-priority key. `0` on submission, meaning unassigned |
 | `status` | string | Initial status, always `"NEW"` |
 | `price_ticks` | integer (ticks) \| null | Limit price **in ticks** (LIMIT, STOP_LIMIT, FOK, IOC, ICEBERG); `null` for MARKET, STOP and TRAILING_STOP, which have none |
@@ -315,7 +315,7 @@ Sent by a gateway to submit a new order for matching.
 | `visible_qty` | integer \| null | Peak size for ICEBERG orders |
 | `displayed_qty` | integer \| null | Current visible slice (ICEBERG) |
 | `trail_offset_ticks` | integer (ticks) \| null | Distance **in ticks** to trail the market price (`TRAILING_STOP`) |
-| `smp_action` | string \| null | Self-match prevention: `NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH`. `null` when the client omitted `SMP=`, in which case the engine resolves it to the gateway's configured `participants[].smp_action` default (else `"NONE"`) before the order reaches the book — see [Configuration — Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields) |
+| `smp_action` | string \| null | Self-match prevention: `NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH`. `null` when the client omitted `SMP=`, in which case the engine resolves it to the gateway's configured `participants[].smp_action` default (else `"NONE"`) before the order reaches the book; see [Configuration: Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields) |
 | `client_tag` | string \| absent | Optional client-supplied tag echoed back on every lifecycle event for this order (ack, fill, cancelled, expired). When present, subscribers can map events back to their submission without a FIFO scheme. |
 | `request_tag` | string \| absent | Optional amend/cancel request tag echoed on the resulting `order.amended`, `order.cancelled`, or rejected `order.ack`. Unlike `client_tag`, it identifies one request against an order, not the order itself. |
 | `oco_group_id` | string \| null | Set once this order is linked into an OCO pair via `order.oco`; `null` on a plain submission |
@@ -327,8 +327,8 @@ Sent by a gateway to submit a new order for matching.
 > [!NOTE]
 > Prices on `order.new` and `quote.new` are **integer ticks**, not display
 > money: 1 tick is `10^-tick_decimals` for the instrument. The replies are the
-> other way round — `order.ack.price`, `order.fill.fill_price` and
-> `order.amended.price` are display floats — which is why every message field
+> other way round (`order.ack.price`, `order.fill.fill_price` and
+> `order.amended.price` are display floats), which is why every message field
 > carries a `unit:` declaration in `spec/messages/`, and why the generated
 > tables below are authoritative when this narrative and the spec disagree.
 
@@ -382,7 +382,7 @@ At least one of `price` or `qty` must be present.
 - Quantity decrease only → priority **preserved** (`arrival_seq` unchanged)
 - Price change or quantity increase → priority **lost** (new `arrival_seq` assigned)
 
-Priority is keyed on `arrival_seq`, the engine-assigned monotonic counter —
+Priority is keyed on `arrival_seq`, the engine-assigned monotonic counter,
 **not** on the order's client-supplied `ts_ns` field (see the `ts_ns`
 and `arrival_seq` rows under [`order.new`](#ordernew) above). The `ts_ns`
 field is never used by the book to determine queue position.
@@ -410,7 +410,7 @@ Role requirements and MM obligation controls are documented in
 | `bid_qty` | integer | Bid quantity |
 | `ask_price_ticks` | integer (ticks) | Ask price **in ticks** |
 | `ask_qty` | integer | Ask quantity |
-| `tif` | string | Quote leg time-in-force — same four values as `order.new.tif` (`DAY`, `GTC`, `ATO`, `ATC`); defaults to `DAY` |
+| `tif` | string | Quote leg time-in-force: same four values as `order.new.tif` (`DAY`, `GTC`, `ATO`, `ATC`); defaults to `DAY` |
 
 Replies:
 
@@ -473,7 +473,7 @@ Cancel the active quote for one symbol.
 `pm-md-gwy` bridges the internal ZMQ bus documented above to a separate,
 external-facing protocol: a newline-delimited UTF-8 text feed on TCP port
 `5570` (`MSGTYPE|KEY=VALUE|KEY=VALUE\n` lines), independent of ZMQ topics and
-payload shapes. It is not just a passthrough of the messages above — it
+payload shapes. It is not just a passthrough of the messages above: it
 normalises, re-sequences, and reshapes them into CALF's own message types.
 
 | Channel | Message type | Wildcard (`SYM=*`) | Baseline `SNAP`? | Carries |
@@ -487,7 +487,7 @@ normalises, re-sequences, and reshapes them into CALF's own message types.
 | `CB` | `CB` | No | Yes | Circuit-breaker halt/resume detail beyond `STATE`'s coarse transition |
 
 Client requests are `HELLO` (authenticate), `SUB`/`UNSUB` (subscribe/cancel),
-`RESUME` (replay one stream from a known sequence — repeatable, one per
+`RESUME` (replay one stream from a known sequence: repeatable, one per
 stream), `SYMBOLS` (ask which instruments exist), `PING`, and `EXIT`. Gateway replies include `WELCOME`, a baseline
 `SNAP` per new stream on the five channels that have one, the seven message
 types above, periodic `HB` heartbeats, and `ERR` on protocol/subscription
@@ -504,17 +504,17 @@ Four behaviours are easy to get wrong from the table alone:
   not a flag on `HELLO`.
 - **Ask for the symbol universe; do not wait for it.** `WELCOME|SYMBOLS=` is
   optional and omitted entirely by a gateway started without a readable engine
-  config. Send `SYMBOLS` after the handshake, and read its `COUNT` — an empty
+  config. Send `SYMBOLS` after the handshake, and read its `COUNT`: an empty
   universe omits the list rather than sending it empty.
 - **Read `REF=` before you format a price.** It carries each symbol's display
   precision as `SYM:DEC` tuples, on both `WELCOME` and the `SYMBOLS` reply, and
   is the only route a market data client has to that value. A gateway that
-  predates the field omits it entirely, in which case assume `2` decimals —
+  predates the field omits it entirely, in which case assume `2` decimals:
   knowingly, because getting this wrong rounds every price the client shows.
 
-The full protocol — every field table, the `WELCOME`/`SNAP` handshake,
+The full protocol (every field table, the `WELCOME`/`SNAP` handshake,
 sequence-gap detection and `RESUME` recovery, subscription limits, and the
-complete error-code table — is maintained in one place to avoid drift:
+complete error-code table) is maintained in one place to avoid drift:
 [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md), with the normative
 wire-format specification in the
 [CALF Protocol Reference](../part-2-specifications/030-calf.md).
@@ -524,21 +524,21 @@ wire-format specification in the
 
 **In this book:**
 
-- [Drop Copy](../part-3-session-behaviour/060-drop-copy.md) — the separate :5557 socket for fill-only event feeds
-- [CALF TCP Protocol](#calf-tcp-protocol-pm-md-gwy) — external market-data feed message types
+- [Drop Copy](../part-3-session-behaviour/060-drop-copy.md): the separate :5557 socket for fill-only event feeds
+- [CALF TCP Protocol](#calf-tcp-protocol-pm-md-gwy): external market-data feed message types
 
 **Participant Guide:**
 
-- [The Trader Console](../../participant-guide/part-2-orders/010-the-trader-console.md) — how participants receive fill, book, and risk events
+- [The Trader Console](../../participant-guide/part-2-orders/010-the-trader-console.md): how participants receive fill, book, and risk events
 
 **Operator's Guide:**
 
-- [The Admin Console and Exchange Commands](../../operator-setup/part-3-run/020-admin-console-and-commands.md) — `ExchangeCommandClient` methods and their underlying message topics
-- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — `risk.*` message payloads in detail
+- [The Admin Console and Exchange Commands](../../operator-setup/part-3-run/020-admin-console-and-commands.md): `ExchangeCommandClient` methods and their underlying message topics
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md): `risk.*` message payloads in detail
 
 **Reference Manual:**
 
-- [Processes, Environment, and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — which process subscribes to which topic prefix
+- [Processes, Environment, and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md): which process subscribes to which topic prefix
 
 ## Topic index
 
@@ -691,17 +691,17 @@ Every topic in the system, and which process puts it on the wire.
 
 #### `AdminActionScope`
 
-What one admin command acted on, and what it did. Every field is optional because every action uses a different subset -- see the family header on why that is a stated limitation rather than a variant type. The name is inherited from the wire key rather than chosen: three of the seven fields are outcome counts rather than scope, which makes "AdminActionScope" a slightly generous reading of its own contents. It was kept because renaming the key is a wire change for every `/admin/monitor` client and buys nothing a reader can use.
+What one admin command acted on, and what it did. Every field is optional because every action uses a different subset; see the family header on why that is a stated limitation rather than a variant type. The name is inherited from the wire key rather than chosen: three of the seven fields are outcome counts rather than scope, which makes "AdminActionScope" a slightly generous reading of its own contents. It was kept because renaming the key is a wire change for every `/admin/monitor` client and buys nothing a reader can use.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
-| `symbol` | `string` | omitted when unset | max_len 16 | The instrument, when the command named one. `kill_switch.self` used to emit this as an explicit `null` when unscoped while its siblings omitted the key -- two spellings of one absence, and this is now the second. |
+| `symbol` | `string` | omitted when unset | max_len 16 | The instrument, when the command named one. `kill_switch.self` used to emit this as an explicit `null` when unscoped while its siblings omitted the key: two spellings of one absence, and this is now the second. |
 | `target_gateway_id` | `string` | omitted when unset | max_len 32 | The participant acted upon, for `kill_switch.gateway` and `gateway.kick`. |
 | `quotes_only` | `bool` | omitted when unset | — | For `kill_switch.gateway`: only the target's quotes were cancelled. |
 | `level` | `string` | omitted when unset | max_len 32 | The circuit-breaker rung, for `circuit_breaker.trigger`. Not an enum: the ladder is per-symbol configuration, so the value set differs per deployment. Bounded to match `circuit_breaker.halt.level`, which carries the same name onward. |
-| `note` | `string` | omitted when empty | max_len 256 | The operator's free-text reason, when one was supplied. Regime 4 to match `risk.kill_switch`'s own `note`, which is where this value arrives from -- a field that omits on one message and emits `""` on the next would be two answers to one question. |
+| `note` | `string` | omitted when empty | max_len 256 | The operator's free-text reason, when one was supplied. Regime 4 to match `risk.kill_switch`'s own `note`, which is where this value arrives from: a field that omits on one message and emits `""` on the next would be two answers to one question. |
 | `cancelled_orders` | `int` | omitted when unset | ge 0, unit `dimensionless` | Outcome, on accepted kill-switch actions only. |
-| `cancelled_order_ids` | list of `string` | omitted when empty | — | AR-0.5: the order ids counted in cancelled_orders, mirroring risk.kill_switch_ack (and friends) — see risk.yaml for why this is the right key even for the quote-cancellation counterpart below. |
+| `cancelled_order_ids` | list of `string` | omitted when empty | — | AR-0.5: the order ids counted in cancelled_orders, mirroring risk.kill_switch_ack (and friends); see risk.yaml for why this is the right key even for the quote-cancellation counterpart below. |
 | `cancelled_quotes` | `int` | omitted when unset | ge 0, unit `dimensionless` | Outcome, on accepted kill-switch actions only. |
 | `cancelled_quote_order_ids` | list of `string` | omitted when empty | — | AR-0.5: the order ids counted in cancelled_quotes. |
 | `affected_gateways` | `int` | omitted when unset | ge 0, unit `dimensionless` | Outcome, on an accepted `kill_switch.global` only. |
@@ -731,13 +731,13 @@ Engine to the admin monitor: one admin-gated command ran, who ran it, what it ac
 
     This is the one topic in the system addressed to a gateway that is **not** for that gateway.
 
-    The suffix names the ADMIN caller so a monitor can filter by operator, but the event must never reach that caller's own private trading stream -- `EngineClient._handle_event` checks the prefix before the private/market-data split for exactly that reason, and `ADMIN_ACTION_PREFIX` is deliberately absent from `PRIVATE_PREFIXES`.
+    The suffix names the ADMIN caller so a monitor can filter by operator, but the event must never reach that caller's own private trading stream: `EngineClient._handle_event` checks the prefix before the private/market-data split for exactly that reason, and `ADMIN_ACTION_PREFIX` is deliberately absent from `PRIVATE_PREFIXES`.
 
     `initiator_gateway_id` repeats the topic suffix in the body.
 
     That is redundant on the live wire and load-bearing off it: an event stored, forwarded or rendered without its topic still says who ran the command.
 
-    Publishing is a no-op without a `command_id` — with nothing to correlate against, a monitor record is an entry no client can tie to a request.
+    Publishing is a no-op without a `command_id`: with nothing to correlate against, a monitor record is an entry no client can tie to a request.
 
 **See also:** `risk.kill_switch`, `risk.symbol_halt`, `circuit_breaker.halt.{SYMBOL}`
 
@@ -761,18 +761,18 @@ Engine to all: where one symbol would uncross if the call phase ended now. Publi
 | `eq_qty` | `int` | required | ge 0, unit `shares` | Quantity that would execute. Zero is a true reading and is always emitted, unlike `eq_price`, which has no zero. |
 | `imbalance_side` | enum: `BUY`, `SELL` | omitted when unset | — | Which side would be left unfilled. Absent when the book is balanced at the indicative price. |
 | `imbalance_qty` | `int` | required | ge 0, unit `shares` | Surplus on `imbalance_side`; zero when balanced. |
-| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing. |
+| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing. |
 | `eq_price_ticks` | `ticks` | omitted when unset | unit `ticks` | `eq_price` in engine ticks. Canonical; the float beside it is for display. Scale: the symbol's tick_decimals. |
 
 !!! note
 
     The difference from `auction.result` is tense.
 
-    That one reports what happened; this one reports what would happen if the phase ended now, and a client must not mistake the second for the first -- which is why `md_gateway` projects it to a CALF `INDIC` rather than an `AUCTION`.
+    That one reports what happened; this one reports what would happen if the phase ended now, and a client must not mistake the second for the first, which is why `md_gateway` projects it to a CALF `INDIC` rather than an `AUCTION`.
 
     `eq_price` is null when the book would not cross at all.
 
-    That is a real and informative state during a call phase -- nothing would trade yet -- and is not the same as a price of zero, so it is a null rather than an omission.
+    That is a real and informative state during a call phase (nothing would trade yet) and is not the same as a price of zero, so it is a null rather than an omission.
 
     Field names are shared with `circuit_breaker.extend`'s indicative deliberately.
 
@@ -799,7 +799,7 @@ Engine to all: one symbol's uncross has completed. Published for every uncross, 
 | `imbalance_side` | enum: `BUY`, `SELL` | omitted when unset | — | Which side was left unfilled. Absent when the book was balanced at the uncross price. |
 | `imbalance_qty` | `int` | required | ge 0, unit `shares` | Surplus on `imbalance_side`; zero when balanced. |
 | `reason` | enum: `SCHEDULED`, `REOPEN`, `RECOVERY`, `BACKSTOP`, `ADMIN_MANUAL` | required | — | Which of the five uncross paths produced this event. |
-| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing. |
+| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing. |
 | `eq_price_ticks` | `ticks` | omitted when unset | unit `ticks` | `eq_price` in engine ticks. Canonical; the float beside it is for display. Scale: the symbol's tick_decimals. |
 | `auction_id` | `string` | omitted when unset | max_len 32 | This uncross, `AUC-<run_seq>-<n>`: every print it made carries it as `trade.executed.auction_id`. |
 
@@ -837,7 +837,7 @@ One entry of the book's trade tape. A trimmed view of the public trade.executed 
 | `sell_gateway_id` | `string` | required | max_len 32 |  |
 | `price` | `float` | required | unit `display_price` |  |
 | `quantity` | `int` | required | unit `shares` |  |
-| `ts_ns` | `int` | required | ge 0, unit `epoch_nanos` | Epoch nanoseconds, carried through unscaled -- identical to the trade.executed print this row mirrors. |
+| `ts_ns` | `int` | required | ge 0, unit `epoch_nanos` | Epoch nanoseconds, carried through unscaled, identical to the trade.executed print this row mirrors. |
 
 ### `book.{symbol}`
 
@@ -934,8 +934,8 @@ Engine to all: one symbol has stopped trading. New orders rest rather than match
 | `trigger_price` | `float` | `null` when unset | gt 0, unit `display_price` | The trade price that breached the level. Null on an ADMIN halt. |
 | `reference_price` | `float` | `null` when unset | gt 0, unit `display_price` | The price the breach was measured against. Null on an ADMIN halt. |
 | `resume_at_ns` | `int` | `null` when unset | unit `epoch_nanos` | When the current call phase ends. Null means indefinite: the halt lasts until an operator resumes it. ACE moves this on every extension, so a consumer that ignores `circuit_breaker.extend` will hold a value that has already passed. |
-| `halt_source` | enum: `CB`, `ADMIN` | omitted when unset | — | What put the symbol into the halt. Mirrors `CircuitBreakerState.halt_source`, which is `None` only while no halt is in effect -- so the key is present on every halt event. |
-| `level` | `string` | omitted when unset | max_len 32 | Which rung of the ladder fired -- a name from the symbol's `circuit_breaker.levels` config -- or `ADMIN_ALL` / `ADMIN_SYMBOL` for an operator halt. Not an enum: the ladder is configuration, so the value set differs per deployment. |
+| `halt_source` | enum: `CB`, `ADMIN` | omitted when unset | — | What put the symbol into the halt. Mirrors `CircuitBreakerState.halt_source`, which is `None` only while no halt is in effect, so the key is present on every halt event. |
+| `level` | `string` | omitted when unset | max_len 32 | Which rung of the ladder fired (a name from the symbol's `circuit_breaker.levels` config) or `ADMIN_ALL` / `ADMIN_SYMBOL` for an operator halt. Not an enum: the ladder is configuration, so the value set differs per deployment. |
 | `corridor_low` | `float` | omitted when unset | gt 0, unit `display_price` | Lower bound of the ACE reopening corridor. Absent when the halt has no corridor: either ACE is disabled or the halt began with no reference price to centre one on. |
 | `corridor_high` | `float` | omitted when unset | gt 0, unit `display_price` | Upper bound of the ACE reopening corridor. Absent with the low. |
 | `expansion` | `int` | omitted when unset | ge 0, unit `dimensionless` | Rungs of the expansion ladder consumed so far; 0 in the initial call phase. Absent whenever the corridor is, because a halt that cannot have a corridor can never widen one. |
@@ -948,7 +948,7 @@ Engine to all: one symbol has stopped trading. New orders rest rather than match
 
     Both are null on an ADMIN halt, which fires on an operator's decision rather than on a price, and both may be null on a price-triggered halt that had no reference to latch.
 
-    `resume_at_ns` is null for an indefinite halt -- `halt_all` and a per-symbol halt named without a level both produce one, and it lasts until an explicit resume.
+    `resume_at_ns` is null for an indefinite halt: `halt_all` and a per-symbol halt named without a level both produce one, and it lasts until an explicit resume.
 
     Such an operator halt also outlasts an engine restart: the engine checkpoints it and publishes it again at start-up, with its `level` (`ADMIN_ALL`, or `ADMIN_SYMBOL` when the symbol has no breaker).
 
@@ -973,11 +973,11 @@ Engine to all: the call phase ended with the indicative price outside the corrid
 | `resume_at_ns` | `int` | required | unit `epoch_nanos` | End of the new call phase. Always set; `extend()` computes it. |
 | `corridor_low` | `float` | required | gt 0, unit `display_price` | Lower bound of the widened corridor. |
 | `corridor_high` | `float` | required | gt 0, unit `display_price` | Upper bound of the widened corridor. |
-| `expansion` | `int` | required | gt 0, unit `dimensionless` | Rungs consumed after this widening -- at least 1, since the event is published by the widening itself. |
+| `expansion` | `int` | required | gt 0, unit `dimensionless` | Rungs consumed after this widening, at least 1, since the event is published by the widening itself. |
 
 !!! note
 
-    The symbol's state does not change here -- an extension is a continuation of the same halt -- so `md_gateway` deliberately does not re-emit a STATE event for it, only the moved corridor and resume time.
+    The symbol's state does not change here (an extension is a continuation of the same halt), so `md_gateway` deliberately does not re-emit a STATE event for it, only the moved corridor and resume time.
 
     The corridor fields are the corridor *after* widening, and unlike on `circuit_breaker.halt` they are always present: this event can only be produced on a path that has just asserted a corridor exists.
 
@@ -995,21 +995,21 @@ Engine to all: the call phase ended with the indicative price outside the corrid
 
 **Since:** 1.0
 
-Engine to all: the symbol is trading again. It rejoins whatever the exchange is currently doing rather than returning to continuous trading -- a halt that expires near the close resumes into CLOSING_AUCTION or CLOSED. It comes before the reopening auction's prints and the stops they trigger; a stop's trade can halt the symbol again, and that halt follows it, so the last halt or resume is always the symbol's state.
+Engine to all: the symbol is trading again. It rejoins whatever the exchange is currently doing rather than returning to continuous trading: a halt that expires near the close resumes into CLOSING_AUCTION or CLOSED. It comes before the reopening auction's prints and the stops they trigger; a stop's trade can halt the symbol again, and that halt follows it, so the last halt or resume is always the symbol's state.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
 | `symbol` | `string` | required | max_len 16 |  |
 | `halt_source` | enum: `CB`, `ADMIN` | omitted when unset | — | What had put the symbol into the halt that just ended. |
 | `reason` | `string` | omitted when empty | max_len 64 | Why the halt ended, when that is not simply "its call phase expired". Only the closing backstop sets it, to CLOSING_BACKSTOP. |
-| `clamped` | `bool` | omitted when unset | — | True when the print price was forced to the corridor boundary instead of the equilibrium. A client showing a clamped price as a discovered one would mislead. Absent on the three ordinary resumes, where no price is imposed at all -- which is a different statement from `false`, and worth keeping distinct. |
+| `clamped` | `bool` | omitted when unset | — | True when the print price was forced to the corridor boundary instead of the equilibrium. A client showing a clamped price as a discovered one would mislead. Absent on the three ordinary resumes, where no price is imposed at all, which is a different statement from `false`, and worth keeping distinct. |
 | `print_price` | `float` | omitted when unset | gt 0, unit `display_price` | The price the backstop uncross printed at. Absent when there was no crossing interest to print, and on the three ordinary resumes. |
 
 !!! note
 
     Five producers, two shapes.
 
-    Four of them -- ACE expiry, ADMIN resume-all, ADMIN per-symbol resume, and an engine start that ended a breaker-level halt its checkpoint held (its timer does not survive the restart) -- send `symbol` and `halt_source` alone.
+    Four of them send `symbol` and `halt_source` alone: ACE expiry, ADMIN resume-all, ADMIN per-symbol resume, and an engine start that ended a breaker-level halt its checkpoint held (its timer does not survive the restart).
 
     The closing backstop sends three fields more, because it is the one resume where the reopening price was imposed rather than discovered: it prints *at* the corridor boundary for a symbol that could not reopen inside it, which can leave the book crossed by design.
 
@@ -1036,17 +1036,17 @@ Engine to a participant's clearing broker, prime broker or in-house risk system:
 | `seq` | `int` | required | gt 0, unit `dimensionless` | Monotone counter for this gateway's stream, starting at 1 so that 0 can mean "no events yet". Independent of other gateways and resets when the engine restarts. A recipient detects loss from a gap and a duplicate from a repeat within this stream. |
 | `timestamp` | `int` | required | unit `epoch_nanos` | When the engine published the event (`models/clock.py::now_ns`). |
 | `gateway_id` | `string` | required | max_len 32 | The participant whose order executed. Carried in the body as well as in the topic, because `drop_copy.replay` names the *recipient* in its topic instead and a replayed event would otherwise not say whose fill it was. |
-| `event_type` | enum: `order.fill` | required | — | One value today. An enum rather than a free string so that a second event type is a spec change with a regenerated binding, rather than a new dict key no reader knows about -- `DropCopyPublisher`'s own docstring promised "every fill and cancel" while only fills existed, which is how the gap went unnoticed. Section 27.3. |
+| `event_type` | enum: `order.fill` | required | — | One value today. An enum rather than a free string so that a second event type is a spec change with a regenerated binding, rather than a new dict key no reader knows about: `DropCopyPublisher`'s own docstring promised "every fill and cancel" while only fills existed, which is how the gap went unnoticed. Section 27.3. |
 | `order_id` | `string` | required | max_len 64 | The resting or aggressing order this execution belongs to. |
 | `trade_ids` | list of `string` | required | min_items 1 | Public trade.executed id(s) for this execution. One ID today; kept as a list so consumers can use the same representation as coalesced order.fill messages when an order sweeps multiple price levels. |
 | `symbol` | `string` | required | max_len 16 |  |
 | `fill_qty` | `int` | required | gt 0, unit `shares` |  |
-| `fill_price` | `float` | required | gt 0, unit `display_price` | Display money, not ticks -- converted once in `_publish_trade`. |
+| `fill_price` | `float` | required | gt 0, unit `display_price` | Display money, not ticks, converted once in `_publish_trade`. |
 | `liquidity_flag` | enum: `MAKER`, `TAKER`, `AUCTION` | required | — | Derived from the trade's aggressor side: the aggressor is the TAKER and the resting side the MAKER. Exactly one of the two events a continuous trade produces is TAKER. An uncross print (`aggressor_side` AUCTION) has no aggressor: neither side took liquidity, and both events are AUCTION. |
 
 !!! note
 
-    Fed from the engine's single trade-publication path, so it covers every fill-producing flow -- new orders, quotes, combo legs, OCO legs, auction uncrosses, stop cascades and amend-rematches.
+    Fed from the engine's single trade-publication path, so it covers every fill-producing flow: new orders, quotes, combo legs, OCO legs, auction uncrosses, stop cascades and amend-rematches.
 
     It was once wired only into the new-order loop, and quote and auction fills were invisible to clearing as a result.
 
@@ -1070,10 +1070,10 @@ Engine to one named recipient: buffered events re-published on request, so a par
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
-| `recipient_id` | `string` | required | max_len 32 | Who asked for the replay. Topic-only — deliberately not in the body, which is byte-identical to the live event. |
+| `recipient_id` | `string` | required | max_len 32 | Who asked for the replay. Topic-only, deliberately not in the body, which is byte-identical to the live event. |
 | `seq` | `int` | required | gt 0, unit `dimensionless` | Original sequence number in this gateway's live stream. |
 | `timestamp` | `int` | required | unit `epoch_nanos` |  |
-| `gateway_id` | `string` | required | max_len 32 | Whose fill this was — not the recipient the topic names. |
+| `gateway_id` | `string` | required | max_len 32 | Whose fill this was, not the recipient the topic names. |
 | `event_type` | enum: `order.fill` | required | — |  |
 | `order_id` | `string` | required | max_len 64 |  |
 | `trade_ids` | list of `string` | required | min_items 1 |  |
@@ -1084,7 +1084,7 @@ Engine to one named recipient: buffered events re-published on request, so a par
 
 !!! note
 
-    The body is byte-identical to the live event, including the original `seq` and `timestamp` -- a replayed fill is the same fill, not a new one.
+    The body is byte-identical to the live event, including the original `seq` and `timestamp`; a replayed fill is the same fill, not a new one.
 
     Only the topic differs, and it names the *recipient* rather than the gateway, so two simultaneous replays do not interleave.
 
@@ -1094,7 +1094,7 @@ Engine to one named recipient: buffered events re-published on request, so a par
 
     There is no request message.
 
-    `DropCopyPublisher.replay()` is in-process only, callable from the engine and reachable by no protocol -- the module docstring described a `drop_copy.replay_request` that was never built.
+    `DropCopyPublisher.replay()` is in-process only, callable from the engine and reachable by no protocol: the module docstring described a `drop_copy.replay_request` that was never built.
 
     Section 27.3.
 
@@ -1187,7 +1187,7 @@ One process as pm-monitor sees it: a process that beacons, or one the active emo
 | `loop_lag_ms` | `float` | required | ge 0, unit `duration_millis` |  |
 | `last_beacon_age_ms` | `float` | required | ge 0, unit `duration_millis` | Measured with pm-monitor's receive clock. |
 | `spark` | [`Sparkline`](#sparkline) | required | — |  |
-| `metrics` | list of [`MetricSample`](#metricsample) | required | — | The application metrics of the latest beacon, as sent -- except pm-engine's labelled samples (one per participant or symbol, thousands at 300 symbols): the trading, participants and books blocks carry those derived, and metrics.db keeps them. Its unlabelled samples and engine.diagnostics are kept. |
+| `metrics` | list of [`MetricSample`](#metricsample) | required | — | The application metrics of the latest beacon, as sent, except pm-engine's labelled samples (one per participant or symbol, thousands at 300 symbols): the trading, participants and books blocks carry those derived, and metrics.db keeps them. Its unlabelled samples and engine.diagnostics are kept. |
 
 #### `RateStats`
 
@@ -1225,7 +1225,7 @@ Exchange-wide trading activity, summed over gateways and symbols.
 | `handle_p99_ex_gc_us` | `float` | required | ge 0, unit `duration_micros` | engine.handle_us_p99_ex_gc: the same p99 with each sample's garbage-collection time taken out. |
 | `handle_samples` | `int` | required | ge 0, unit `dimensionless` | engine.handle_samples: how many samples the percentiles stand on; below 100 the p99 is their maximum. |
 | `queue_p99_ms` | `float` | required | ge 0, unit `duration_millis` | engine.queue_ms_p99: how long order-entry messages waited before the engine began handling them (since their gateway minted the message id), p99 over the same samples. |
-| `other_p99_us` | `float` | required | ge 0, unit `duration_micros` | engine.other_us_p99: every message but order entry -- heartbeats, connects, queries, admin. |
+| `other_p99_us` | `float` | required | ge 0, unit `duration_micros` | engine.other_us_p99: every message but order entry, that is heartbeats, connects, queries, admin. |
 | `gc_pause_max_us` | `float` | required | ge 0, unit `duration_micros` | engine.gc_pause_us_max: the engine's longest garbage collection in the last minute, sampled or not. |
 | `gc_time_pct` | `float` | required | ge 0, unit `percent` | engine.gc_time_pct: share of the engine's last beacon interval spent collecting garbage. |
 | `busy_pct` | `float` | required | ge 0, unit `percent` | Engine share of wall time spent handling; near 100 means saturated. |
@@ -1651,7 +1651,7 @@ pm-index to requestor: the corporate action's outcome.
 | `index_id` | `string` | omitted when empty | max_len 32 |  |
 | `level` | `float` | omitted when unset | unit `dimensionless` |  |
 | `divisor` | `float` | omitted when unset | unit `dimensionless` |  |
-| `old_divisor` | `float` | omitted when unset | unit `dimensionless` | The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed — the wire event is self-contained. Present only alongside divisor, i.e. on acceptance. |
+| `old_divisor` | `float` | omitted when unset | unit `dimensionless` | The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed: the wire event is self-contained. Present only alongside divisor, i.e. on acceptance. |
 | `shares_outstanding` | `int` | omitted when unset | unit `shares` | The constituent's share count after the action, on acceptance only. A SHARES_ISSUANCE sent as shares_delta learns the count it resulted in from here. |
 | `command_id` | `string` | omitted when empty | max_len 64 |  |
 
@@ -1680,7 +1680,7 @@ pm-index to requestor: the constituent change's outcome.
 | `index_id` | `string` | omitted when empty | max_len 32 |  |
 | `level` | `float` | omitted when unset | unit `dimensionless` |  |
 | `divisor` | `float` | omitted when unset | unit `dimensionless` |  |
-| `old_divisor` | `float` | omitted when unset | unit `dimensionless` | The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed — the wire event is self-contained. Present only alongside divisor, i.e. on acceptance. |
+| `old_divisor` | `float` | omitted when unset | unit `dimensionless` | The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed: the wire event is self-contained. Present only alongside divisor, i.e. on acceptance. |
 | `command_id` | `string` | omitted when empty | max_len 64 |  |
 
 !!! note
@@ -1709,7 +1709,7 @@ pm-index to ADMIN: the batch's outcome.
 | `index_id` | `string` | omitted when empty | max_len 32 |  |
 | `level` | `float` | omitted when unset | unit `dimensionless` |  |
 | `divisor` | `float` | omitted when unset | unit `dimensionless` |  |
-| `old_divisor` | `float` | omitted when unset | unit `dimensionless` | The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed — the wire event is self-contained. Present only alongside divisor, i.e. on acceptance. |
+| `old_divisor` | `float` | omitted when unset | unit `dimensionless` | The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed: the wire event is self-contained. Present only alongside divisor, i.e. on acceptance. |
 | `command_id` | `string` | omitted when empty | max_len 64 |  |
 
 !!! note
@@ -2230,18 +2230,18 @@ One resting order as the engine reports it in an `order.orders` snapshot, in dis
 | `combo_parent_id` | `string` | `null` when unset | max_len 64 |  |
 | `leg_index` | `int` | `null` when unset | unit `dimensionless` | Position in the parent combo's legs, 0-based. |
 | `origin` | enum: `ORDER`, `QUOTE`, `IMPLIED` | defaults to `'ORDER'` | — | Defaulted rather than nullable: to_dict always supplies ORDER. |
-| `is_seed` | `bool` | defaults to `False` | — | True when this order was created by config-driven startup seeding (market_maker_quotes / market_maker_combos in the engine config) rather than a live gateway submission. Purely observational — nothing in the engine branches on it; origin still governs routing. Lets a post-mortem tell a config bootstrap apart from real participant activity without depending on id-naming conventions. Absent on records written before this field existed. |
+| `is_seed` | `bool` | defaults to `False` | — | True when this order was created by config-driven startup seeding (market_maker_quotes / market_maker_combos in the engine config) rather than a live gateway submission. Purely observational: nothing in the engine branches on it; origin still governs routing. Lets a post-mortem tell a config bootstrap apart from real participant activity without depending on id-naming conventions. Absent on records written before this field existed. |
 | `quote_id` | `string` | `null` when unset | max_len 64 |  |
 | `client_tag` | `string` | `null` when unset | max_len 64 | Client correlation tag, echoed on every lifecycle event. |
 | `arrival_seq` | `int` | defaults to `0` | unit `dimensionless` | Engine-assigned monotonic arrival sequence; 0 = unassigned. |
 
 #### `PriceLevelOrder`
 
-One resting order as reported by order.price_level_orders — the same projection as OrderDisplay (order_to_display_dict, including its ts_ns field — see OrderDisplay's doc for why that one is not converted to display units the way price/stop_price/trail_offset are), with one field added: gateway_id. OrderDisplay can leave gateway_id topic-only because an order.orders reply is always about a single, already-known gateway; a price_level_orders reply spans every gateway resting at a symbol/price, so each record must say whose order it is. The generator has no type-extension mechanism, so this duplicates OrderDisplay's field list rather than referencing it — keep the two in sync by hand if OrderDisplay's fields change.
+One resting order as reported by order.price_level_orders: the same projection as OrderDisplay (order_to_display_dict, including its ts_ns field; see OrderDisplay's doc for why that one is not converted to display units the way price/stop_price/trail_offset are), with one field added: gateway_id. OrderDisplay can leave gateway_id topic-only because an order.orders reply is always about a single, already-known gateway; a price_level_orders reply spans every gateway resting at a symbol/price, so each record must say whose order it is. The generator has no type-extension mechanism, so this duplicates OrderDisplay's field list rather than referencing it: keep the two in sync by hand if OrderDisplay's fields change.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
-| `gateway_id` | `string` | required | max_len 32 | Owning gateway — the one piece of information OrderDisplay omits because its own topic already says it. |
+| `gateway_id` | `string` | required | max_len 32 | Owning gateway: the one piece of information OrderDisplay omits because its own topic already says it. |
 | `id` | `string` | required | max_len 64 | Engine order id; a UUID string. |
 | `symbol` | `string` | required | max_len 16 |  |
 | `side` | enum: `BUY`, `SELL` | required | — |  |
@@ -2261,7 +2261,7 @@ One resting order as reported by order.price_level_orders — the same projectio
 | `combo_parent_id` | `string` | `null` when unset | max_len 64 |  |
 | `leg_index` | `int` | `null` when unset | unit `dimensionless` | Position in the parent combo's legs, 0-based. |
 | `origin` | enum: `ORDER`, `QUOTE`, `IMPLIED` | defaults to `'ORDER'` | — | Defaulted rather than nullable: to_dict always supplies ORDER. |
-| `is_seed` | `bool` | defaults to `False` | — | True when this order was created by config-driven startup seeding (market_maker_quotes / market_maker_combos in the engine config) rather than a live gateway submission. Purely observational — nothing in the engine branches on it; origin still governs routing. Lets a post-mortem tell a config bootstrap apart from real participant activity without depending on id-naming conventions. Absent on records written before this field existed. |
+| `is_seed` | `bool` | defaults to `False` | — | True when this order was created by config-driven startup seeding (market_maker_quotes / market_maker_combos in the engine config) rather than a live gateway submission. Purely observational: nothing in the engine branches on it; origin still governs routing. Lets a post-mortem tell a config bootstrap apart from real participant activity without depending on id-naming conventions. Absent on records written before this field existed. |
 | `quote_id` | `string` | `null` when unset | max_len 64 |  |
 | `client_tag` | `string` | `null` when unset | max_len 64 | Client correlation tag, echoed on every lifecycle event. |
 | `arrival_seq` | `int` | defaults to `0` | unit `dimensionless` | Engine-assigned monotonic arrival sequence; 0 = unassigned. |
@@ -2304,7 +2304,7 @@ Private per-order fill notification, sent to the gateway session that owns the o
 
 **Since:** 1.3
 
-A stop, stop-limit or trailing stop of this session has fired. Sent before the order's own execution reports, so a client knows why its stop traded -- the FIX analogue is ExecType=L.
+A stop, stop-limit or trailing stop of this session has fired. Sent before the order's own execution reports, so a client knows why its stop traded: the FIX analogue is ExecType=L.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -2354,7 +2354,7 @@ Acknowledge acceptance or rejection of a new order, addressed to the gateway tha
 | `quote_id` | `string` | omitted when unset | max_len 64 |  |
 | `leg_index` | `int` | omitted when unset | unit `dimensionless` |  |
 | `is_seed` | `bool` | defaults to `False` | — | True when this order was created by config-driven startup seeding rather than a live gateway submission. See OrderDisplay.is_seed (above) for the full rationale; this is the ack-time echo of the same fact. A seeded order has no order.new (the engine made it, no gateway sent it), so its order.ack is the first audit-visible event for it; a live order's order.new is echoed into the trail first. |
-| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price. |
+| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price. |
 | `price_ticks` | `ticks` | omitted when unset | unit `ticks` | `price` in engine ticks. Canonical; the float beside it is for display. Scale: the symbol's tick_decimals. |
 | `stop_price_ticks` | `ticks` | omitted when unset | unit `ticks` | `stop_price` in engine ticks. Canonical; the float beside it is for display. Scale: the symbol's tick_decimals. |
 | `trail_offset_ticks` | `ticks` | omitted when unset | unit `ticks` | `trail_offset` in engine ticks. Canonical; the float beside it is for display. Scale: the symbol's tick_decimals. |
@@ -2428,7 +2428,7 @@ Confirm that a resting order has been cancelled.
 | `combo_parent_id` | `string` | omitted when unset | max_len 64 |  |
 | `quote_id` | `string` | omitted when unset | max_len 64 |  |
 | `leg_index` | `int` | omitted when unset | unit `dimensionless` |  |
-| `command_id` | `string` | omitted when unset | max_len 64 | The admin/kill-switch command_id (see system.admin_action) that caused this cancel, when one exists — lets a post-mortem join this event back to the exact command that triggered it. Null for a client-requested cancel and for engine-initiated cancels with no originating command (e.g. self-match prevention, insufficient liquidity, a quote leg cancelled because its sibling filled). |
+| `command_id` | `string` | omitted when unset | max_len 64 | The admin/kill-switch command_id (see system.admin_action) that caused this cancel, when one exists; lets a post-mortem join this event back to the exact command that triggered it. Null for a client-requested cancel and for engine-initiated cancels with no originating command (e.g. self-match prevention, insufficient liquidity, a quote leg cancelled because its sibling filled). |
 | `remaining_qty` | `int` | omitted when unset | ge 0, unit `shares` | Quantity left unfilled when the order was cancelled. |
 | `cum_qty` | `int` | omitted when unset | ge 0, unit `shares` | Quantity the order had filled before it was cancelled. |
 
@@ -2464,7 +2464,7 @@ An order has expired because its time-in-force window ended. The optional reason
 
 **Since:** 1.3
 
-A stop, stop-limit or trailing stop has fired: the trade that reached its trigger, and what the order became. Published before the order's own fills, so a client knows why its stop traded -- the FIX analogue is ExecType=L.
+A stop, stop-limit or trailing stop has fired: the trade that reached its trigger, and what the order became. Published before the order's own fills, so a client knows why its stop traded: the FIX analogue is ExecType=L.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -2472,7 +2472,7 @@ A stop, stop-limit or trailing stop has fired: the trade that reached its trigge
 | `order_id` | `string` | required | max_len 64 |  |
 | `symbol` | `string` | required | max_len 16 |  |
 | `order_type` | enum: `STOP`, `STOP_LIMIT`, `TRAILING_STOP` | required | — | The order as it was armed. |
-| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price. |
+| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price. |
 | `stop_price_ticks` | `ticks` | required | unit `ticks` | The trigger price it fired at (a trailing stop's ratcheted one). |
 | `trigger_trade_id` | `string` | omitted when unset | max_len 64 | The trade that reached the trigger; absent when the last price came from a restart. |
 | `trigger_price_ticks` | `ticks` | omitted when unset | unit `ticks` | That trade's price. |
@@ -2498,21 +2498,21 @@ What the book did that no trade or order message shows, for the audit trail (no 
 | `order_id` | `string` | omitted when unset | max_len 64 | The order the record is about; SMP_DECISION: the order whose policy applied (the aggressor; in an uncross the bid, unless only the ask has a policy). |
 | `priority_seq` | `int` | omitted when unset | ge 0, unit `dimensionless` |  |
 | `displayed_qty` | `int` | omitted when unset | ge 0, unit `shares` | ICEBERG_REFILL: the new visible slice. |
-| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price. |
+| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price. |
 | `stop_price_ticks` | `ticks` | omitted when unset | unit `ticks` | TRAILING_RATCHET: the new trigger. |
 | `last_price_ticks` | `ticks` | omitted when unset | unit `ticks` | TRAILING_RATCHET: the trade price that moved it. |
 | `auction_id` | `string` | omitted when unset | max_len 32 | UNCROSS_PRICE: the uncross, as on its `auction.result`. |
 | `eq_price_ticks` | `ticks` | omitted when unset | unit `ticks` | UNCROSS_PRICE: the price the uncross runs at (it prints nothing there when `eq_qty` is 0: SMP or an OCO pair took the whole overlap). |
 | `eq_qty` | `int` | omitted when unset | ge 0, unit `shares` | UNCROSS_PRICE: the executable quantity at that price. |
 | `surplus` | `int` | omitted when unset | ge 0, unit `shares` | UNCROSS_PRICE: the unmatched quantity at that price. |
-| `rule` | enum: `VOLUME`, `SURPLUS`, `LOWEST_PRICE`, `OVERRIDE` | omitted when unset | — | UNCROSS_PRICE: what decided -- the most volume (one price had it), then the least surplus among those, then the lowest price; OVERRIDE when the price was imposed (closing backstop, ADMIN_MANUAL). |
+| `rule` | enum: `VOLUME`, `SURPLUS`, `LOWEST_PRICE`, `OVERRIDE` | omitted when unset | — | UNCROSS_PRICE: what decided; the most volume (one price had it), then the least surplus among those, then the lowest price; OVERRIDE when the price was imposed (closing backstop, ADMIN_MANUAL). |
 | `tied_prices_ticks` | list of `int` | omitted when empty | — | UNCROSS_PRICE: the prices still tied when `rule` decided, lowest first (one price for VOLUME; the most-volume prices for SURPLUS; those with the least surplus too for LOWEST_PRICE). In ticks. |
 | `combo_id` | `string` | omitted when unset | max_len 64 | AON_PREFLIGHT: the client's combo id. |
 | `leg_index` | `int` | omitted when unset | ge 0, unit `dimensionless` | AON_PREFLIGHT: the leg, in the combo's order. |
 | `quantity` | `int` | omitted when unset | ge 0, unit `shares` | AON_PREFLIGHT: the leg's quantity. |
 | `fillable_qty` | `int` | omitted when unset | ge 0, unit `shares` | AON_PREFLIGHT: what the leg could fill now, the gateway's own orders left out under its SMP policy. |
 | `fillable_no_smp_qty` | `int` | omitted when unset | ge 0, unit `shares` | AON_PREFLIGHT: what the leg would trade now counting the gateway's own orders (more than 0 on a blocked combo is what rejects it). |
-| `outcome` | enum: `MATCH`, `REST`, `REJECT` | omitted when unset | — | AON_PREFLIGHT: the combo's outcome, the same on every leg -- every leg fills in full and the legs match; a leg is short and the legs rest unmatched; or a leg is short and one would trade now, so the combo fails at its first leg (INSUFFICIENT_LIQUIDITY). Halted symbols and phases without matching rest. |
+| `outcome` | enum: `MATCH`, `REST`, `REJECT` | omitted when unset | — | AON_PREFLIGHT: the combo's outcome, the same on every leg; every leg fills in full and the legs match; a leg is short and the legs rest unmatched; or a leg is short and one would trade now, so the combo fails at its first leg (INSUFFICIENT_LIQUIDITY). Halted symbols and phases without matching rest. |
 | `other_order_id` | `string` | omitted when unset | max_len 64 | SMP_DECISION: the same gateway's order on the other side. |
 | `smp_action` | enum: `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH` | omitted when unset | — | SMP_DECISION: the policy applied, of `order_id`'s order: which of the two was cancelled (both for CANCEL_BOTH). An unfillable FOK meets each same-gateway order in its range: one record each. |
 
@@ -2549,7 +2549,7 @@ Confirm an accepted amendment and report the resulting order.
 | `old_qty` | `int` | omitted when unset | unit `shares` | The order's qty immediately before this amendment. Same replay rationale as old_price; absent on records written before this field existed. |
 | `client_tag` | `string` | omitted when unset | max_len 64 | Client correlation tag for the amended order. |
 | `request_tag` | `string` | omitted when unset | max_len 64 | Client correlation tag for this amend request. Engine-initiated cancels publish with request_tag=null. |
-| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price. |
+| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price. |
 | `price_ticks` | `ticks` | omitted when unset | unit `ticks` | `price` in engine ticks. Canonical; the float beside it is for display. Scale: the symbol's tick_decimals. |
 | `priority_seq` | `int` | omitted when unset | ge 0, unit `dimensionless` | The order's place in its book after the amendment (the book's arrival sequence): changed when `priority_reset`. |
 
@@ -2802,7 +2802,7 @@ ADMIN to engine: every resting order for one symbol, across every gateway, optio
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
-| `gateway_id` | `string` | required | max_len 32 | The ADMIN participant asking, and the reply's correlation key — not a filter on whose orders come back. |
+| `gateway_id` | `string` | required | max_len 32 | The ADMIN participant asking, and the reply's correlation key, not a filter on whose orders come back. |
 | `symbol` | `string` | required | max_len 16 | Instrument to inspect. |
 | `price` | `float` | omitted when unset | unit `display_price` | Narrow to orders resting at exactly this price. A price off the symbol's tick grid is refused, not rounded. Omitted or null returns every resting order for the symbol, across all price levels. |
 
@@ -2816,7 +2816,7 @@ ADMIN to engine: every resting order for one symbol, across every gateway, optio
 
 **Since:** 1.0
 
-Engine to ADMIN caller: per-order detail (not just the aggregate {price, qty, count} book.* already carries) for every resting order matching the request — every gateway, ordered by price then by arrival_seq within a price level so time priority is visible. Empty, with rejected=true and a reason, when the requester is not an ADMIN participant, the symbol is unknown, or the price filter is not a number on the symbol's tick grid.
+Engine to ADMIN caller: per-order detail (not just the aggregate {price, qty, count} book.* already carries) for every resting order matching the request: every gateway, ordered by price then by arrival_seq within a price level so time priority is visible. Empty, with rejected=true and a reason, when the requester is not an ADMIN participant, the symbol is unknown, or the price filter is not a number on the symbol's tick grid.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -2825,7 +2825,7 @@ Engine to ADMIN caller: per-order detail (not just the aggregate {price, qty, co
 | `price` | `float` | omitted when unset | unit `display_price` | Echoed from the request when it filtered to one level; omitted when the request asked for the whole symbol. |
 | `rejected` | `bool` | required | — | True when the requester was not ADMIN or the symbol is unknown; orders is then always empty. |
 | `reason` | `string` | omitted when unset | max_len 256 | Set only when rejected is true. |
-| `orders` | list of [`PriceLevelOrder`](#pricelevelorder) | required | — | Matching resting orders, ordered by price then arrival_seq — empty when rejected, or when nothing rests at the requested level. |
+| `orders` | list of [`PriceLevelOrder`](#pricelevelorder) | required | — | Matching resting orders, ordered by price then arrival_seq; empty when rejected, or when nothing rests at the requested level. |
 
 **See also:** `order.price_level_orders_request`
 
@@ -2904,7 +2904,7 @@ Engine to market maker: the quote was accepted or rejected.
 | `gateway_id` | `string` | required | max_len 32 |  |
 | `quote_id` | `string` | defaults to `''` | max_len 64 |  |
 | `accepted` | `bool` | required | — |  |
-| `symbol` | `string` | defaults to `''` | max_len 16 | Instrument the quote was for. `order.ack` has always carried this; `quote.ack` did not, which left every market-making client to work out for itself which symbol an ack belonged to -- the topic is per-gateway, not per-symbol. Empty only on a rejection raised before the symbol was known (a malformed payload, or a missing SYM). |
+| `symbol` | `string` | defaults to `''` | max_len 16 | Instrument the quote was for. `order.ack` has always carried this; `quote.ack` did not, which left every market-making client to work out for itself which symbol an ack belonged to: the topic is per-gateway, not per-symbol. Empty only on a rejection raised before the symbol was known (a malformed payload, or a missing SYM). |
 | `reason` | `string` | defaults to `''` | max_len 512 |  |
 | `bid_order_id` | `string` | defaults to `''` | max_len 64 |  |
 | `ask_order_id` | `string` | defaults to `''` | max_len 64 |  |
@@ -2931,7 +2931,7 @@ Engine to market maker: the quote left the book, and why.
 | `quote_id` | `string` | defaults to `''` | max_len 64 |  |
 | `status` | enum: `ACTIVE`, `INACTIVE_BID_FILLED`, `INACTIVE_ASK_FILLED`, `CANCELLED` | required | — | Mirrors models/quote.py::QuoteState. |
 | `reason` | `string` | defaults to `''` | max_len 512 |  |
-| `command_id` | `string` | omitted when unset | max_len 64 | The admin/kill-switch command_id (see system.admin_action) that caused this quote to leave the book, when one exists — same correlation purpose as order.cancelled.command_id. Null when the quote left for a reason with no originating command (participant cancel, replacement by a new quote, a leg fill). |
+| `command_id` | `string` | omitted when unset | max_len 64 | The admin/kill-switch command_id (see system.admin_action) that caused this quote to leave the book, when one exists; same correlation purpose as order.cancelled.command_id. Null when the quote left for a reason with no originating command (participant cancel, replacement by a new quote, a leg fill). |
 
 !!! note
 
@@ -3017,7 +3017,7 @@ Engine to caller: what the kill switch cancelled.
 | `cancelled_orders` | `int` | defaults to `0` | ge 0, unit `dimensionless` |  |
 | `cancelled_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_orders, so a caller can tell which orders were hit rather than only how many. A list whose length disagrees with cancelled_orders is itself a detectable defect. |
 | `cancelled_quotes` | `int` | defaults to `0` | ge 0, unit `dimensionless` |  |
-| `cancelled_quote_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present. |
+| `cancelled_quote_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present. |
 | `command_id` | `string` | omitted when empty | max_len 64 |  |
 
 !!! note
@@ -3041,7 +3041,7 @@ ADMIN to engine: cancel every order and quote belonging to one named participant
 | `gateway_id` | `string` | required | max_len 32 | The ADMIN caller; the ack is addressed to this id. |
 | `target_gateway_id` | `string` | required | max_len 32 | Whose orders and quotes are cancelled. |
 | `symbol` | `string` | omitted when empty | max_len 16 | Scope the cancel to one instrument; omitted cancels across all. |
-| `quotes_only` | `bool` | defaults to `False` | — | Cancel only the target's quotes, leaving its other resting orders. With `symbol`, this is an admin pulling one market maker's quote on one instrument -- through this ADMIN message rather than by sending the participant's own quote.cancel, which would put the target's name on the audit trail and fail while it is disconnected. |
+| `quotes_only` | `bool` | defaults to `False` | — | Cancel only the target's quotes, leaving its other resting orders. With `symbol`, this is an admin pulling one market maker's quote on one instrument, through this ADMIN message rather than by sending the participant's own quote.cancel, which would put the target's name on the audit trail and fail while it is disconnected. |
 | `note` | `string` | omitted when empty | max_len 256 |  |
 | `command_id` | `string` | omitted when empty | max_len 64 |  |
 
@@ -3076,7 +3076,7 @@ Engine to ADMIN: what the gateway-targeted kill switch cancelled.
 | `cancelled_orders` | `int` | defaults to `0` | ge 0, unit `dimensionless` |  |
 | `cancelled_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_orders, so a caller can tell which orders were hit rather than only how many. A list whose length disagrees with cancelled_orders is itself a detectable defect. |
 | `cancelled_quotes` | `int` | defaults to `0` | ge 0, unit `dimensionless` |  |
-| `cancelled_quote_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present. |
+| `cancelled_quote_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present. |
 | `command_id` | `string` | omitted when empty | max_len 64 |  |
 
 !!! note
@@ -3106,7 +3106,7 @@ ADMIN to engine: end one named participant's session. The engine applies that pa
 
     The ADMIN counterpart of system.gateway_disconnect, which names only the gateway it ends and so cannot say who asked: sent on another participant's behalf it reached the audit trail as that participant's own logout, and an unknown id was ignored without an answer (L044).
 
-    Here `gateway_id` is the ADMIN making the request -- role and connection are checked against it, and the ack is addressed to it -- and `target_gateway_id` is the session that is ended.
+    Here `gateway_id` is the ADMIN making the request (role and connection are checked against it, and the ack is addressed to it) and `target_gateway_id` is the session that is ended.
 
     The broadcast system.gateway_bye names the ADMIN in its `reason`.
 
@@ -3178,9 +3178,9 @@ Engine to ADMIN: what the market-wide kill switch cancelled.
 | `cancelled_orders` | `int` | defaults to `0` | ge 0, unit `dimensionless` |  |
 | `cancelled_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_orders, so a caller can tell which orders were hit rather than only how many. A list whose length disagrees with cancelled_orders is itself a detectable defect. |
 | `cancelled_quotes` | `int` | defaults to `0` | ge 0, unit `dimensionless` |  |
-| `cancelled_quote_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present. |
+| `cancelled_quote_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present. |
 | `affected_gateways` | `int` | defaults to `0` | ge 0, unit `dimensionless` |  |
-| `affected_gateway_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the gateway ids counted in affected_gateways — every gateway that had at least one order or quote leg cancelled by this sweep. |
+| `affected_gateway_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the gateway ids counted in affected_gateways: every gateway that had at least one order or quote leg cancelled by this sweep. |
 | `command_id` | `string` | omitted when empty | max_len 64 |  |
 
 !!! note
@@ -3201,7 +3201,7 @@ A symbol's collar, as the engine will apply it: published once per collared symb
 |---|---|---|---|---|
 | `symbol` | `string` | required | max_len 16 |  |
 | `kind` | enum: `COLLAR` | required | — |  |
-| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing. |
+| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing. |
 | `reference_price_ticks` | `ticks` | required | unit `ticks` | The static band's reference (last close or the config seed). |
 | `static_low_ticks` | `ticks` | required | unit `ticks` |  |
 | `static_high_ticks` | `ticks` | required | unit `ticks` |  |
@@ -3254,7 +3254,7 @@ Engine to ADMIN: the per-symbol halt's outcome.
 | `symbol` | `string` | defaults to `''` | max_len 16 |  |
 | `reason` | `string` | defaults to `''` | max_len 512 |  |
 | `cancelled_quotes` | `int` | defaults to `0` | ge 0, unit `dimensionless` | Quotes pulled because the instrument stopped trading. |
-| `cancelled_quote_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present. |
+| `cancelled_quote_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present. |
 | `command_id` | `string` | omitted when empty | max_len 64 |  |
 
 !!! note
@@ -3350,7 +3350,7 @@ Engine to ADMIN: what the symbol-wide mass cancel removed.
 | `cancelled_orders` | `int` | defaults to `0` | ge 0, unit `dimensionless` |  |
 | `cancelled_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_orders, so a caller can tell which orders were hit rather than only how many. A list whose length disagrees with cancelled_orders is itself a detectable defect. |
 | `cancelled_quotes` | `int` | defaults to `0` | ge 0, unit `dimensionless` |  |
-| `cancelled_quote_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present. |
+| `cancelled_quote_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present. |
 | `command_id` | `string` | omitted when empty | max_len 64 |  |
 
 ### `risk.force_uncross`
@@ -3461,7 +3461,7 @@ Engine to ADMIN: how wide the market-wide halt reached.
 | `halted_symbols` | `int` | defaults to `0` | ge 0, unit `dimensionless` |  |
 | `halted_symbol_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the symbols counted in halted_symbols, by name. |
 | `cancelled_quotes` | `int` | defaults to `0` | ge 0, unit `dimensionless` |  |
-| `cancelled_quote_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present. |
+| `cancelled_quote_order_ids` | list of `string` | defaults to `[]` | — | AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present. |
 
 ### `risk.circuit_breaker_resume_all`
 
@@ -3541,7 +3541,7 @@ Broadcast the engine's current session state to every subscriber. The most widel
 | `prev_state` | `string` | omitted when empty | max_len 32 | The state departed from; absent on the first broadcast. |
 | `next` | [`NextTransition`](#nexttransition) | omitted when unset | — |  |
 | `ts_ns` | `int` | required | ge 0, unit `epoch_nanos` | When the state took effect, in Unix epoch nanoseconds, on the engine's clock: read after the transition's uncross and expiries, so the auction prints come before it and the first trade of the new phase after it, as `trade.executed.ts_ns` orders them. Subscribers that file the change beside trades (pm-clearing's `PHASE` rows) use this, not their own receipt time, which lags by whatever backlog the transition's own prints made (X60). |
-| `command_id` | `string` | omitted when empty | max_len 64 | AR-0.6: echoes the session.transition.reply_to.command_id that caused this broadcast, when the requester supplied one. Absent for a schedule-driven transition (pm-scheduler sends no reply_to at all) and for a rejected request (no broadcast happens at all in that case). Converts the engine's own STRONG session.transition -> session.state link (adjacency in the stream) into a CERTAIN one (a shared id), the same way the risk family's acks already do for kill-switch/circuit-breaker commands. Deliberately just the command_id, not the full reply_to: gateway_id is not repeated here -- session_transition_ack (addressed to that one gateway) is still the only place accepted, reason and to_state travel, since those are meaningless broadcast to every subscriber. A bare command_id is a much smaller disclosure than the full reply-to record, and it is what the audit tooling needs to link the two topics -- not who is allowed to see the outcome. |
+| `command_id` | `string` | omitted when empty | max_len 64 | AR-0.6: echoes the session.transition.reply_to.command_id that caused this broadcast, when the requester supplied one. Absent for a schedule-driven transition (pm-scheduler sends no reply_to at all) and for a rejected request (no broadcast happens at all in that case). Converts the engine's own STRONG session.transition -> session.state link (adjacency in the stream) into a CERTAIN one (a shared id), the same way the risk family's acks already do for kill-switch/circuit-breaker commands. Deliberately just the command_id, not the full reply_to: gateway_id is not repeated here; session_transition_ack (addressed to that one gateway) is still the only place accepted, reason and to_state travel, since those are meaningless broadcast to every subscriber. A bare command_id is a much smaller disclosure than the full reply-to record, and it is what the audit tooling needs to link the two topics, not who is allowed to see the outcome. |
 
 !!! note
 
@@ -3578,7 +3578,7 @@ Scheduler or operator to engine: request a state change.
 
 **Since:** 1.2
 
-Scheduler to engine: announce the next transition without performing one. A `session.transition` can only describe the transition after itself, so a scheduler that starts while the exchange is closed, or before the day's first transition, would otherwise leave the engine with no countdown target until that transition fires -- possibly many hours away.
+Scheduler to engine: announce the next transition without performing one. A `session.transition` can only describe the transition after itself, so a scheduler that starts while the exchange is closed, or before the day's first transition, would otherwise leave the engine with no countdown target until that transition fires, possibly many hours away.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -3920,10 +3920,15 @@ One tradable instrument, as the engine sees it for a given caller. What used to 
 |---|---|---|---|---|
 | `symbol` | `string` | required | max_len 16 |  |
 | `tick_decimals` | `int` | required | ge 0, le 9, unit `dimensionless` | The tick scale, as the integer exponent the engine actually holds. Same field, same name and same meaning as `book.tick_decimals` and `system.eod`'s. It replaces `tick_size`, which was this value passed through `10 ** -n` on the way out and `round(-log10(x))` on the way back in by two consumers, and read under a third spelling by a third. |
-| `enforce_mm_obligation` | `bool` | omitted when unset | — | Whether this caller carries a market-making obligation on this instrument. Absent when the caller is not a configured gateway -- regime 3 rather than `false`, because "no obligation configured" and "obligation explicitly disabled" are different answers and the console renders them differently. |
+| `enforce_mm_obligation` | `bool` | omitted when unset | — | Whether this caller carries a market-making obligation on this instrument. Absent when the caller is not a configured gateway: regime 3 rather than `false`, because "no obligation configured" and "obligation explicitly disabled" are different answers and the console renders them differently. |
 | `mm_max_spread_ticks` | `int` | omitted when unset | ge 0, unit `ticks` | Widest quote that satisfies the obligation. Absent with it. |
 | `mm_min_qty` | `int` | omitted when unset | ge 0, unit `shares` | Smallest quote that satisfies the obligation. Absent with it. |
 | `prev_close` | `float` | omitted when unset | unit `display_price` | Previous session's closing reference price, from persisted book stats. Absent on an instrument that has never closed, which is a real state on the first day of a deployment. |
+| `collar_reference_price_ticks` | `ticks` | omitted when unset | unit `ticks` | The collar's static reference now, as in `risk.band`. The engine publishes `risk.band` at its start, before a client has subscribed, and again at each close; a client that starts after the engine reads the band here (X89). It is not always `prev_close`: after a halted close whose backstop printed nothing it is that print. Absent on an instrument without a collar. |
+| `collar_static_low_ticks` | `ticks` | omitted when unset | unit `ticks` | The static band's low end, as in `risk.band`. Absent with the reference. |
+| `collar_static_high_ticks` | `ticks` | omitted when unset | unit `ticks` | The static band's high end, as in `risk.band`. Absent with the reference. |
+| `collar_dynamic_band_pct` | `float` | omitted when unset | ge 0, unit `dimensionless` | The dynamic band's half-width as a fraction of the last trade price (0.03 = 3 %), as in `risk.band`. Absent with the reference. |
+| `last_trade_price_ticks` | `ticks` | omitted when unset | unit `ticks` | The last trade the engine holds for the instrument, the centre of the dynamic band. Absent before the instrument's first trade. |
 
 #### `Collar`
 
@@ -3941,7 +3946,7 @@ Pre-trade order-size and notional caps, as configured on a symbol. Each cap is i
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
 | `max_order_qty` | `int` | omitted when unset | gt 0, unit `shares` | Largest quantity a single order may carry. Absent when no cap is configured. |
-| `max_order_value` | `float` | omitted when unset | gt 0, unit `money` | Largest notional (`quantity * price`) a single order may carry. Absent when no cap is configured, and never evaluated for an order that carries no price on the wire -- MARKET and IOC -- which the collar's price bands already skip for the same reason. |
+| `max_order_value` | `float` | omitted when unset | gt 0, unit `money` | Largest notional (`quantity * price`) a single order may carry. Absent when no cap is configured, and never evaluated for an order that carries no price on the wire (MARKET and stops), which the collar's price bands already skip for the same reason. |
 
 #### `CircuitBreakerLevel`
 
@@ -3951,7 +3956,7 @@ One rung of a symbol's circuit-breaker ladder, as configured. `name` is the stri
 |---|---|---|---|---|
 | `name` | `string` | required | max_len 32 |  |
 | `price_shift_pct` | `float` | required | gt 0, unit `percent` |  |
-| `halt_duration_ns` | `int` | required | ge 0, unit `duration_nanos` | How long a halt at this rung lasts; null for a rung that halts for the rest of the day. A duration, not an instant -- the distinction `epoch_nanos` could not make, and the reason the unit registry gained `duration_nanos` in this phase. See design section 28.7. |
+| `halt_duration_ns` | `int` | required | ge 0, unit `duration_nanos` | How long a halt at this rung lasts; null for a rung that halts for the rest of the day. A duration, not an instant: the distinction `epoch_nanos` could not make, and the reason the unit registry gained `duration_nanos` in this phase. See design section 28.7. |
 
 #### `SymbolCircuitBreaker`
 
@@ -3964,7 +3969,7 @@ A symbol's configured circuit-breaker ladder and its lookback.
 
 #### `CheckpointOrder`
 
-One order as a book checkpoint holds it: enough to rebuild the book exactly -- its place in the queue, hidden iceberg quantity, its stop and trailing triggers, and the links to its quote, OCO pair or combo.
+One order as a book checkpoint holds it: enough to rebuild the book exactly, with its place in the queue, hidden iceberg quantity, its stop and trailing triggers, and the links to its quote, OCO pair or combo.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4005,8 +4010,8 @@ One instrument's static configuration. Distinct from `SymbolInfo`, which is the 
 | `symbol` | `string` | required | max_len 16 | Was the map key. Section 19.2. |
 | `tick_decimals` | `int` | required | ge 0, le 9, unit `dimensionless` | As on `SymbolInfo`; `tick_size` is gone from here too. |
 | `level` | `string` | omitted when unset | max_len 32 | Which risk-control level this symbol resolves to, naming an entry of `risk.levels`. Absent on a symbol with no level configured. |
-| `collar` | [`Collar`](#collar) | omitted when unset | — | Both bands or neither -- section 16.2's combination. |
-| `order_limits` | [`OrderLimits`](#orderlimits) | omitted when unset | — | The symbol's order-size and notional caps. Configured per symbol and nowhere else -- there is no level or global default -- so an absent cap is one that is not enforced. |
+| `collar` | [`Collar`](#collar) | omitted when unset | — | Both bands or neither, section 16.2's combination. |
+| `order_limits` | [`OrderLimits`](#orderlimits) | omitted when unset | — | The symbol's order-size and notional caps. Configured per symbol and nowhere else (there is no level or global default), so an absent cap is one that is not enforced. |
 | `circuit_breaker` | [`SymbolCircuitBreaker`](#symbolcircuitbreaker) | omitted when unset | — |  |
 
 #### `RiskLevel`
@@ -4016,7 +4021,7 @@ One named risk-control level. Was a map entry keyed by `name`; section 19.2's sh
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
 | `name` | `string` | required | max_len 32 |  |
-| `collar` | [`Collar`](#collar) | omitted when unset | — | The level's default bands, which a symbol may override. Absent when the level configures none -- previously an empty `collar` object, which said the same thing in more bytes. |
+| `collar` | [`Collar`](#collar) | omitted when unset | — | The level's default bands, which a symbol may override. Absent when the level configures none: previously an empty `collar` object, which said the same thing in more bytes. |
 
 #### `ReferenceRisk`
 
@@ -4029,7 +4034,7 @@ The risk-control ladder as configured, and which rung is the default.
 
 #### `SessionTimes`
 
-The trading day's clock, as five wall-clock times. Carried by `system.session_schedule` and, nested inside `ReferenceSchedule`, by `system.reference` -- one shape declared once rather than two declarations that can drift apart. The values are strings because that is what the config file holds and what every consumer renders. Individually nullable at the wire level for structural uniformity, though in practice all five are always populated together: `config_loader` rejects a `schedule:` day block that defines some of the five keys but not all.
+The trading day's clock, as five wall-clock times. Carried by `system.session_schedule` and, nested inside `ReferenceSchedule`, by `system.reference`: one shape declared once rather than two declarations that can drift apart. The values are strings because that is what the config file holds and what every consumer renders. Individually nullable at the wire level for structural uniformity, though in practice all five are always populated together: `config_loader` rejects a `schedule:` day block that defines some of the five keys but not all.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4059,7 +4064,7 @@ One bank holiday in the exchange's holiday calendar.
 
 #### `WeeklySchedule`
 
-A fully-resolved weekly session schedule: one `SessionTimes` per weekday (mon..sun, any of which may be null for CLOSED) plus a separate holidays entry, mirroring `edumatcher.engine.config_loader.ScheduleConfig`. The `weekdays`/ `weekend` shortcuts and per-day overrides in the YAML are already resolved by the time this is built -- every field here is one concrete day, never a shortcut. `today`/`today_is_holiday` are a server-computed convenience: the engine already runs the same `python-holidays` lookup for pm-scheduler, so it resolves "which entry applies right now" once and publishes the answer, rather than making every client (in particular a browser) carry its own holiday calendar just to answer that one question. `today` is still `SessionTimes \| null` -- null means CLOSED today, exactly like any other day slot. "Today" is the business date in the session timezone (`locale.session_timezone`), resolved for each reply, so a long run never reports yesterday. `upcoming_holidays` answers the next question, "when is the exchange next on its holiday schedule", the same way. It is computed when the record is built and covers a year, so a client picks the first entry on or after its own today rather than trusting the list to start there.
+A fully-resolved weekly session schedule: one `SessionTimes` per weekday (mon..sun, any of which may be null for CLOSED) plus a separate holidays entry, mirroring `edumatcher.engine.config_loader.ScheduleConfig`. The `weekdays`/ `weekend` shortcuts and per-day overrides in the YAML are already resolved by the time this is built: every field here is one concrete day, never a shortcut. `today`/`today_is_holiday` are a server-computed convenience: the engine already runs the same `python-holidays` lookup for pm-scheduler, so it resolves "which entry applies right now" once and publishes the answer, rather than making every client (in particular a browser) carry its own holiday calendar just to answer that one question. `today` is still `SessionTimes \| null`: null means CLOSED today, exactly like any other day slot. "Today" is the business date in the session timezone (`locale.session_timezone`), resolved for each reply, so a long run never reports yesterday. `upcoming_holidays` answers the next question, "when is the exchange next on its holiday schedule", the same way. It is computed when the record is built and covers a year, so a client picks the first entry on or after its own today rather than trusting the list to start there.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4087,7 +4092,7 @@ The venue's calendar configuration: whether sessions run at all, which country's
 
 #### `IndexDefinition`
 
-One index as configured -- its membership and its starting level, not its current one. `GET /history/index-daily` serves the live value; see `index.rebalance`.
+One index as configured, its membership and its starting level, not its current one. `GET /history/index-daily` serves the live value; see `index.rebalance`.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4098,7 +4103,7 @@ One index as configured -- its membership and its starting level, not its curren
 
 #### `EodBookLevel`
 
-One aggregated price level of a closing book. The same three fields as `book.BookLevel`, redeclared because records are family-scoped and the IDL has no cross-family reference -- see design section 28.5 on why that stays a known duplication rather than becoming a shared-types construct on the strength of one instance. `price` is required here. `BookLevelPayload`, the hand-written dataclass this replaces, made it optional; the only producer is `OrderBook.snapshot()`, which has never emitted a level without one.
+One aggregated price level of a closing book. The same three fields as `book.BookLevel`, redeclared because records are family-scoped and the IDL has no cross-family reference; see design section 28.5 on why that stays a known duplication rather than becoming a shared-types construct on the strength of one instance. `price` is required here. `BookLevelPayload`, the hand-written dataclass this replaces, made it optional; the only producer is `OrderBook.snapshot()`, which has never emitted a level without one.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4120,7 +4125,7 @@ One symbol's closing book. A deliberately trimmed `book.book_snapshot`: `SystemE
 
 #### `HaltedSymbol`
 
-One currently-halted instrument. The circuit-breaker detail is present only when a circuit breaker is what halted it: an ADMIN halt sets the flag without a breaker behind it, so the three fields travel together or not at all -- section 16.2's combination, expressed as three regime-3 fields rather than a record because they are three independent CALF-side values and no reader holds them as a unit (section 26.2's reasoning, second application).
+One currently-halted instrument. The circuit-breaker detail is present only when a circuit breaker is what halted it: an ADMIN halt sets the flag without a breaker behind it, so the three fields travel together or not at all, section 16.2's combination, expressed as three regime-3 fields rather than a record because they are three independent CALF-side values and no reader holds them as a unit (section 26.2's reasoning, second application).
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4179,7 +4184,7 @@ One live leg of an active quote, with its order's current state.
 
 #### `QuoteLegSnapshot`
 
-A leg as it stood when its quote left the book. No live qty/remaining here in the sense the name suggests -- these are the final values, recorded at removal, because once an order leaves the book its state is not available anywhere in the engine.
+A leg as it stood when its quote left the book. No live qty/remaining here in the sense the name suggests: these are the final values, recorded at removal, because once an order leaves the book its state is not available anywhere in the engine.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4217,14 +4222,14 @@ A symbol's circuit breaker as it stands right now. The live counterpart to `Refe
 | `trigger_price` | `float` | `null` when unset | unit `display_price` |  |
 | `triggered_level` | `string` | `null` when unset | max_len 32 |  |
 | `expansion_index` | `int` | `null` when unset | ge 0, unit `dimensionless` |  |
-| `corridor_low` | `float` | `null` when unset | unit `display_price` | Flat, and named without the `corridor.` box it used to sit in. `_corridor_payload` returns `{corridor_low, corridor_high, expansion}` and `risk_state` nested that under a key called `corridor`, so the wire read `corridor.corridor_low` -- the prefix and the box saying the same thing twice. The same helper is splatted *flat* into `circuit_breaker.halt`, so one producer was emitting two shapes of one value. Flat here matches the event. See design 29.2. |
+| `corridor_low` | `float` | `null` when unset | unit `display_price` | Flat, and named without the `corridor.` box it used to sit in. `_corridor_payload` returns `{corridor_low, corridor_high, expansion}` and `risk_state` nested that under a key called `corridor`, so the wire read `corridor.corridor_low`: the prefix and the box saying the same thing twice. The same helper is splatted *flat* into `circuit_breaker.halt`, so one producer was emitting two shapes of one value. Flat here matches the event. See design 29.2. |
 | `corridor_high` | `float` | `null` when unset | unit `display_price` |  |
 | `corridor_expansion` | `int` | `null` when unset | ge 0, unit `dimensionless` | The ACE expansion count that goes with the bounds above. Distinct from `expansion_index`, which is always a real integer; this one is null exactly when the corridor is. |
 | `resume_at_ns` | `int` | `null` when unset | unit `epoch_nanos` |  |
 
 #### `SymbolRiskState`
 
-One symbol's live risk state. Was a map entry keyed by symbol -- section 19.2's shape for the twelfth time.
+One symbol's live risk state. Was a map entry keyed by symbol: section 19.2's shape for the twelfth time.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4267,7 +4272,7 @@ Gateway to engine: authenticate this participant. Sent over PUSH/PULL rather tha
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
-| `gateway_id` | `string` | required | max_len 32 | Who is connecting. The engine's PULL socket is a boundary of its own -- section 22.3 -- so this is clamped on arrival. |
+| `gateway_id` | `string` | required | max_len 32 | Who is connecting. The engine's PULL socket is a boundary of its own (section 22.3), so this is clamped on arrival. |
 
 **See also:** `system.gateway_auth.{GW_ID}`, `system.gateway_disconnect`
 
@@ -4279,7 +4284,7 @@ Gateway to engine: authenticate this participant. Sent over PUSH/PULL rather tha
 
 **Since:** 1.0
 
-Engine to all subscribers: a participant's connection was accepted or rejected. The PUB-side answer to `system.gateway_connect`, and the widest-read message in this half -- five consumers structurally, and it is in `PRIVATE_PREFIXES`.
+Engine to all subscribers: a participant's connection was accepted or rejected. The PUB-side answer to `system.gateway_connect`, and the widest-read message in this half: five consumers structurally, and it is in `PRIVATE_PREFIXES`.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4290,7 +4295,7 @@ Engine to all subscribers: a participant's connection was accepted or rejected. 
 
 !!! note
 
-    `gateway_id` is in the topic AND the body, and every consumer reads it from the body -- `balf_gwy` dispatches on the topic suffix and then reads the payload's copy.
+    `gateway_id` is in the topic AND the body, and every consumer reads it from the body; `balf_gwy` dispatches on the topic suffix and then reads the payload's copy.
 
     So the field is listed in `include:` explicitly.
 
@@ -4349,7 +4354,7 @@ Gateway to engine: I am leaving cleanly. PUSH/PULL, like `gateway_connect`; the 
 
 **Since:** 1.0
 
-Gateway to engine: this participant's process is still alive. A process that dies without sending `gateway_disconnect` (kill -9, a crashed host, a dropped network) would otherwise keep its ID marked connected for ever, and the engine refuses a second connect for an ID that is already connected. The engine counts the beats it expects -- one per `interval_sec` -- and disconnects the session, applying its `disconnect_behaviour`, after three consecutive misses. The clock starts at connect, at the default 60-second interval until the first beat carries the sender's own, so a session that never sends one is timed out too.
+Gateway to engine: this participant's process is still alive. A process that dies without sending `gateway_disconnect` (kill -9, a crashed host, a dropped network) would otherwise keep its ID marked connected for ever, and the engine refuses a second connect for an ID that is already connected. The engine counts the beats it expects, one per `interval_sec`, and disconnects the session, applying its `disconnect_behaviour`, after three consecutive misses. The clock starts at connect, at the default 60-second interval until the first beat carries the sender's own, so a session that never sends one is timed out too.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4375,7 +4380,7 @@ Engine to all subscribers: a participant has disconnected. The PUB-side counterp
 
 !!! note
 
-    `gateway_id` is in the topic and the body, and `clearing` -- the only structural reader -- takes it from the body.
+    `gateway_id` is in the topic and the body, and `clearing` (the only structural reader) takes it from the body.
 
     Enumerated for the same reason as `gateway_auth`.
 
@@ -4389,7 +4394,7 @@ Engine to all subscribers: a participant has disconnected. The PUB-side counterp
 
 **Since:** 1.0
 
-Engine to all subscribers, once, before shutdown: the closing book of every instrument. Four consumers -- clearing, index, stats and the RALF gateway -- which is the widest fan-out in this half, and the reason the record is declared rather than left to a `from_dict`.
+Engine to all subscribers, once, before shutdown: the closing book of every instrument. Four consumers (clearing, index, stats and the RALF gateway), which is the widest fan-out in this half, and the reason the record is declared rather than left to a `from_dict`.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4412,7 +4417,7 @@ Engine to all subscribers, once, before shutdown: the closing book of every inst
 
 **Since:** 1.3
 
-One symbol's whole book, for the audit: every resting order in priority order with its hidden quantity, every armed stop with its current trigger, the last prices. Published for every symbol after startup (what the restore and the seeds made), after each session transition, and at shutdown. A replay can start from any of them -- an audit that begins mid-day, or continues after an engine restart -- and, where it already holds the book, compare order by order.
+One symbol's whole book, for the audit: every resting order in priority order with its hidden quantity, every armed stop with its current trigger, the last prices. Published for every symbol after startup (what the restore and the seeds made), after each session transition, and at shutdown. A replay can start from any of them (an audit that begins mid-day, or continues after an engine restart) and, where it already holds the book, compare order by order.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4428,7 +4433,7 @@ One symbol's whole book, for the audit: every resting order in priority order wi
 | `last_buy_price_ticks` | `ticks` | omitted when unset | unit `ticks` |  |
 | `last_sell_price_ticks` | `ticks` | omitted when unset | unit `ticks` |  |
 | `last_trade_id` | `string` | omitted when unset | — | The trade that set the last trade price. |
-| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price. |
+| `tick_decimals` | `int` | omitted when unset | ge 0, le 9, unit `dimensionless` | Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price. |
 
 !!! note
 
@@ -4444,7 +4449,7 @@ One symbol's whole book, for the audit: every resting order in priority order wi
 
 **Since:** 1.3
 
-Engine to all subscribers, the first message of every start, before the restore: which engine, which configuration and which persisted state this run began from. Makes an audit trail self-describing -- a replay rebuilds the engine from this message alone, years later, without the data dir's `ref_data/` (which the next deploy overwrites) or a guess at the engine version. Also the marker of an engine start: every per-topic `seq` begins again after it.
+Engine to all subscribers, the first message of every start, before the restore: which engine, which configuration and which persisted state this run began from. Makes an audit trail self-describing: a replay rebuilds the engine from this message alone, years later, without the data dir's `ref_data/` (which the next deploy overwrites) or a guess at the engine version. Also the marker of an engine start: every per-topic `seq` begins again after it.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4471,7 +4476,7 @@ Engine to all subscribers, the first message of every start, before the restore:
 
 **Since:** 1.1
 
-Engine to all subscribers, once, right after `_restore_gtc()` and before the config-seed step runs: how much of the previous session's resting state came back. Every one of these counts previously only reached `log.info`/`log.error` — invisible to `pm-audit`, which is a bare PUB subscriber and sees nothing that is not published (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md). A post-mortem investigating "why does the book look different after a restart" needs this the same way it needs `order.cancelled` for a live cancel.
+Engine to all subscribers, once, right after `_restore_gtc()` and before the config-seed step runs: how much of the previous session's resting state came back. Every one of these counts previously only reached `log.info`/`log.error`, invisible to `pm-audit`, which is a bare PUB subscriber and sees nothing that is not published (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md). A post-mortem investigating "why does the book look different after a restart" needs this the same way it needs `order.cancelled` for a live cancel.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4486,7 +4491,7 @@ Engine to all subscribers, once, right after `_restore_gtc()` and before the con
 
 !!! note
 
-    A broadcast with no request, like `system.eod` — nothing asks for a recovery summary, the engine announces it once at startup.
+    A broadcast with no request, like `system.eod`: nothing asks for a recovery summary, the engine announces it once at startup.
 
 **See also:** `book.{SYMBOL}`, `auction.result`
 
@@ -4498,21 +4503,23 @@ Engine to all subscribers, once, right after `_restore_gtc()` and before the con
 
 **Since:** 1.2
 
-Engine to all subscribers: one restored, discarded or failed entity from `_restore_gtc()` (AR-0.5). `startup_recovery`'s order and combo counts say *how many*; this says *which ones* — "which order failed to restore?" was unanswerable from either the counts alone or the process log, since a post-mortem investigating a startup only sees what was published (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md). Published once per entity, before the single summary `startup_recovery` broadcast, so the counts there are the cross-check: `restored_orders + discarded_stale_day_orders + discarded_unconfigured_orders + failed_orders` must equal the number of ORDER-kind recovery_item lines whose outcome is RESTORED, DISCARDED_STALE_DAY, DISCARDED_UNCONFIGURED or FAILED respectively, and `restored_combos` must equal the number of COMBO-kind lines.
+Engine to all subscribers: one restored, discarded or failed entity from `_restore_gtc()` (AR-0.5). `startup_recovery`'s order and combo counts say *how many*; this says *which ones*: "which order failed to restore?" was unanswerable from either the counts alone or the process log, since a post-mortem investigating a startup only sees what was published (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md). Published once per entity, before the single summary `startup_recovery` broadcast, so the counts there are the cross-check: `restored_orders + discarded_stale_day_orders + discarded_unconfigured_orders + failed_orders` must equal the number of ORDER-kind recovery_item lines whose outcome is RESTORED, DISCARDED_STALE_DAY, DISCARDED_UNCONFIGURED or FAILED respectively, and `restored_combos` must equal the number of COMBO-kind lines.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
 | `entity_id` | `string` | required | max_len 64 | The order id (ORDER) or combo id (COMBO) this line is about. |
 | `kind` | enum: `ORDER`, `COMBO` | required | — | What restore_gtc() was processing. |
-| `outcome` | enum: `RESTORED`, `DISCARDED_STALE_DAY`, `DISCARDED_UNCONFIGURED`, `FAILED`, `QUOTE_REMNANT` | required | — | RESTORED/DISCARDED_STALE_DAY/DISCARDED_UNCONFIGURED/FAILED come from the main GTC-order (or GTC-combo) restore pass and are mutually exclusive per entity. DISCARDED_UNCONFIGURED is an order the deployed configuration no longer allows (see `startup_recovery.discarded_unconfigured_orders`). QUOTE_REMNANT is a second, additional line for a RESTORED quote-origin order whose sibling leg did not come back — see the example_note above. COMBO-kind lines are always RESTORED today: `load_gtc_combos()` has no per-combo guard, so there is no combo failure path to report yet. |
+| `outcome` | enum: `RESTORED`, `DISCARDED_STALE_DAY`, `DISCARDED_UNCONFIGURED`, `FAILED`, `QUOTE_REMNANT` | required | — | RESTORED/DISCARDED_STALE_DAY/DISCARDED_UNCONFIGURED/FAILED come from the main GTC-order (or GTC-combo) restore pass and are mutually exclusive per entity. DISCARDED_UNCONFIGURED is an order the deployed configuration no longer allows (see `startup_recovery.discarded_unconfigured_orders`). QUOTE_REMNANT is a second, additional line for a RESTORED quote-origin order whose sibling leg did not come back; see the example_note above. COMBO-kind lines are always RESTORED today: `load_gtc_combos()` has no per-combo guard, so there is no combo failure path to report yet. |
 | `symbol` | `string` | omitted when unset | max_len 16 | The instrument, for an ORDER-kind line. Null for COMBO, which may span more than one symbol across its legs and has none of its own. |
-| `detail` | `string` | omitted when empty | max_len 512 | Free text, when there is something worth saying beyond kind and outcome — the exception message for a FAILED order, in particular. |
+| `detail` | `string` | omitted when empty | max_len 512 | Free text, when there is something worth saying beyond kind and outcome: the exception message for a FAILED order, in particular. |
 
 !!! note
 
-    `QUOTE_REMNANT` is deliberately not exclusive with `RESTORED`: a quote-origin order whose sibling leg did not survive is *both* one of `restored_orders` (it rests on the book, ordinarily) *and* one of `quote_remnants_restored` (it is not quote-managed going forward) — `_restore_gtc()` has always counted it in both totals, so it gets two recovery_item lines with the same entity_id, not one that overwrites the other.
+    `QUOTE_REMNANT` is deliberately not exclusive with `RESTORED`: a quote-origin order whose sibling leg did not survive is *both* one of `restored_orders` (it rests on the book, ordinarily) *and* one of `quote_remnants_restored` (it is not quote-managed going forward).
 
-    `rebuilt_quotes` — an active QuoteIndex entry rebuilt once *both* legs of a quote survive — is deliberately not an entity here.
+    `_restore_gtc()` has always counted it in both totals, so it gets two recovery_item lines with the same entity_id, not one that overwrites the other.
+
+    `rebuilt_quotes` (an active QuoteIndex entry rebuilt once *both* legs of a quote survive) is deliberately not an entity here.
 
     It is a pairing of two already-reported order ids, not a persisted thing with an id of its own to fail or be discarded; the summary count on `startup_recovery` is the whole story for it, same as it always was.
 
@@ -4545,18 +4552,18 @@ Engine to all subscribers: a configured seed quote the engine did not inject at 
 
 **Since:** 1.1
 
-Engine to all subscribers: an internal failure or anomaly that the engine absorbed and kept running past, so trading was not interrupted but the event still happened and a post-mortem needs to see it. Before this existed, a maintenance-flush exception, a handler crash, an undecodable inbound message, or a message on an unhandled topic reached only the process log — `pm-audit`'s bare PUB subscription on the engine's :5556 socket (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) never saw any of them, so a bug that only ever showed up as "the book snapshot stopped updating" or "an order silently never got a reply" had no trail to replay. This does not replace logging (the process log keeps the full traceback); it is the wire-visible marker that something in `component` happened, with enough detail to go find the log line.
+Engine to all subscribers: an internal failure or anomaly that the engine absorbed and kept running past, so trading was not interrupted but the event still happened and a post-mortem needs to see it. Before this existed, a maintenance-flush exception, a handler crash, an undecodable inbound message, or a message on an unhandled topic reached only the process log: `pm-audit`'s bare PUB subscription on the engine's :5556 socket (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) never saw any of them, so a bug that only ever showed up as "the book snapshot stopped updating" or "an order silently never got a reply" had no trail to replay. This does not replace logging (the process log keeps the full traceback); it is the wire-visible marker that something in `component` happened, with enough detail to go find the log line.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
 | `component` | enum: `MAINTENANCE_FLUSH`, `DISPATCH_ERROR`, `UNDECODABLE_MESSAGE`, `UNROUTED_TOPIC` | required | — | Which internal area this diagnostic came from. |
-| `detail` | `string` | required | max_len 256 | What within component — the flush function name, the message topic, or empty when there is no finer-grained name (an undecodable message has no topic to report). |
+| `detail` | `string` | required | max_len 256 | What within component: the flush function name, the message topic, or empty when there is no finer-grained name (an undecodable message has no topic to report). |
 | `error` | `string` | defaults to `''` | max_len 512 | The exception text, when this diagnostic came from one. |
-| `count` | `int` | required | ge 0, unit `dimensionless` | This component's running occurrence count for the process lifetime — the same counter the log line already reports, carried onto the wire so a subscriber can tell a first occurrence from a recurring one without correlating timestamps against the log. |
+| `count` | `int` | required | ge 0, unit `dimensionless` | This component's running occurrence count for the process lifetime: the same counter the log line already reports, carried onto the wire so a subscriber can tell a first occurrence from a recurring one without correlating timestamps against the log. |
 
 !!! note
 
-    Deliberately generic — a `component`/`detail`/`error` triple rather than one message type per failure mode, because the failure modes (a maintenance flush, a dispatch-handler crash, an undecodable pull message, an unrouted topic) share nothing structural beyond "engine kept running, something still needs recording.".
+    Deliberately generic: a `component`/`detail`/`error` triple rather than one message type per failure mode, because the failure modes (a maintenance flush, a dispatch-handler crash, an undecodable pull message, an unrouted topic) share nothing structural beyond "engine kept running, something still needs recording.".
 
 **See also:** `order.ack.{GW_ID}`
 
@@ -4595,7 +4602,7 @@ Engine to caller: the tradable instruments, with the tick scale and this caller'
 
     The default projection is right here: `gateway_id` names the caller in the topic and has never been in the body.
 
-    Verified against the producer rather than assumed -- section 26.4 is the case where assuming cost five wires a field.
+    Verified against the producer rather than assumed: section 26.4 is the case where assuming cost five wires a field.
 
     One collection, not two.
 
@@ -4613,7 +4620,7 @@ Engine to caller: the tradable instruments, with the tick scale and this caller'
 
 **Since:** 1.0
 
-Any caller to engine: the compiled reference-data bundle. Static configuration only -- nothing that changes during a session.
+Any caller to engine: the compiled reference-data bundle. Static configuration only: nothing that changes during a session.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4629,7 +4636,7 @@ Any caller to engine: the compiled reference-data bundle. Static configuration o
 
 **Since:** 1.0
 
-Engine to caller: every piece of static venue configuration in one round trip -- tick scales, risk levels, circuit-breaker ladders, index definitions and the calendar -- with a hash that changes when any of it does.
+Engine to caller: every piece of static venue configuration in one round trip (tick scales, risk levels, circuit-breaker ladders, index definitions and the calendar) with a hash that changes when any of it does.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4644,7 +4651,7 @@ Engine to caller: every piece of static venue configuration in one round trip --
 
     The whole payload was a `dict[str, Any]` passed to `encode` unread.
 
-    One producer builds it -- `_rebuild_reference_cache` -- with five fixed top-level keys, so it was a record nobody had written down.
+    One producer builds it, `_rebuild_reference_cache`, with five fixed top-level keys, so it was a record nobody had written down.
 
     ONE SHAPE, ALWAYS.
 
@@ -4656,7 +4663,7 @@ Engine to caller: every piece of static venue configuration in one round trip --
 
     `api_gateway/routers/reference.py` returns slices of this bundle verbatim, so `reference.symbols` becoming a list of records and `reference.schedule` gaining a level of nesting change `GET /reference/symbols` and `GET /reference/schedule`.
 
-    Sanctioned, and the better JSON in both cases -- a list of objects each carrying its own `symbol` is what a client can iterate without knowing the keys.
+    Sanctioned, and the better JSON in both cases: a list of objects each carrying its own `symbol` is what a client can iterate without knowing the keys.
 
     `../../docs/books/operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md` moves with it.
 
@@ -4670,12 +4677,12 @@ Engine to caller: every piece of static venue configuration in one round trip --
 
 **Since:** 1.0
 
-ADMIN to engine: re-read static reference data from disk. Deliberately narrower than a startup load -- it never re-seeds quotes, creates or removes books, or touches session and halt state, so a reload that changed the symbol set is rejected rather than partially applied. The engine also rejects reloads when the active config cannot be reconstructed from the audit trail: compiled artifacts have no reloadable source file, and YAML fallback config is not recorded in system.startup. Deploy a compiled artifact and restart to apply config changes without making the audit trail ambiguous.
+ADMIN to engine: re-read static reference data from disk. Deliberately narrower than a startup load: it never re-seeds quotes, creates or removes books, or touches session and halt state, so a reload that changed the symbol set is rejected rather than partially applied. The engine also rejects reloads when the active config cannot be reconstructed from the audit trail: compiled artifacts have no reloadable source file, and YAML fallback config is not recorded in system.startup. Deploy a compiled artifact and restart to apply config changes without making the audit trail ambiguous.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
 | `gateway_id` | `string` | required | max_len 32 |  |
-| `command_id` | `string` | required | max_len 64 | Correlated by the ack. Read off the wire unclamped before this phase, and quoted straight into a bounded ack field -- section 22.3's silent non-answer, four reply paths. |
+| `command_id` | `string` | required | max_len 64 | Correlated by the ack. Read off the wire unclamped before this phase, and quoted straight into a bounded ack field: section 22.3's silent non-answer, four reply paths. |
 
 **See also:** `system.reference_reload_ack.{GW_ID}`, `system.reference.{GW_ID}`
 
@@ -4701,7 +4708,7 @@ Engine to ADMIN: the reload verdict, and the new configuration hash when it took
 
     The default projection is right: `gateway_id` is topic-only and has never been in the body.
 
-    `config_version` and `reason` are the two halves of the verdict and never travel together -- an accepted reload carries the version, a rejected one carries the reason.
+    `config_version` and `reason` are the two halves of the verdict and never travel together: an accepted reload carries the version, a rejected one carries the reason.
 
 **See also:** `system.reference_reload`
 
@@ -4713,7 +4720,7 @@ Engine to ADMIN: the reload verdict, and the new configuration hash when it took
 
 **Since:** 1.0
 
-Caller to engine: what session are we in, without advancing it. The scheduler is the dominant producer -- it asks rather than assuming, because it is not the only thing that can move the session.
+Caller to engine: what session are we in, without advancing it. The scheduler is the dominant producer: it asks rather than assuming, because it is not the only thing that can move the session.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4735,7 +4742,7 @@ Engine to caller: the current session state, on request. The polled answer to th
 |---|---|---|---|---|
 | `gateway_id` | `string` | required | max_len 32 | Topic-only; dropped from the body by the default projection. |
 | `state` | `string` | required | max_len 32 | Same values as `session.state.state`. |
-| `state_since` | `string` | required | max_len 32 | UTC instant the engine entered `state` -- its last accepted transition, else its start -- as `YYYY-MM-DDTHH:MM:SS.mmmZ`. Lets a caller tell a state left over from an earlier day, such as a `CONTINUOUS` whose close never came, from the same state entered today. |
+| `state_since` | `string` | required | max_len 32 | UTC instant the engine entered `state` (its last accepted transition, else its start) as `YYYY-MM-DDTHH:MM:SS.mmmZ`. Lets a caller tell a state left over from an earlier day, such as a `CONTINUOUS` whose close never came, from the same state entered today. |
 | `sessions_enabled` | `bool` | required | — | False when the deployment runs continuously with no session schedule at all, which makes `state` advisory. |
 | `next` | [`NextTransition`](#nexttransition) | omitted when unset | — | The countdown target the engine holds, as `session.state.next` last carried it or `session.next` announced it. Lets a caller that missed the last transition still count down to the next one. |
 | `last_trade_id` | `string` | `null` when unset | max_len 32 | The id of the last trade this engine run has made so far, null before its first: what `system.eod` will name if the run ends now. |
@@ -4745,7 +4752,7 @@ Engine to caller: the current session state, on request. The polled answer to th
 
     Default projection: `gateway_id` is topic-only.
 
-    `state` is a plain bounded string rather than an enum, matching `session.state.state` -- the value set lives in the session machine, and enumerating it in two specs would be two places to update.
+    `state` is a plain bounded string rather than an enum, matching `session.state.state`: the value set lives in the session machine, and enumerating it in two specs would be two places to update.
 
 **See also:** `session.state`, `system.session_state_request`
 
@@ -4785,7 +4792,7 @@ Engine to operator: the trading day's clock as configured. The same `SessionTime
 
     Default projection: `gateway_id` is topic-only.
 
-    Both readers -- `commands/client.py` and `GET /admin/schedule` -- pass the payload through to a caller without touching a key, so nothing structural constrains the presence regime here; `schedule` is regime 2 to match the copy inside `ReferenceSchedule` rather than because a reader needs it.
+    Both readers, `commands/client.py` and `GET /admin/schedule`, pass the payload through to a caller without touching a key, so nothing structural constrains the presence regime here; `schedule` is regime 2 to match the copy inside `ReferenceSchedule` rather than because a reader needs it.
 
     It was `schedule or {}` before, so an unconfigured venue sent an empty object where it now sends null.
 
@@ -4920,7 +4927,7 @@ Operator or market maker to engine: the per-leg detail behind this gateway's quo
 |---|---|---|---|---|
 | `gateway_id` | `string` | required | max_len 32 |  |
 | `symbol` | `string` | defaults to `''` | max_len 16 | Narrows the reply to one instrument. "" means all. |
-| `show` | enum: `ACTIVE`, `RECENT`, `ALL` | defaults to `'ALL'` | — | Which half to return. `ACTIVE` is live legs, `RECENT` is the removal history, `ALL` is both. Enumerated rather than a free string because the handler branches on exactly these three and treats anything else as `ACTIVE` -- a typo currently answers, quietly, with the wrong half. |
+| `show` | enum: `ACTIVE`, `RECENT`, `ALL` | defaults to `'ALL'` | — | Which half to return. `ACTIVE` is live legs, `RECENT` is the removal history, `ALL` is both. Enumerated rather than a free string because the handler branches on exactly these three and treats anything else as `ACTIVE`: a typo currently answers, quietly, with the wrong half. |
 
 **See also:** `system.quote_legs.{GW_ID}`, `system.quote_bootstrap_request`
 
@@ -4946,7 +4953,7 @@ Engine to caller: live quote legs, recently-removed quotes, or both.
 
     `legs` and `recent` are both always present, empty when the requested half does not include them.
 
-    Regime 4 would be the IDL's default instinct -- absent and `[]` are the same value to `alf_gwy`, the only structural reader -- but `GET /quotes/legs` returns this payload verbatim, and a REST client should not have to guess whether a key exists.
+    Regime 4 would be the IDL's default instinct (absent and `[]` are the same value to `alf_gwy`, the only structural reader), but `GET /quotes/legs` returns this payload verbatim, and a REST client should not have to guess whether a key exists.
 
     `[]` is a true statement here rather than an invented one: both halves always mean something on this message.
 
@@ -4989,7 +4996,7 @@ Engine to ADMIN: live risk state per symbol. The counterpart to `reference.risk`
 
     The fourth `symbols` field in this family and the fourth different thing: a list of `SymbolInfo` on `system.symbols`, of `ReferenceSymbol` on `reference`, of `SymbolRiskState` here and of `SymbolVolume` on `volume`.
 
-    Same name, four types, no relationship -- which is why a find-and-replace across them would be the worst available mistake.
+    Same name, four types, no relationship, which is why a find-and-replace across them would be the worst available mistake.
 
 **See also:** `system.risk_state_request`, `system.halt_status.{GW_ID}`
 
@@ -5092,10 +5099,10 @@ Public print of a completed match. The authoritative record of what traded, cons
 | `price` | `float` | required | gt 0, unit `display_price` | Execution price in display money, already converted from ticks by the publisher. Contrast trade_log.price, which is ticks - the mismatch this `unit` declaration exists to make reviewable. |
 | `quantity` | `int` | required | gt 0, unit `shares` | Matched quantity. |
 | `aggressor_side` | enum: `BUY`, `SELL`, `AUCTION` | required | — | Side that removed liquidity. AUCTION when both sides rested, which happens on an uncross print where there is no true aggressor. |
-| `ts_ns` | `int` | required | ge 0, unit `epoch_nanos` | Match time in Unix epoch nanoseconds, exactly as the engine's clock read it -- no scaling at publish time. The whole match batch shares one clock read, so trades printed in the same batch carry an identical value; `id` (run_seq + dense counter) is what orders them. Named `ts_ns` rather than `timestamp` so the unit travels with the field, as it does for `resume_at_ns` and `halt_duration_ns`: a bare float `timestamp` was indistinguishable by type from millis or nanos, which is what forced clearing's magnitude-guessing guard (finding CL-M6) and cost ~238ns of the engine's own precision. |
+| `ts_ns` | `int` | required | ge 0, unit `epoch_nanos` | Match time in Unix epoch nanoseconds, exactly as the engine's clock read it, no scaling at publish time. The whole match batch shares one clock read, so trades printed in the same batch carry an identical value; `id` (run_seq + dense counter) is what orders them. Named `ts_ns` rather than `timestamp` so the unit travels with the field, as it does for `resume_at_ns` and `halt_duration_ns`: a bare float `timestamp` was indistinguishable by type from millis or nanos, which is what forced clearing's magnitude-guessing guard (finding CL-M6) and cost ~238ns of the engine's own precision. |
 | `tick_decimals` | `int` | defaults to `2` | ge 0, le 8, unit `dimensionless` | Decimal scale for `price`; 1 tick = 10^-tick_decimals. |
 | `price_ticks` | `ticks` | omitted when unset | unit `ticks` | `price` in engine ticks. Canonical; the float beside it is for display. Scale: the symbol's tick_decimals. |
-| `match_type` | enum: `CONTINUOUS`, `OPENING_AUCTION`, `CLOSING_AUCTION`, `REOPEN_AUCTION`, `RECOVERY_AUCTION`, `BACKSTOP`, `FORCE_UNCROSS` | omitted when unset | — | How the trade came about; the engine sets it on every trade (absent only on prints from before it existed). CONTINUOUS for every match with an aggressor (a stop an uncross triggers included); an uncross print (aggressor_side AUCTION) names its uncross: the scheduled opening or closing auction, a halted symbol's reopening, the restore of a crossed book on an engine without sessions, the closing backstop, or an operator's forced uncross. |
+| `match_type` | enum: `CONTINUOUS`, `OPENING_AUCTION`, `CLOSING_AUCTION`, `REOPEN_AUCTION`, `RECOVERY_AUCTION`, `BACKSTOP`, `FORCE_UNCROSS` | omitted when unset | — | How the trade came about; the engine sets it on every trade (absent only on prints from before it existed). CONTINUOUS for every match with an aggressor (a stop an uncross triggers included; the close's uncrosses trigger none); an uncross print (aggressor_side AUCTION) names its uncross: the scheduled opening or closing auction, a halted symbol's reopening, the restore of a crossed book on an engine without sessions, the closing backstop, or an operator's forced uncross. |
 | `auction_id` | `string` | omitted when unset | max_len 32 | The uncross this print belongs to: `auction.result.auction_id`. |
 | `trigger_order_id` | `string` | omitted when unset | max_len 64 | The aggressor's order id when the aggressor is a stop that has triggered; absent otherwise. |
 

@@ -9,13 +9,13 @@ Each experiment uses the same format:
 - Technical details (scope, outcome, verification)
 - Learning objective
 
-Experiments 1-15 are the original proposal, ordered from basic to very complex. Experiments 16-20 were added later (self-trade prevention, plus three further operational and observability tracks) and are appended after, not sorted into that difficulty ordering — see "Suggested progression path" below for where each one fits.
+Experiments 1-15 are the original proposal, ordered from basic to very complex. Experiments 16-20 were added later (self-trade prevention, plus three further operational and observability tracks) and are appended after, not sorted into that difficulty ordering; see "Suggested progression path" below for where each one fits.
 
 ## How to use this page
 
 !!! note "Statuses verified 2026-09-11, re-checked 2026-11-20"
     EduMatcher has moved a long way since these experiments were written, and
-    several of them have since been built — sometimes under different names
+    several of them have since been built: sometimes under different names
     than proposed here. Every `**Status:**` line below was re-checked against
     the code on those dates, and where something shipped, the status says where
     it lives and how it differs from the proposal. An experiment marked
@@ -30,9 +30,9 @@ Experiments 1-15 are the original proposal, ordered from basic to very complex. 
 
 
 
-## Experiment 1: Price-Time Priority Audit Trace
+## Experiment 1: Price-time priority audit trace
 
-**Status: Partially Implemented — re-checked 2026-11-20**
+**Status: Partially Implemented, re-checked 2026-11-20**
 
 The book now reports what it did beyond trades: `engine.trace.<SYM>` records,
 published for the audit trail only, give each order's queue position when it
@@ -57,7 +57,7 @@ New terms:
 
 - **Queue position**: The rank of a resting order among all orders at the same price on the same side. Orders that arrived earlier have a better (lower) rank and therefore have priority when a matching counterpart arrives.
 - **Fill priority**: The sequencing rule applied at match time. Price-time priority means: best price first, and among orders at the same price, earliest arrival time first.
-- **Alpha** (colloquial): A trader's statistical edge — any characteristic that improves their probability of profitable execution. In queue-based markets, a better queue position is itself a form of alpha because it raises fill probability at the target price without changing the price at all.
+- **Alpha** (colloquial): A trader's statistical edge, any characteristic that improves their probability of profitable execution. In queue-based markets, a better queue position is itself a form of alpha because it raises fill probability at the target price without changing the price at all.
 - **Adverse selection**: The risk that a fill occurs precisely because the counterpart has better information. An order that gets filled by an informed incoming order may find the price moves against the resting side immediately afterward. Understanding queue rank helps reason about when adverse selection is more or less likely.
 - **Execution quality**: How closely an actual fill matches the trader's intended price, timing, and quantity. Better queue position tends to improve execution quality because fills happen at the intended price before the market moves.
 
@@ -85,9 +85,9 @@ Understand deterministic matching and queue priority mechanics at a forensic lev
 
 
 
-## Experiment 2: Exchange Tick-Size Regime per Symbol
+## Experiment 2: Exchange tick-size regime per symbol
 
-**Status: Partially Implemented — Phase 2 Enhancement**
+**Status: Partially Implemented, Phase 2 Enhancement**
 
 *Current state* (re-checked 2026-11-20): `tick_decimals` per symbol exists in config, and prices are validated against it at every entry point (a price that is not a whole number of ticks raises `TickViolation` in `models/price.py` and is refused). New work: a tick size that is not a power of ten (`tick_size`, e.g. 0.05) and variable-tick bands that depend on the price level.
 
@@ -141,9 +141,9 @@ See how market design constraints shape order entry and liquidity formation.
 
 
 
-## Experiment 3: Session-Aware Order Entry Policy Matrix
+## Experiment 3: Session-aware order entry policy matrix
 
-**Status: Partially Implemented — Phase 2 Enhancement**
+**Status: Partially Implemented, Phase 2 Enhancement**
 
 *Current state*: Session states (PRE_OPEN, OPENING_AUCTION, CONTINUOUS, CLOSING_AUCTION, CLOSED) and phase checking exist. New work: add per-phase admissibility matrix for (order_type, TIF) combinations.
 
@@ -164,7 +164,7 @@ New terms:
     - `continuous`: normal order-by-order matching, the most common intra-day state.
     - `close`: wind-down period with restricted entry; typically only limit orders are accepted.
     - `halt`: all activity is frozen, usually due to a news event or circuit breaker.
-- **TIF (Time-In-Force)**: The policy controlling how long an order remains active. Common values across exchanges: `DAY` (expires at session end), `GTC` (Good Till Cancelled, survives across sessions), `IOC` (Immediate-or-Cancel: fill what you can right now, cancel any unfilled remainder), `FOK` (Fill-or-Kill: fill the entire quantity immediately or cancel entirely). In EduMatcher specifically, `IOC` and `FOK` are `OrderType` values, not `TIF` values — the real `TIF` enum has only `DAY`/`GTC`/`ATO`/`ATC` (see the Reference Manual glossary). The matrix below follows that split: `IOC` gets its own column rather than pairing with a `TIF`.
+- **TIF (Time-In-Force)**: The policy controlling how long an order remains active. Common values across exchanges: `DAY` (expires at session end), `GTC` (Good Till Cancelled, survives across sessions), `IOC` (Immediate-or-Cancel: fill what you can right now, cancel any unfilled remainder), `FOK` (Fill-or-Kill: fill the entire quantity immediately or cancel entirely). In EduMatcher specifically, `IOC` and `FOK` are `OrderType` values, not `TIF` values: the real `TIF` enum has only `DAY`/`GTC`/`ATO`/`ATC` (see the Reference Manual glossary). The matrix below follows that split: `IOC` gets its own column rather than pairing with a `TIF`.
 - **Order admissibility**: Whether a given order type, optionally with a TIF, is permitted during a given phase. For example, Market orders are blocked during pre-open because no reference price exists for a fair execution.
 - **Opening volatility**: The price instability at the start of the continuous session, caused by accumulated overnight orders. Session policies reduce this risk by restricting the most unpredictable order types until the auction establishes an opening price.
 
@@ -202,9 +202,9 @@ Understand how session design controls market behavior and participant risk.
 
 
 
-## Experiment 4: Per-Gateway Rate Limits and Burst Controls
+## Experiment 4: Per-gateway rate limits and burst controls
 
-**Status: Implemented (gateway layer) — verified 2026-09-11**
+**Status: Implemented (gateway layer), verified 2026-09-11**
 
 Rate limiting is enforced at the gateways rather than in the engine:
 `alf_gwy/gateway.py` and `balf_gwy/gateway.py` reject with `RATE_LIMITED`,
@@ -234,7 +234,7 @@ New terms:
 - **Queue stuffing**: A manipulative tactic where a participant floods the exchange with orders and cancels in rapid succession with no real intent to trade, in order to slow down competitor systems and exchange processing. Prohibited by most regulators.
 - **Fair access**: The principle that all market participants have equal opportunity to submit orders within their entitlements, without one participant's volume degrading the service seen by others.
 
-Rate limits protect fair access and market stability. Without them, a single misbehaving participant — or a bug in a trading algorithm — can degrade exchange performance for all others.
+Rate limits protect fair access and market stability. Without them, a single misbehaving participant (or a bug in a trading algorithm) can degrade exchange performance for all others.
 
 Technical details:
 
@@ -259,7 +259,7 @@ Learn the tradeoff between open access, fairness, and operational safety.
 
 
 
-## Experiment 5: Fee and Rebate Model (Maker-Taker)
+## Experiment 5: Fee and rebate model (maker-taker)
 
 **Status: Still Valid**
 
@@ -277,7 +277,7 @@ New terms:
 - **PnL (Profit and Loss)**: The net financial result of trading activity. **Gross PnL** is computed solely from fill prices and quantities (buy-sell price difference times quantity). **Net PnL** is gross PnL minus all fees paid plus all rebates received.
 - **Liquidity**: The ease with which a participant can buy or sell without significantly moving the price. High liquidity means tight spreads and large available quantities.
 - **Maker**: An order that *adds* liquidity to the book. A limit order that does not immediately match rests passively; when it is later filled by an incoming order, it is the maker side of that trade.
-- **Taker**: An order that *removes* liquidity from the book. Any order that matches immediately — market orders, or limit orders aggressive enough to cross the spread — is the taker side.
+- **Taker**: An order that *removes* liquidity from the book. Any order that matches immediately (market orders, or limit orders aggressive enough to cross the spread) is the taker side.
 - **Maker rebate**: A payment made by the exchange *to* the maker. The exchange pays this rebate to incentivize participants to post resting orders and provide continuous liquidity.
 - **Taker fee**: A charge levied by the exchange *on* the taker. It is the primary revenue source for exchanges using the maker-taker model. The taker fee is typically larger than the maker rebate, and the difference is the exchange's margin.
 - **Notional value**: The total monetary value of a trade: `price × quantity`. Fee rates are applied to this figure.
@@ -313,7 +313,7 @@ Understand execution economics beyond simple price and quantity.
 
 
 
-## Experiment 6: Realistic Cancel/Amend Latency Simulation
+## Experiment 6: Realistic cancel/amend latency simulation
 
 **Status: Still Valid**
 
@@ -332,7 +332,7 @@ New terms:
 - **Cancel latency risk**: The risk that a cancel request arrives at the engine *after* the order has already been filled, because a matching counterpart arrived in the same narrow time window. The cancel "loses the race" and the fill stands.
 - **Quote fade**: When a passive resting order is cancelled just before an incoming aggressive order would have matched it. From the aggressor's perspective, the liquidity appeared to be there but vanished. Quote fade is a significant friction in fast markets.
 - **Race condition**: A situation where the final outcome depends on the relative timing of two or more independent events. Cancel-vs-fill races are a major source of operational risk in live trading systems.
-- **Adverse selection (HFT context)**: When a fill occurs specifically because an informed participant's order arrived faster than the resting side's cancel. The resting participant is "picked off" — filled at a price that immediately moves against them.
+- **Adverse selection (HFT context)**: When a fill occurs specifically because an informed participant's order arrived faster than the resting side's cancel. The resting participant is "picked off": filled at a price that immediately moves against them.
 
 In a local simulation, all messages are processed in strict submission order with zero delay. This hides behavioral differences that are important in production: a cancel submitted 200µs before an aggressive order might arrive *after* it if the aggressive order takes a faster network path.
 
@@ -359,9 +359,9 @@ See how latency changes strategy outcomes and risk exposure.
 
 
 
-## Experiment 7: Full Order State Machine with Reason Codes
+## Experiment 7: Full order state machine with reason codes
 
-**Status: Partially Implemented — Phase 2 Enhancement**
+**Status: Partially Implemented, Phase 2 Enhancement**
 
 *Current state*: Order status enum (NEW, PARTIAL, FILLED, CANCELLED, REJECTED, EXPIRED) exists. New work: formalize state transition table, validate transitions, add machine-readable reason codes on all lifecycle events.
 
@@ -418,9 +418,9 @@ Understand order lifecycle reliability and protocol discipline.
 
 
 
-## Experiment 8: Market Data Channel Separation (Level 1 vs Level 2)
+## Experiment 8: Market data channel separation (level 1 vs level 2)
 
-**Status: Partially Implemented — Phase 2 Enhancement**
+**Status: Partially Implemented, Phase 2 Enhancement**
 
 *Current state* (re-checked 2026-11-20): depth metrics via `depth_snapshot()` are published as `depth.<symbol>` (`make_depth_msg`), and the external CALF feed already separates top of book (`TOP`) from market depth (`DEPTH`) as channels a client subscribes to separately. New work on the internal bus: introduce formal `book.l1.*` and `book.l2.*` topic namespaces with contract-enforced payloads, configurable publish cadence, and sequence counters per channel.
 
@@ -440,7 +440,7 @@ New terms:
 - **Top-of-book**: The single best price on each side (highest bid, lowest ask). Level 1 carries only this.
 - **Depth**: All price levels beyond the best bid and ask, showing available liquidity at each increment.
 - **Entitlement tier**: A subscription category that controls which data products a participant receives. Level 1 is cheap and widely distributed; Level 2 is more expensive and used by professionals. Separate channels allow the exchange to enforce and monetize this distinction.
-- **Strategy edge from depth data**: Knowing that a large resting order sits three ticks below the best bid can inform execution decisions — it signals a likely price support level. This information is not available from Level 1 alone.
+- **Strategy edge from depth data**: Knowing that a large resting order sits three ticks below the best bid can inform execution decisions; it signals a likely price support level. This information is not available from Level 1 alone.
 
 Technical details:
 
@@ -466,7 +466,7 @@ Understand market data product design and distribution tradeoffs.
 
 
 
-## Experiment 9: User and Account Domain Refactor
+## Experiment 9: User and account domain refactor
 
 **Status: Still Valid**
 
@@ -481,7 +481,7 @@ Financial explanation and motivation:
 
 New terms:
 
-- **Firm**: The legal entity — broker, market maker, or proprietary trading firm — that has a contractual relationship with the exchange. A firm has one or more trading accounts.
+- **Firm**: The legal entity (broker, market maker, or proprietary trading firm) that has a contractual relationship with the exchange. A firm has one or more trading accounts.
 - **Account**: A trading account owned by a firm. Risk limits, positions, fills, and PnL are all tracked at the account level. A firm may have multiple accounts for different desks, strategies, or regulatory purposes.
 - **Gateway (connection)**: The network session between a trading system and the exchange. A single account may have multiple gateways for redundancy (so that a network failure on one connection does not halt trading). Multiple accounts at the same firm may also share a single gateway connection.
 - **Risk boundary**: The unit at which position limits, notional limits, and loss limits are enforced. Real exchanges enforce at the account level, not the connection level. This means limits apply consistently regardless of which gateway submits the order.
@@ -513,19 +513,19 @@ Understand how real exchange participants are modeled beyond a single connection
 
 
 
-## Experiment 10: Kill Switch and Fat-Finger Controls
+## Experiment 10: Kill switch and fat-finger controls
 
-**Status: Largely Implemented — verified 2026-09-11**
+**Status: Largely Implemented, verified 2026-09-11**
 
 The kill switch shipped with three scopes, not the two proposed here:
 `risk.kill_switch` (per symbol), `risk.kill_switch_gateway`, and
 `risk.kill_switch_global`, each with a `command_id` that the resulting
 `order.cancelled` events carry so a post-mortem can join cancels back to
 the command that caused them. Fat-finger limits exist as `MAX_ORDER_QTY`,
-`MAX_ORDER_VALUE` and `COLLAR_BREACH` reject codes — the names differ from
+`MAX_ORDER_VALUE` and `COLLAR_BREACH` reject codes: the names differ from
 the `FAT_FINGER_*` ones proposed below, and the collar check subsumes
 `max_price_distance_ticks`. Still open: per-*account* scope (EduMatcher has
-no account domain — see Experiment 9) and a separate privileged auth token
+no account domain; see Experiment 9) and a separate privileged auth token
 for the kill message.
 
 *Current state*: Kill-switch gateway cancellation exists (`_handle_kill_switch()`). New work: hard-stop governance (privileged-only reset), notional value guards (`max_order_notional`), and price-distance guardrails (`max_price_distance_ticks`).
@@ -541,10 +541,10 @@ Financial explanation and motivation:
 
 New terms:
 
-- **Fat-finger error**: An accidental order entry mistake — for example, submitting 1,000,000 shares instead of 1,000, or a price of $0.01 instead of $100.01. Fat-finger events have caused multi-million dollar losses and temporary market disruptions on real venues.
+- **Fat-finger error**: An accidental order entry mistake, for example, submitting 1,000,000 shares instead of 1,000, or a price of $0.01 instead of $100.01. Fat-finger events have caused multi-million dollar losses and temporary market disruptions on real venues.
 - **Notional value**: The total monetary value of an order: `price × quantity`. A fat-finger check compares this against a configured maximum to catch orders that are impossibly large relative to normal activity.
 - **Price distance guardrail**: A check that rejects any order whose price is more than a configured number of ticks away from the current best price (or last trade price). This prevents orders accidentally submitted at the wrong end of the price scale from resting in the book.
-- **Kill switch**: An emergency mechanism — triggered by a risk manager or automated monitor — that immediately cancels all open orders for a gateway or account and blocks all further new orders until re-enabled by a privileged source.
+- **Kill switch**: An emergency mechanism (triggered by a risk manager or automated monitor) that immediately cancels all open orders for a gateway or account and blocks all further new orders until re-enabled by a privileged source.
 - **Hard stop**: A kill-switch state that cannot be reset by the gateway itself. Only a separate privileged process (the risk manager endpoint) can re-enable the gateway. This prevents a buggy algorithm from resetting its own kill switch.
 
 Technical details:
@@ -571,12 +571,12 @@ Learn real-time safety controls used in production trading systems.
 
 
 
-## Experiment 11: Drop Copy and Post-Trade Reconciliation Stream
+## Experiment 11: Drop copy and post-trade reconciliation stream
 
-**Status: Largely Implemented — verified 2026-09-11**
+**Status: Largely Implemented, verified 2026-09-11**
 
 Drop copy shipped as `drop_copy.event.{gateway_id}` with a session-global
-`seq`, plus `drop_copy.replay.{recipient_id}` for gap recovery — a live
+`seq`, plus `drop_copy.replay.{recipient_id}` for gap recovery: a live
 replay channel rather than the proposed end-of-session log file.
 Reconciliation is `pm-clearing-cli reconcile` rather than a standalone
 `dropcopy_reconcile.py`, and `pm-dc-gwy` relays the feed to external consumers
@@ -598,7 +598,7 @@ Financial explanation and motivation:
 New terms:
 
 - **Drop copy**: An independent, real-time copy of all order lifecycle events (new, acknowledged, filled, cancelled, expired) sent to a separate consumer. The name comes from the physical practice of "dropping" a carbon copy of each trade ticket for the operations desk. Drop copy is consumed by risk managers, compliance teams, and operations staff who monitor activity without being part of the trading strategy itself.
-- **Sequence number**: A monotonically increasing integer assigned to every drop-copy event in order. Recipients use sequence numbers to detect gaps — if event 1042 arrives after 1040, the recipient knows event 1041 is missing and must be requested.
+- **Sequence number**: A monotonically increasing integer assigned to every drop-copy event in order. Recipients use sequence numbers to detect gaps: if event 1042 arrives after 1040, the recipient knows event 1041 is missing and must be requested.
 - **Gap detection**: The process of identifying missing events in a numbered sequence. A sequence gap means a fill, cancel, or rejection may have been silently lost, creating a discrepancy between the exchange's record and the participant's record.
 - **Reconciliation** (post-trade): The end-of-day (or intra-day) process of comparing a participant's internal trade records against the exchange's official drop-copy records to find any discrepancies. Unresolved discrepancies must be escalated.
 - **Durable replay**: The ability to re-read past events from a stored log, in order, to recover state after a crash or fill in a detected gap.
@@ -626,7 +626,7 @@ Understand operational controls and post-trade integrity pipelines.
 
 
 
-## Experiment 12: Matching Mode Plug-in Layer (Pro-Rata vs Price-Time)
+## Experiment 12: Matching mode plug-in layer (pro-rata vs price-time)
 
 **Status: Still Valid**
 
@@ -635,7 +635,7 @@ Estimated effort: 4 to 7 days
 Gap vs real exchange: Different asset classes and venues use different allocation algorithms.
 
 Background:
-The current engine uses a single matching priority (price-time). Many real venues — particularly derivatives and fixed income — use alternative algorithms.
+The current engine uses a single matching priority (price-time). Many real venues (particularly derivatives and fixed income) use alternative algorithms.
 
 Financial explanation and motivation:
 
@@ -645,7 +645,7 @@ New terms:
 - **Pro-rata allocation**: An alternative matching rule common in derivatives markets. When a new order matches at a price where multiple resting orders exist, the incoming quantity is distributed *proportionally* to the resting size of each order at that price, regardless of arrival time.
     - Example: three resting orders at the same price with sizes 100, 200, 300 (total 600). An incoming order for 300 arrives. Allocations: 100 × (300/600) = 50, 200 × (300/600) = 100, 300 × (300/600) = 150.
     - Remainders from integer rounding are distributed to the largest under-allocated order(s) using price-time order as a tiebreak.
-- **Queue value**: Under price-time, being first in queue is extremely valuable. Under pro-rata, queue position does not matter — size is everything. This fundamentally changes who provides liquidity and how they manage resting orders.
+- **Queue value**: Under price-time, being first in queue is extremely valuable. Under pro-rata, queue position does not matter: size is everything. This fundamentally changes who provides liquidity and how they manage resting orders.
 - **Fill fragmentation**: The average number of separate fill events that a single incoming order generates. Price-time typically produces low fragmentation (starts with the first resting order). Pro-rata produces high fragmentation (splits across many resting orders). High fragmentation increases post-trade processing cost.
 - **Market maker economics under pro-rata**: Market makers are incentivized to post large resting sizes (to receive a larger proportional share of each fill). This tends to increase displayed liquidity but can also inflate book size without proportional depth improvement.
 
@@ -673,7 +673,7 @@ See how market design choices alter participant incentives and microstructure dy
 
 
 
-## Experiment 13: Cross-Product Risk and Portfolio Margin Approximation
+## Experiment 13: Cross-product risk and portfolio margin approximation
 
 **Status: Still Valid**
 
@@ -723,9 +723,9 @@ Understand portfolio-level risk governance in modern exchanges and clearing ecos
 
 
 
-## Experiment 14: Auction Imbalance Feed and Indicative Price Model
+## Experiment 14: Auction imbalance feed and indicative price model
 
-**Status: Implemented — verified 2026-09-11**
+**Status: Implemented, verified 2026-09-11**
 
 `auction.indicative.{symbol}` is published during call phases and
 `auction.result.{symbol}` at the uncross. The field names differ from the
@@ -779,7 +779,7 @@ Understand auction mechanics and pre-open/pre-close transparency products.
 
 
 
-## Experiment 15: Synthetic Orders Engine (Parent-Child Execution)
+## Experiment 15: Synthetic orders engine (parent-child execution)
 
 **Status: Still Valid**
 
@@ -794,7 +794,7 @@ Financial explanation and motivation:
 
 New terms:
 
-- **Parent order**: A high-level execution intent — for example, "buy 500,000 shares of AAPL over the next 60 minutes". The parent is not itself submitted to the exchange; it is the instruction given to an execution algorithm.
+- **Parent order**: A high-level execution intent, for example, "buy 500,000 shares of AAPL over the next 60 minutes". The parent is not itself submitted to the exchange; it is the instruction given to an execution algorithm.
 - **Child order**: A small individual order generated by the algorithm from the parent intent and submitted to the exchange. The sum of all child fills should approach the parent quantity over time.
 - **Market impact**: The adverse price movement caused by trading. A large order submitted all at once will push prices against the buyer (ask prices rise as the order consumes available sell liquidity). Slicing into children reduces this impact.
 - **Signaling risk**: The risk that other participants detect the pattern of systematic child orders and trade ahead of the parent, moving the price before execution completes. A buy child order every 30 seconds at a fixed size is detectable and exploitable.
@@ -832,8 +832,8 @@ Understand how high-level execution intent is translated into low-level exchange
 
 ## Suggested progression path
 
-1. **Phase 1 (Core)**: Complete Experiments 1, 4, 5, 6, 9, 12, 13, 14, 15 — these cover edge cases and advanced market design with no blockers. (4 and 14 have since shipped — see their own **Status** lines for what, if anything, remains.)
-2. **Phase 2 (Hardening)**: Tackle partially-implemented experiments: 2, 3, 7, 8, 10, 11 — these integrate with existing subsystems and add operational maturity.
+1. **Phase 1 (Core)**: Complete Experiments 1, 4, 5, 6, 9, 12, 13, 14, 15; these cover edge cases and advanced market design with no blockers. (4 and 14 have since shipped; see their own **Status** lines for what, if anything, remains.)
+2. **Phase 2 (Hardening)**: Tackle partially-implemented experiments: 2, 3, 7, 8, 10, 11; these integrate with existing subsystems and add operational maturity.
 3. **Phase 3 (New opportunities)**: Experiments 17–20 open new integration and observability tracks.
 
 This progression mirrors how real venues evolve: deterministic matching first, then control frameworks, then advanced market products. It reflects the experiments' original, pre-verification proposal; each experiment's own **Status** line is the authoritative word on what is actually left to build.
@@ -842,7 +842,7 @@ This progression mirrors how real venues evolve: deterministic matching first, t
 
 
 
-## Experiment 16: Self-Trade Prevention
+## Experiment 16: Self-trade prevention
 
 **Status: Already Implemented ✓**
 
@@ -895,9 +895,9 @@ Understand wash-trade prevention, regulatory compliance mechanics, and account i
 
 ---
 
-## Experiment 17: Statistics SQL Query CLI Layer
+## Experiment 17: Statistics SQL query CLI layer
 
-**Status: Largely Implemented — verified 2026-09-11**
+**Status: Largely Implemented, verified 2026-09-11**
 
 `pm-stats-cli` shipped with thirteen subcommands, among them `daily`,
 `trades`, `order-events`, `order-lifecycle`, `symbols`, `dates` and `gaps`, and
@@ -909,7 +909,7 @@ motivation, not as a description of the current state.
 `--format csv` has already shipped on `pm-stats-cli`, `pm-clearing-cli`
 and `pm-audit-cli` (`pm-log-cli` offers only `human`/`json`). Still open
 from the proposal: a single `daily-pnl` report that joins clearing P&L
-per gateway — `pnl` and `daily` exist as separate subcommands today, but
+per gateway; `pnl` and `daily` exist as separate subcommands today, but
 nothing joins them into one report.
 
 Difficulty: Intermediate
@@ -934,13 +934,13 @@ Technical details:
 
 - Add a new `pm-stats-query` or `pm-report` CLI command (or extend `pm-admin-cli` with subcommands).
 - Pre-build query templates for common reports:
-  - `daily-pnl [--date YYYY-MM-DD] [--gateway GATEWAY]` — gross and net PnL per account.
-  - `volume-by-symbol [--date YYYY-MM-DD] [--start-time HH:MM] [--end-time HH:MM]` — total notional and share volume.
-  - `gateway-activity [--gateway GATEWAY] [--date YYYY-MM-DD]` — order count, fill rate, rejection rate.
-  - `fills-by-symbol [--symbol SYMBOL] [--date YYYY-MM-DD]` — OHLC, volume, imbalance.
-  - `audit-trail [--gateway GATEWAY] [--date YYYY-MM-DD] [--symbol SYMBOL]` — full order lifecycle log.
+  - `daily-pnl [--date YYYY-MM-DD] [--gateway GATEWAY]`: gross and net PnL per account.
+  - `volume-by-symbol [--date YYYY-MM-DD] [--start-time HH:MM] [--end-time HH:MM]`: total notional and share volume.
+  - `gateway-activity [--gateway GATEWAY] [--date YYYY-MM-DD]`: order count, fill rate, rejection rate.
+  - `fills-by-symbol [--symbol SYMBOL] [--date YYYY-MM-DD]`: OHLC, volume, imbalance.
+  - `audit-trail [--gateway GATEWAY] [--date YYYY-MM-DD] [--symbol SYMBOL]`: full order lifecycle log.
 - Output format options: `--format json | csv | table` (table is the default for human readability).
-- Queries execute against the SQLite stats database; no custom aggregation logic needed — the DB schema already supports these views.
+- Queries execute against the SQLite stats database; no custom aggregation logic needed: the DB schema already supports these views.
 - Add optional `--limit N` to cap result row count (default: 10,000).
 
 Expected outcome:
@@ -957,14 +957,14 @@ Learning objective:
 Understand operational reporting patterns, data access abstraction, and human-centered CLI design.
 
 
-## Experiment 18: Drop Copy Durability and Restart Recovery
+## Experiment 18: Drop copy durability and restart recovery
 
-**Status: Partially Implemented — verified 2026-09-11**
+**Status: Partially Implemented, verified 2026-09-11**
 
 The *live* half exists: `drop_copy.replay.{recipient_id}` lets a subscriber
 recover a gap without a file, and `pm-dc-spy` is the tail-and-inspect tool
 the proposal calls `dropcopy_tail`. What is genuinely still open is the
-**durability** half this experiment is named for — there is no
+**durability** half this experiment is named for: there is no
 `data/dropcopy_YYYYMMDD.log`, no immutable rename at session close, and no
 sequence recovery from a file at startup. That is the interesting part of
 the exercise, and it is untouched.
@@ -1009,15 +1009,15 @@ Learning objective:
 Understand durability patterns, log rotation, and participant recovery workflows in high-availability systems.
 
 
-## Experiment 19: Cross-Host Operational Validation Matrix
+## Experiment 19: Cross-host operational validation matrix
 
-**Status: Still Valid — verified 2026-09-11**
+**Status: Still Valid, verified 2026-09-11**
 
 Cross-host deployment itself is designed and documented
 (`docs-design/EduMatcher-Cross-host-connection.md`, and the bind/connect
 split in `config.py`), but the *validation matrix* this experiment asks for
-— the same scenario replayed under single-host, LAN and latency-injected
-WAN topologies, with the final book state compared across all three — does
+(the same scenario replayed under single-host, LAN and latency-injected
+WAN topologies, with the final book state compared across all three) does
 not exist. That comparison is the whole point of the experiment.
 
 Difficulty: Intermediate
@@ -1063,14 +1063,14 @@ Learning objective:
 Understand distributed systems testing, latency-robust message ordering, and operational validation patterns.
 
 
-## Experiment 20: Installed-Mode vs. Source-Mode Parity Validation
+## Experiment 20: Installed-mode vs. source-mode parity validation
 
-**Status: Still Valid — verified 2026-09-11**
+**Status: Still Valid, verified 2026-09-11**
 
 `DATA_DIR` resolution distinguishes the two modes today
 (`config.py::_resolve_data_dir`, described in
 [Dev practice](010-development-practice.md)), and `pm-setup` bootstraps the installed
-layout — but there is no `test_mode_parity.py` asserting that the two modes
+layout, but there is no `test_mode_parity.py` asserting that the two modes
 produce identical audit logs and book state. The mechanism exists; the proof
 does not.
 

@@ -3,13 +3,13 @@
 !!! note "Learning objectives"
     After reading this page you will understand:
 
-    - How the nine container images, the compose overlays and the three layers
+    - How the ten container images, the compose overlays and the three layers
       of Makefile fit together
     - Where networking responsibility actually sits, and which of the several
       `127.0.0.1`/`0.0.0.0` knobs controls what
     - What is baked into an image at build time versus decided at start time,
       and the precedence order between the ways of setting each
-    - How a release turns one git tag into a wheel and nine multi-architecture
+    - How a release turns one git tag into a wheel and ten multi-architecture
       images
     - What maintenance this design will demand as the system grows, and where
       it will drift first
@@ -18,13 +18,13 @@
 
 ## Summary
 
-EduMatcher ships as **nine container images**. The backend and the six
+EduMatcher ships as **ten container images**. The backend and the seven
 backend-connected GUIs run as **one Compose project** (`config-gui` is opt-in,
 and `edumatcher-ai-sim` runs in a project of its own):
 
 | Image | Built from | Serves |
 |---|---|---|
-| `edumatcher` | `deployment/docker/` | Every `pm-*` process — engine, gateways, REST API |
+| `edumatcher` | `deployment/docker/` | Every `pm-*` process: engine, gateways, REST API |
 | `edumatcher-terminal-gui` | `web-apps/terminal-gui/` | TapeDeck (`pm-terminal`), port 8090 |
 | `edumatcher-log-gui` | `web-apps/log-gui/` | Log Operator Console (`pm-log-ui`), port 8091 |
 | `edumatcher-config-gui` | `web-apps/config-gui/` | Configuration GUI (`config-gui`), port 8092 |
@@ -33,9 +33,9 @@ and `edumatcher-ai-sim` runs in a project of its own):
 | `edumatcher-dash-gui` | `web-apps/dash-gui/` | Operator Dashboard (`pm-dash`), port 8095 |
 | `edumatcher-clearing-gui` | `web-apps/clearing-gui/` | Clearing client (`pm-clearing-ui`), port 8096 |
 | `edumatcher-audit-gui` | `web-apps/audit-gui/` | Audit review client (`pm-audit-ui`, ADMIN keys only), port 8097 |
-| `edumatcher-ai-sim` | `deployment/docker/`, stage `ai-sim` | The `edumatcher` image with the AI-trader simulation's defaults (`s300-sim`, profile `ai-sim`); run by `compose.ai-sim.yaml` with six of the GUIs, in a compose project of its own ([The Simulation Container](../../ai-traders/part-3-run-it/110-the-simulation-container.md)) |
+| `edumatcher-ai-sim` | `deployment/docker/`, stage `ai-sim` | The `edumatcher` image with the AI-trader simulation's defaults (`s300-sim`, profile `ai-sim`); run by `compose.ai-sim.yaml` with seven of the GUIs, in a compose project of its own ([The Simulation Container](../../ai-traders/part-3-run-it/110-the-simulation-container.md)) |
 
-The backend is one container by design — the engine's ZeroMQ bus binds
+The backend is one container by design: the engine's ZeroMQ bus binds
 loopback by default, so every `pm-*` process must share a network namespace,
 with `pm-opctl-cli` as the process manager inside it. The GUIs are separate
 containers that reach it over the Compose network.
@@ -77,13 +77,13 @@ There are three families of compose files. Only the first is for development.
 | File | Role | Standalone? | Started by |
 |---|---|---|---|
 | `deployment/docker/compose.yaml` | Base: the one `edumatcher` backend container, ports, `./data` volume, bind hosts | Yes | `make up`, `make up-all` |
-| `deployment/docker/compose.guis.yaml` | Overlay: the six backend-connected GUIs, built from `web-apps/`, in the **same project** so they reach `edumatcher:<port>` | No, needs the base | `make up-all` |
+| `deployment/docker/compose.guis.yaml` | Overlay: the seven backend-connected GUIs, built from `web-apps/`, in the **same project** so they reach `edumatcher:<port>` | No, needs the base | `make up-all` |
 | `deployment/docker/compose.config-gui.yaml` | Overlay: `config-gui`, which needs no backend | No | `make up-all CONFIG_GUI=1` |
 | `deployment/docker/compose.zmq.yaml` | Overlay: publish the raw ZeroMQ bus (5555-5559, 5601/5602, 5611) | No | `ZMQ=1` |
 | `deployment/docker/compose.ssh.yaml` | Overlay: sshd on `SSH_PORT` (default 2222) | No | `SSH=1` |
-| `deployment/docker/compose.ai-sim.yaml` | The AI-trader simulation and six GUIs, images from GHCR (the backend can be built locally with `LOCAL=1`) | Yes, ignores `.env` | `make up-sim` |
+| `deployment/docker/compose.ai-sim.yaml` | The AI-trader simulation and seven GUIs, images from GHCR (the backend can be built locally with `LOCAL=1`) | Yes, ignores `.env` | `make up-sim` |
 | `deployment/curl/compose.yaml`, `compose.zmq.yaml`, `compose.ai-sim.yaml` | Released twins of the files above, build-free, images from GHCR | Same as the twin; `compose.yaml` already includes the GUIs | `edumatcher.sh` |
-| `deployment/curl/compose.guis.yaml` | **Only** the seven GUIs, for an exchange running on the host (pipx install). Despite the name this is *not* a twin of the docker overlay | Yes | `edumatcher.sh` with `EM_STACK=guis` |
+| `deployment/curl/compose.guis.yaml` | **Only** the eight GUIs, for an exchange running on the host (pipx install). Despite the name this is *not* a twin of the docker overlay | Yes | `edumatcher.sh` with `EM_STACK=guis` |
 | `web-apps/<app>/docker-compose.yml` (+ `docker-compose.linux.yml`) | One GUI alone, talking to a backend **outside** compose via `host.docker.internal` (the Linux overlay adds the `host-gateway` mapping) | Yes | `make up` in the app, or `make up` in `web-apps/` |
 
 The decisive difference is networking. In the `deployment/` families every
@@ -99,11 +99,11 @@ flags, so you rarely type them: `make up-all ZMQ=1 CONFIG_GUI=1` runs
 `deployment/docker/` is the one you use while changing the code: it builds
 from your working tree. `deployment/curl/` is its released twin: identical
 wiring, no `build:` sections, images pulled by tag. Keeping those two in step
-is the main standing maintenance cost of this design — see
+is the main standing maintenance cost of this design; see
 [Part 6](#part-6-maintenance-burden).
 
 
-## Part 1 — How the Makefiles are structured
+## Part 1: How the Makefiles are structured
 
 There are three layers, and they answer three different questions.
 
@@ -118,7 +118,7 @@ flowchart TD
     C5["web-apps/book-gui/Makefile"]
     C6["web-apps/dash-gui/Makefile"]
 
-    A -->|"compose build/up across\nthe eight build contexts"| IMGS["nine images"]
+    A -->|"compose build/up across\nthe nine build contexts"| IMGS["ten images"]
     B -->|"make -C, one per app"| C1
     B --> C2
     B --> C3
@@ -134,14 +134,14 @@ flowchart TD
 
 | Layer | File | Owns | Use it when |
 |---|---|---|---|
-| **System** | `deployment/docker/Makefile` | The backend image, the web-app images (`build-guis`), and Compose across all six services. Data directory, profiles, configuration deployment, publishing | You want a working exchange with GUIs |
-| **Group** | `web-apps/Makefile` | Fanning out to three GUI Makefiles with a shared `VM_BACKEND_IP` | You run the GUIs against a backend that is *not* in the same Compose project — a Multipass VM, or a host install |
+| **System** | `deployment/docker/Makefile` | The backend image, the web-app images (`build-guis`), and Compose across all the services. Data directory, profiles, configuration deployment, publishing | You want a working exchange with GUIs |
+| **Group** | `web-apps/Makefile` | Fanning out to the GUI Makefiles with a shared `VM_BACKEND_IP` | You run the GUIs against a backend that is *not* in the same Compose project: a Multipass VM, or a host install |
 | **App** | `web-apps/<gui>/Makefile` | One application: npm workspace, its own image, its own compose file | You are developing that one GUI |
 
 The system layer does **not** call the group layer. It reaches the same
 Dockerfiles directly through `compose.guis.yaml`'s build contexts
-(`../../web-apps/<gui>`). That is deliberate — one Compose project is what
-puts every container on one network — but it does mean the GUI service
+(`../../web-apps/<gui>`). That is deliberate (one Compose project is what
+puts every container on one network), but it does mean the GUI service
 definitions exist in two places. See [Part 6](#part-6-maintenance-burden).
 
 ### What the app Makefiles give you
@@ -153,13 +153,13 @@ Each GUI Makefile has the same shape (`make help` in any of them):
 | npm workspace | `install`, `build`, `build-debug`, `typecheck`, `test`, `lint`, `format` |
 | Development servers | `dev`, `dev-web`, `dev-bridge` |
 | Container | `cbuild`, `up`, `down`, `restart`, `logs`, `ps` |
-| Distribution | `cdist` — an image exported as an `xz`-compressed tarball for offline delivery |
+| Distribution | `cdist`: an image exported as an `xz`-compressed tarball for offline delivery |
 | Registry | `ghcr-login`, `cpush`, `ghcr-logout` |
 
 The development servers are the interesting ones: `make dev` runs each app's
 Vite server and its bridge with hot reload, against the exchange running in
-containers. That inner loop — and the fact that `make up-all` will *not* pick
-up a web-app change on its own — is
+containers. That inner loop (and the fact that `make up-all` will *not* pick
+up a web-app change on its own) is
 [The Development Loop](020-development-workflow.md).
 
 !!! warning "Two different GHCR paths exist, and they tag differently"
@@ -184,7 +184,7 @@ Two collisions are worth committing to memory before you invent a third:
 already had a contradictory meaning one target away.
 
 
-## Part 2 — Networking: who is responsible for what
+## Part 2: Networking, who is responsible for what
 
 ### Bind address versus connect address
 
@@ -252,7 +252,7 @@ port does not already expose.
 
 All the services belong to one Compose project, so Compose puts them on one
 network and registers the backend under the service name, the container name
-*and* the hostname — all three resolve to the same address:
+*and* the hostname; all three resolve to the same address:
 
 ```console
 $ podman exec edumatcher-trader-gui getent hosts edumatcher
@@ -291,8 +291,8 @@ are `EXPOSE`d by the image but published by no compose file.
 The core plane is an internal bus. Every peer shares the backend's namespace,
 so loopback is both sufficient and the safer default; `ZMQ=1` widens it when
 you want `pm-calf-spy` or `pm-index-cli` attaching from the host. The service
-layer is the product's public surface — a listener nobody outside the
-namespace can reach is a listener that does not do its job — so it defaults
+layer is the product's public surface (a listener nobody outside the
+namespace can reach is a listener that does not do its job), so it defaults
 open, and the namespace plus `BIND_ADDR` provide the isolation.
 
 ### How a service listener resolves its bind host
@@ -335,7 +335,7 @@ The environment variable sits **above** the configuration file, which is the
 opposite of the usual ordering in this project and is the point: it is a
 deployment-wide switch that closes or redirects every service listener at once
 without editing a configuration that may belong to someone else. Both
-`compose.yaml` files set it to `0.0.0.0` explicitly — redundant against the
+`compose.yaml` files set it to `0.0.0.0` explicitly: redundant against the
 code default, but it means a user-supplied configuration that pins loopback
 still comes up reachable from the GUI containers. It is written as
 `${EDUMATCHER_GATEWAY_BIND_HOST:-0.0.0.0}`, so an operator can still pin one
@@ -365,14 +365,14 @@ supplied.
     `EDUMATCHER_GATEWAY_BIND_HOST=127.0.0.1` restores the old behaviour for a
     whole install in one variable. See `CHANGELOG.md`.
 
-## Part 3 — Build time versus run time
+## Part 3: Build time versus run time
 
 The single most common way to waste an hour here is to change something at run
 time that was decided at build time, or the reverse.
 
 | Decided at **build** time (baked into the image) | Decided at **run** time (changeable with a restart) |
 |---|---|
-| Which EduMatcher package is installed — local wheel, PyPI, or a pinned version | Which engine configuration is deployed (`EM_CONFIG`, `EM_CONFIG_FILE`) |
+| Which EduMatcher package is installed: local wheel, PyPI, or a pinned version | Which engine configuration is deployed (`EM_CONFIG`, `EM_CONFIG_FILE`) |
 | Whether `openssh-server` exists (`WITH_SSH`) | Whether `sshd` is started (`EM_SSH`, via `SSH=1`) |
 | The Python base image (`PYTHON_VERSION`) | Which process profile runs (`EM_PROFILE`) |
 | `EDUMATCHER_DATA_DIR=/data`, `PATH`, the entrypoint | Timezone (`TZ`) |
@@ -382,7 +382,7 @@ time that was decided at build time, or the reverse.
 
 The one that catches people is the SPA bundle: a change to any GUI's frontend
 needs an image rebuild. `make up-all` builds an image that is missing, but does
-not rebuild one that already exists — use `make build` or
+not rebuild one that already exists: use `make build` or
 `$(COMPOSE) ... build` when you have changed frontend source.
 
 ### Precedence when the same thing is settable in several places
@@ -435,18 +435,18 @@ from `web-apps/log-gui/.wheel/` (its Diagnostics view runs `pm-log-cli`), and
     A successful build prints
     `Installing local wheel: /tmp/wheel/edumatcher-<version>.whl`. If you see
     pip *downloading* `edumatcher` instead, the image contains a published
-    release and your source change is not in it — while everything else about
+    release and your source change is not in it, while everything else about
     the build looks fine. This exact failure mode has cost real debugging time
     on this project, from a path in the `RUN` step that did not match the
     `COPY` destination.
 
 
-## Part 4 — Starting and configuring the whole system
+## Part 4: Starting and configuring the whole system
 
 ```bash
 cd deployment/docker
 make build          # backend image from a wheel built out of this checkout
-make up-all         # exchange + the six backend-connected GUIs
+make up-all         # exchange + the seven backend-connected GUIs
 make down-all       # stop and remove everything
 ```
 
@@ -462,7 +462,7 @@ make down-all       # stop and remove everything
 | `CONTAINER_ENGINE=docker` | all | Force Docker when Podman is also installed |
 
 `make mounts` reports, for every container, which host directory is behind each
-path inside it and which image it came from — the fastest way to tell whether
+path inside it and which image it came from: the fastest way to tell whether
 the stack answering your ports is the one you started.
 
 The overlays are additive `-f` files, which is why they compose freely:
@@ -472,7 +472,7 @@ The overlays are additive `-f` files, which is why they compose freely:
 
 TapeDeck reads history through `pm-api-gwy` using the credential
 whose `gateway_id` is `null`. That key is **generated per engine
-configuration** — different in each example — and is issued on
+configuration**, different in each example, and is issued on
 the `dashboards` instance (8081), not `desk` (8080). It does not exist until
 the exchange has deployed its configuration, so it cannot be a compose default.
 
@@ -492,17 +492,17 @@ sequenceDiagram
 ```
 
 `deployment/curl/edumatcher.sh start` performs the identical sequence with the
-same extraction snippet — that logic lives in `edumatcher.sh` rather than in
+same extraction snippet: that logic lives in `edumatcher.sh` rather than in
 `install.sh` so there is one copy on the released path.
 
 A configuration with no read-only credential is not an error: the start
 continues and warns. The live CALF feed needs no key; only history does.
 
 
-## Part 5 — The release process
+## Part 5: The release process
 
-One git tag produces a wheel and nine multi-architecture images, all carrying
-the same version. That coupling is what lets `install.sh --version 1.0.0rc2rc1`
+One git tag produces a wheel and ten multi-architecture images, all carrying
+the same version. That coupling is what lets `install.sh --version 1.0.0`
 pin an entire system with one number.
 
 ```mermaid
@@ -530,7 +530,7 @@ Points a developer needs to know:
 
 **Each image is built twice, natively.** A single-runner build with
 `platforms: linux/amd64,linux/arm64` would emulate the foreign architecture
-under QEMU — seven Node images each running `npm ci` and a Vite build, which
+under QEMU: eight Node images each running `npm ci` and a Vite build, which
 turns a release into hours. Instead each `(image, arch)` pair builds on its own
 native runner and pushes **by digest only**; a merge job then joins the two
 digests into a manifest list and applies the tags. arm64 hosted runners are
@@ -538,10 +538,10 @@ generally available and free for public repositories.
 
 **The merge job selects digests by exact image prefix.** Each build job uploads
 its digest as an artifact named `digests-<image>-<arch>`, and the merge job
-collects them with a glob. `edumatcher` is a prefix of all six
+collects them with a glob. `edumatcher` is a prefix of all eight
 `edumatcher-*-gui` names, so that glob over-matches: the backend's merge job
-receives every image's digests. It therefore filters the downloaded files —
-each is named `<image>@<hex>` — by exact prefix, and asserts it ended up with
+receives every image's digests. It therefore filters the downloaded files
+(each is named `<image>@<hex>`) by exact prefix, and asserts it ended up with
 exactly two. Without the filter the backend asks the registry for a GUI's
 digest under `ghcr.io/…/edumatcher` and gets `not found`; without the count
 check, a missing architecture would publish a single-architecture image under
@@ -550,7 +550,7 @@ still works.
 
 **The backend's wheel is built inside the workflow**, not taken from PyPI.
 `publish-to-pypi.yml` fires on the same `release: published` event, so whether
-the new version has reached PyPI yet is a race — and losing it means shipping
+the new version has reached PyPI yet is a race, and losing it means shipping
 an image one release behind. The workflow runs `poetry build` and drops the
 wheel into `deployment/docker/.wheel/` before the image build.
 
@@ -559,26 +559,26 @@ never becomes what a new user gets by default. That is the same test
 `publish-to-pypi.yml` uses to choose between PyPI and TestPyPI.
 
 **`mkghrelease.sh` waits but does not push.** Its PHASE 6B polls
-`gh run view` for the image workflow — bounded by `IMAGE_WAIT_MINUTES`
-(default 30), skippable with `--skip-images` — and reports the nine image
+`gh run view` for the image workflow, bounded by `IMAGE_WAIT_MINUTES`
+(default 30), skippable with `--skip-images`, and reports the ten image
 references. If the workflow fails the GitHub release still exists; only the
 images are missing, and `gh workflow run publish-images.yml -f tag=vX.Y.Z`
 re-runs just that part.
 
 ### The manual escape hatch
 
-`make ghcr-push` in `deployment/docker/` builds the eight images other than `edumatcher-ai-sim` from your
+`make ghcr-push` in `deployment/docker/` builds the nine images other than `edumatcher-ai-sim` from your
 checkout and pushes them. It exists for when the workflow cannot run at all.
 
 ```bash
 export GITHUB_USER=<you> GHCR_TOKEN=<token with write:packages>
-make ghcr-push                              # all six, tagged :dev
+make ghcr-push                              # all nine, tagged :dev
 make ghcr-push TAG=0.20.6 FORCE=1 LATEST=1  # as a release tag
 ```
 
 It can only build for the architecture you are on. Pushing single-arch over a
 release tag **replaces the manifest list**, and users on the other
-architecture then get "no matching manifest" — a failure you will not observe,
+architecture then get "no matching manifest": a failure you will not observe,
 because your own machine still works. Hence `FORCE=1` for a release-looking
 tag, and `latest` never moving unless asked.
 
@@ -586,20 +586,20 @@ tag, and `latest` never moving unless asked.
 
 | Failure | Who sees it | What catches it |
 |---|---|---|
-| Image built from PyPI instead of the checkout | Nobody — it looks like a normal build | The `Installing local wheel:` line in the build output |
+| Image built from PyPI instead of the checkout | Nobody: it looks like a normal build | The `Installing local wheel:` line in the build output |
 | A tag published with only one architecture | Only users on the other architecture | The merge job's two-digest assertion |
 | GHCR packages left private | Everyone except the maintainer, who is already authenticated | Installing from a machine with no credentials |
 | A package that predates the workflow | Only that one image, and only in CI | `permission_denied: read_package` on push |
 
-A newly created GHCR package is private. Until each of the nine is made public
+A newly created GHCR package is private. Until each of the ten is made public
 in its package settings, `podman pull` fails for every user but you.
 
 ### A package the workflow did not create
 
 A package that a workflow pushes for the first time is linked to the repository
 automatically, and `GITHUB_TOKEN` can write to it from then on. A package that
-already existed — because someone pushed it by hand with a personal access
-token, for instance with a GUI's own `make cpush` — belongs to the *user*
+already existed (because someone pushed it by hand with a personal access
+token, for instance with a GUI's own `make cpush`) belongs to the *user*
 account and has no repository in its access list. `GITHUB_TOKEN` is scoped to
 the repository, so the push fails:
 
@@ -617,11 +617,11 @@ Deleting the package and letting the workflow recreate it works too, and loses
 whatever was published under it.
 
 This is another failure that only appears for images somebody published by
-hand before the workflow existed — which is one more reason not to use a
+hand before the workflow existed, which is one more reason not to use a
 per-app `cpush` as part of a release.
 
 
-## Part 6 — Maintenance burden
+## Part 6: Maintenance burden
 
 This design trades some duplication for a property that is hard to get any
 other way: one Compose project, therefore one network, therefore no host
@@ -632,22 +632,22 @@ section.
 
 Every place that has to change, in order:
 
-1. `web-apps/<new-gui>/` — Dockerfile, compose file, Makefile (copy the closest
+1. `web-apps/<new-gui>/`: Dockerfile, compose file, Makefile (copy the closest
    existing app; they are deliberately near-identical)
-2. `deployment/docker/compose.guis.yaml` — service definition pointing at
+2. `deployment/docker/compose.guis.yaml`: service definition pointing at
    `edumatcher:<port>`, **never** at a host address
-3. `deployment/curl/compose.yaml` — the same service, image from GHCR, no
+3. `deployment/curl/compose.yaml`: the same service, image from GHCR, no
    `build:` section
-4. `deployment/docker/Makefile` — add the image to `GUI_IMAGES`
-5. `.github/workflows/publish-images.yml` — add it to **both** matrices, the
+4. `deployment/docker/Makefile`: add the image to `GUI_IMAGES`
+5. `.github/workflows/publish-images.yml`: add it to **both** matrices, the
    `build` job's `image:` list and the `merge` job's. If the new name is a
    prefix of another image's name, or another's is a prefix of it, the digest
-   filter in the merge job already handles it — but check that the count
+   filter in the merge job already handles it, but check that the count
    assertion still expects one digest per architecture
-6. `deployment/docker/.env.example` and `deployment/curl/.env.example` — its
+6. `deployment/docker/.env.example` and `deployment/curl/.env.example`: its
    host port
-7. `deployment/curl/edumatcher.sh` — the `urls` output
-8. Docs — the port tables in
+7. `deployment/curl/edumatcher.sh`: the `urls` output
+8. Docs: the port tables in
    `../../operator-setup/part-1-install-and-deploy/010-installation.md`, `deployment/docker/README.md` and
    `deployment/curl/README.md`
 
@@ -685,25 +685,25 @@ PY
 ### Standing costs
 
 **Version coupling.** Every image carries the EduMatcher release version, so
-every release republishes all nine even when only the backend changed. That is
+every release republishes all ten even when only the backend changed. That is
 the price of "one tag names a coherent set" and is almost certainly the right
-trade — but it means a GUI-only fix still needs a full release.
+trade, but it means a GUI-only fix still needs a full release.
 
 **The GUI `package.json` versions are now decorative** for release purposes.
 They still drive `make cdist` and per-app `cpush`. If that divergence starts
 causing confusion, the fix is to stop versioning the apps independently rather
 than to reintroduce per-app tags into the release.
 
-**Build minutes grow linearly with images.** Eighteen build jobs today (nine
-images, two architectures); one more image makes it twenty. The GitHub Actions cache is scoped per
+**Build minutes grow linearly with images.** Twenty build jobs today (ten
+images, two architectures); one more image makes it twenty-two. The GitHub Actions cache is scoped per
 `(image, arch)`, so an unchanged app is cheap, but the matrix is not free.
 
 **The credential-lookup snippet is the fragile one.** It reads a specific shape
-out of the compiled configuration — `api_gateways.<name>.credentials[].gateway_id`.
+out of the compiled configuration: `api_gateways.<name>.credentials[].gateway_id`.
 A schema change there breaks three call sites that no test covers.
 
 
-## Part 7 — Troubleshooting
+## Part 7: Troubleshooting
 
 ### Two signals that look like proof and are not
 
@@ -787,14 +787,14 @@ this project more than once.
 |---|---|
 | `terminal-gui` shows a live book but empty history | `PM_TERMINAL_API_KEY` unset, or `API_GATEWAY_URL` pointing at 8080 where the read-only key is not valid |
 | `log-gui` shows live entries but no history | The `./data:/backend-data:ro` mount is missing or empty; the viewer needs the *file* `log.db`, not just the socket |
-| A source change has no effect | The image was built from PyPI — see the warning in [Part 3](#part-3-build-time-versus-run-time) |
+| A source change has no effect | The image was built from PyPI; see the warning in [Part 3](#part-3-build-time-versus-run-time) |
 | `no container with name or ID ... found` during `down` | podman-compose removes only what the named files declare; Docker Compose removes by project label and does not care. `down-all` adds the config-gui overlay only when that container exists |
-| A GUI shows data that predates this install | Another install's containers. `make mounts` / `./edumatcher.sh mounts` names the directory behind each container path. Both deployments use the same fixed container names and host ports, so compose leaves an existing one alone and serves you its exchange. `podman ps` — the image tells you which: `ghcr.io/...` is the released stack, `localhost/...` the source-built one. Both `start` paths now refuse this rather than attaching |
-| No health status in `podman ps` | Podman ignores the image `HEALTHCHECK` on OCI-format images. Nothing here depends on it — the Makefile sequences the phases itself |
+| A GUI shows data that predates this install | Another install's containers. `make mounts` / `./edumatcher.sh mounts` names the directory behind each container path. Both deployments use the same fixed container names and host ports, so compose leaves an existing one alone and serves you its exchange. `podman ps`: the image tells you which: `ghcr.io/...` is the released stack, `localhost/...` the source-built one. Both `start` paths now refuse this rather than attaching |
+| No health status in `podman ps` | Podman ignores the image `HEALTHCHECK` on OCI-format images. Nothing here depends on it: the Makefile sequences the phases itself |
 | `apt-get` fails with "Release file is not valid yet" | The podman-machine VM's clock has drifted behind after a host suspend. The Dockerfile passes `Acquire::Check-Date=false`, but fix the clock: it also skews the trading calendar and every timestamp in `log.db` |
 
 
-## Part 8 — What a genuine multi-host split would still need
+## Part 8: What a genuine multi-host split would still need
 
 Nothing in this section is implemented. It exists so the next person to take
 the deployment in that direction knows what is already in place.
@@ -817,7 +817,7 @@ before writing code.
 **No transport security or authentication.** ZeroMQ PUSH/PULL and PUB/SUB
 accept whatever connects. The loopback bind was an accidental safety net;
 making the bind host configurable removed it. Participants authenticate to the
-ALF/BALF *gateways*, and the engine trusts whatever a gateway forwards — an
+ALF/BALF *gateways*, and the engine trusts whatever a gateway forwards: an
 assumption that stops being free once port 5555 is reachable across a real
 network. TLS, ZeroMQ CURVE, or network ACLs are the options; none are
 implemented.
@@ -830,7 +830,7 @@ host. Several hosts means running the engine independently on each and wiring
 the variables by hand.
 
 **No cross-host health signalling.** `pm-opctl-cli health`'s built-in
-recorder entries — `stats`, `audit`, `clearing` and `index-srv` — run each
+recorder entries, `stats`, `audit`, `clearing` and `index-srv`, run each
 process's own `*-cli health -q`, which pings a health socket on loopback
 (5561–5564); the `monitor` entry runs `pm-monitor-cli health -q`, which waits
 for one of `pm-monitor`'s snapshots on 5611. That proves the process's loop is alive on *this* host; it says
@@ -867,13 +867,13 @@ discovers its address, nothing orchestrates the three hosts as one unit.
 
 ## Reference
 
-- `deployment/docker/README.md` — day-to-day usage of the source-built stack
-- `deployment/curl/README.md` — the released, pull-only deployment
-- [Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md) — the user-facing view of
+- `deployment/docker/README.md`: day-to-day usage of the source-built stack
+- `deployment/curl/README.md`: the released, pull-only deployment
+- [Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md): the user-facing view of
   the same material, including every flag and directory
-- [Processes, Environment and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — what each `pm-*` process does
+- [Processes, Environment and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md): what each `pm-*` process does
   and what the profiles contain
-- `docs-design/EduMatcher-Cross-host-connection.md` — an earlier, broader
+- `docs-design/EduMatcher-Cross-host-connection.md`: an earlier, broader
   *unimplemented* proposal for cross-host support: per-process `--bind-host`
   and `--engine-host` flags, a `primary`-IP auto-resolve, port-level
   environment overrides, and a `network:` section in `engine_config.yaml`.

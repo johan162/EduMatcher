@@ -139,6 +139,22 @@ class TestBalfExampleAgainstTheGateway:
         assert ack["cancel_reason_name"] == "SELF_MATCH_PREVENTED"
         assert ack["by_exchange"]
 
+    def test_an_unknown_cancel_code_means_the_exchange_cancelled(
+        self, balf: ModuleType
+    ) -> None:
+        """WP-REL35 (Q12): a later gateway may add cancel codes within BALF
+        version 1; the example names an unknown one by its number and still
+        reports the exchange's decision."""
+        frame = codec.build_cancel_ack(
+            client_order_id=7,
+            balf_order_id=42,
+            seq_no=2,
+            accepted=True,
+            cancel_reason=200,
+        )
+        ack = balf.parse_cancel_ack(balf.split_frame(frame)[1])
+        assert (ack["cancel_reason_name"], ack["by_exchange"]) == ("0xC8", True)
+
     def test_amend_ack(self, balf: ModuleType) -> None:
         frame = codec.build_amend_ack(
             client_order_id=7,
@@ -254,6 +270,8 @@ class TestBalfExampleAgainstTheGateway:
         assert "balf_parser.c self-test: OK" in out.stdout
         assert "SYMBOLS_UNAVAILABLE" in out.stdout
         assert "CANCEL_ACK" in out.stdout and "by=exchange" in out.stdout
+        # An unknown cancel code (WP-REL35, Q12): still the exchange's decision.
+        assert "by=exchange reason=200" in out.stdout
         assert "AMEND_ACK" in out.stdout
         assert "STOP_TRIGGERED order_id=42 AAPL TRAILING_STOP" in out.stdout
 

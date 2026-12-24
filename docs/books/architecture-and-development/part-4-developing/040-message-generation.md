@@ -14,7 +14,7 @@
       byte-for-byte deterministic for that guarantee to be worth anything
 
 !!! info "What is covered"
-    **Sixteen families are specified and adopted — every family there is**,
+    **Sixteen families are specified and adopted: every family there is**,
     covering 121 messages and 42 record types: `trade`, `order`, `session`, `book`, `log`, `index`,
     `risk`, `structure`, `quote`, `circuit_breaker`, `auction`, `drop_copy`,
     `admin`, `system`, `news` and `sim`. Each has a Python binding; `trade` and `order` also
@@ -25,22 +25,22 @@
     code, the engine, pm-index and pm-log-srv publish through it,
     `md_gateway/normaliser.py` projects through it, and the CALF and BALF
     example clients parse with the generated structs. **No topic appears as a
-    literal anywhere in `src/`** — including parameterised topics written as
+    literal anywhere in `src/`**, including parameterised topics written as
     f-strings.
 
     The drift check runs in CI and `make check`; compiled round-trip tests prove
     Python and C agree on both the text and binary wires.
 
     **`../../protocols-and-clients/part-5-message-reference/010-message-reference.md` is generated too.** Its
-    reference half — the topic index, the record types and one section per
-    message — is rendered from the spec, and `pm-msgen check` fails when the
+    reference half (the topic index, the record types and one section per
+    message) is rendered from the spec, and `pm-msgen check` fails when the
     page and the spec disagree. Its narrative half lives in
     `../../protocols-and-clients/part-5-message-reference/000-preamble.md`, which is hand-written and is where anything the spec
     cannot state belongs.
 
     Every producer reaches the wire through its generated builder except two
-    frames that opt out on purpose — the BALF `execution_report` and
-    `index.history`'s legacy-archive replay — which
+    frames that opt out on purpose (the BALF `execution_report` and
+    `index.history`'s legacy-archive replay), which
     `tests/test_msgen_adoption.py` pins.
 
 ## The problem
@@ -55,7 +55,7 @@ authoritative and none of which is checked against the others:
 | The documentation | `../../protocols-and-clients/part-5-message-reference/010-message-reference.md`, hand-maintained |
 
 Nothing links them. Rename a field on the publisher side and the subscriber
-keeps compiling, keeps running, and simply stops seeing the value — no error,
+keeps compiling, keeps running, and simply stops seeing the value: no error,
 just wrong. That is the failure class this tool removes.
 
 The fix is not more discipline. It is to make one file the source of truth and
@@ -165,7 +165,7 @@ A spec file has four top-level keys:
 | Key | Required | Meaning |
 |---|---|---|
 | `family` | yes | Must equal the filename stem: `heartbeat` → `spec/messages/heartbeat.yaml`. Also the topic root: `heartbeat.*` |
-| `version` | yes | Integer layout version, exposed as `FAMILY_VERSION` in the generated module. Increment when the change is **not backward-compatible** — a field removed, renamed, or its type changed. Adding an optional field or tightening a `validate:` rule does not require a bump. |
+| `version` | yes | Integer layout version, exposed as `FAMILY_VERSION` in the generated module. Increment when the change is **not backward-compatible**: a field removed, renamed, or its type changed. Adding an optional field or tightening a `validate:` rule does not require a bump. |
 | `types` | no | Named record type definitions shared across this family's messages. Referenced by `type: nested` and `type: list` fields. |
 | `messages` | yes | Ordered list of message definitions. |
 
@@ -199,8 +199,8 @@ topic constant.
 | `name` | yes | snake_case identifier. Becomes the suffix of every generated symbol: `make_<name>`, `parse_<name>`, `TOPIC_<NAME>` |
 | `topic` | yes* | Topic string, e.g. `"order.ack.{gateway_id}"`. May contain `{field_name}` parameters. Omit only for binary-only messages (`transport: [balf]`) that never touch the bus. |
 | `transport` | yes | List of transports this message uses. Names must exist in `spec/transports.yaml`. |
-| `doc` | yes | Documentation block — see sub-keys below. |
-| `fields` | yes | Ordered list of field definitions — see [Field keys](#field-keys). |
+| `doc` | yes | Documentation block; see sub-keys below. |
+| `fields` | yes | Ordered list of field definitions; see [Field keys](#field-keys). |
 | `encoding` | no | Per-transport binary or text projection details (`balf:`, `calf:`, `ralf:`). Required when a transport carries a non-JSON wire format. |
 
 The `doc:` block sub-keys:
@@ -218,15 +218,15 @@ The `doc:` block sub-keys:
 | Key | Meaning |
 |---|---|
 | `name` | snake_case identifier, unique within the message |
-| `type` | `string`, `int`, `float`, `bool`, `enum`, `ticks`, `nested`, `list`. `ticks` is an integer price in engine ticks — it generates the same `int` as `type: int` but makes the unit self-documenting and lets binary layout entries distinguish tick prices from plain integers |
+| `type` | `string`, `int`, `float`, `bool`, `enum`, `ticks`, `nested`, `list`. `ticks` is an integer price in engine ticks: it generates the same `int` as `type: int` but makes the unit self-documenting and lets binary layout entries distinguish tick prices from plain integers |
 | `ref` | for `nested`, and for a `list` **of records**: the name of a family-level entry under `types:` |
 | `item` | for a `list` **of scalars**: the element type. Exactly one of `ref` / `item` |
-| `required` | default `true`. A `required: false` field **must** say which presence regime it means — see below |
+| `required` | default `true`. A `required: false` field **must** say which presence regime it means; see below |
 | `default` | what a *producer* gets when it omits the field. Must be a legal value |
 | `nullable` | the value may be `None`; the key is still always emitted, as `null` |
 | `omit_when_none` | implies `nullable`, and **omits the key entirely** when the value is `None` |
 | `omit_when_empty` | strings and lists. Omits the key when the value is `""` / `[]` |
-| `parse_default` | what `from_dict` substitutes when the key is missing from an *inbound* payload. Need not be legal — see [Coercion vs validation](#coercion-and-validation-are-different-jobs) |
+| `parse_default` | what `from_dict` substitutes when the key is missing from an *inbound* payload. Need not be legal; see [Coercion vs validation](#coercion-and-validation-are-different-jobs) |
 | `unit` | required on every numeric field. One of `display_price`, `ticks`, `shares`, `epoch_seconds`, `epoch_nanos`, `duration_nanos`, `percent`, `dimensionless`, `money` |
 | `doc` | prose for the generated documentation and the `describe_*()` table |
 | `values` | required for `type: enum`; declaration order is authoritative |
@@ -268,9 +268,9 @@ guess which:
 
 Regime 4 keys on `""` rather than on `None`, and it is the one the codebase
 used most before any of this existed: 27 hand-written builders drop a key with
-`if x:`. It is deliberately narrow — **strings and lists only**, since on a
+`if x:`. It is deliberately narrow (**strings and lists only**, since on a
 number it would silently drop a legitimate zero and `""` is not a declared
-value of an enum — and it cannot be combined with either `omit_when_none` (a
+value of an enum), and it cannot be combined with either `omit_when_none` (a
 field omits on one or the other, not both) or `default` (the empty value *is*
 the absence here, so there is nothing for a default to supply). Both
 combinations are loader errors.
@@ -279,7 +279,7 @@ On a list it is exactly symmetric with the read: an optional list already
 reads back through `p.get(key, [])`, so absent and `[]` are the same value to
 every reader, and omitting one is the same statement as emitting the other.
 That makes it the regime for a field that only some variants of a record
-carry — `index`'s `HistoryRecord` is five archived shapes in one record, and
+carry: `index`'s `HistoryRecord` is five archived shapes in one record, and
 without it four of them would grow an `"constituents": []` they never had. A
 `min_items` above zero contradicts it and is a loader error: a list that must
 carry an item can never be empty, so the omission could never fire.
@@ -296,12 +296,12 @@ carry an item can never be empty, so the omission could never fire.
     so."* Emitting `null` would have been simpler grammar and a worse wire.
 
     One flag is enough because **absence and `null` are indistinguishable to
-    every reader here** — verified, not assumed: the engine's amend handler
+    every reader here**; verified, not assumed: the engine's amend handler
     does `payload.get("price")` and tests `is None`, never `in payload`. A
     protocol where presence itself carried meaning would need a third state,
     and this one does not.
 
-`validate()` rules apply only when a nullable field is set — `None` means "not
+`validate()` rules apply only when a nullable field is set: `None` means "not
 set", not "set to something invalid", so a `max_len` on an absent `client_tag`
 does not fire.
 
@@ -309,7 +309,7 @@ does not fire.
 
 `unit` never converts anything. It is documentation that the reviewer can see
 and the generator can print. It exists because `trade.executed.price` is
-display money while `trade_log.price` is ticks — a mismatch that cost a full
+display money while `trade_log.price` is ticks: a mismatch that cost a full
 session to untangle, and which no type system catches because both are numbers.
 Declaring it makes it reviewable.
 
@@ -393,7 +393,7 @@ A list of **scalars** uses `item:` instead of `ref:`:
 ```
 
 Absent and empty are the same thing to a list, so an optional one reads back as
-`[]` and needs no `default:` — declaring a non-empty one is an error, since it
+`[]` and needs no `default:`: declaring a non-empty one is an error, since it
 would put a value nobody chose on the wire. Scalar rules (`max_len`, `gt`,
 `pattern`, …) are rejected on a list: they would silently do nothing. A scalar
 list keeps its `make_*_unchecked`, since it embeds no record.
@@ -415,7 +415,7 @@ A message containing a record or a list also gets **no `make_*_unchecked`**.
 That builder is a dict literal and a record has no literal form; neither combo,
 OCO nor a book snapshot is a measured hot path, so omitting it is more honest
 than emitting a slow function under a name that promises speed. The omission is
-per message — a flat message in the same family still has one.
+per message: a flat message in the same family still has one.
 
 !!! note "Maps are not supported, deliberately"
     A spec that appears to need one is usually describing a message that should
@@ -456,7 +456,7 @@ transports:
     address_config_key: ENGINE_PUB_ADDR    # symbolic; resolved at runtime
 ```
 
-`address_config_key` must be a symbolic name, never a literal address — that is
+`address_config_key` must be a symbolic name, never a literal address: that is
 what keeps ports out of generated code. `pm-msgen lint` rejects anything that
 looks like `tcp://...`.
 
@@ -501,7 +501,7 @@ a flow sequence.
 | Offsets may not overlap or overrun `frame_size - 8` | Two fields sharing a byte is undecodable |
 | Every field needs a layout entry | A field with nowhere to go would silently never be sent |
 | `char[N]` must equal the field's `max_len` | Otherwise a legal value would not fit the frame the spec describes |
-| A binary enum needs a complete `enum_map` | A missing name is a value that cannot be encoded — discovered at runtime otherwise |
+| A binary enum needs a complete `enum_map` | A missing name is a value that cannot be encoded: discovered at runtime otherwise |
 | `msg_type` is unique per transport across all families | It is all a receiver has to tell frames apart |
 | A `repr` must be able to carry the field's type | `u64` cannot hold a string |
 
@@ -510,7 +510,7 @@ a flow sequence.
     16-byte string) instead of the correct `u64`, making it exactly 8 bytes too
     large on every message that carries one. Six message types were wrong.
     Nothing caught it because the example tested its parser only against frames
-    the same file built — it agreed with itself while disagreeing with the
+    the same file built: it agreed with itself while disagreeing with the
     gateway. The coverage rule would have rejected the spec at load time:
     `body byte(s) 48-55 are not covered by any layout entry`.
 
@@ -544,7 +544,7 @@ reading a single field.
     bindings refuse rather than guess.
 
 In C the same message is a struct whose types say what the values *are*, not
-what carries them — a scaled `i64` price becomes a `double`, an enum byte
+what carries them; a scaled `i64` price becomes a `double`, an enum byte
 becomes an enum:
 
 ```c
@@ -558,19 +558,19 @@ edu_execution_report_side_to_str(er.side);   /* "BUY" */
 ```
 
 Values are read byte-wise rather than through a cast, because BALF bodies are
-packed rather than aligned — `side` sits at body offset 48 with no padding —
+packed rather than aligned (`side` sits at body offset 48 with no padding),
 and a misaligned cast is undefined behaviour.
 
 ## Projections: one event, several shapes
 
 The three client-facing encodings of a trade are **not the same fields under
-three names**. They are different *projections* of the engine's payload — a
+three names**. They are different *projections* of the engine's payload, a
 subset of fields, each renamed, some supplied by the gateway rather than the
 message:
 
 | Field (bus `trade.executed`) | bus JSON | CALF `TRADE` | RALF `EXEC` |
 |---|---|---|---|
-| `id` | `id` | — not on the public feed | `EXEC_ID`, `MATCH_ID` |
+| `id` | `id` |not on the public feed | `EXEC_ID`, `MATCH_ID` |
 | `symbol` | `symbol` | `SYM` (gateway) | `SYM` (gateway) |
 | `buy_order_id` | `buy_order_id` | — | `BUY_ORDER_ID` |
 | `price` | `price` | `PX` | `PX` |
@@ -594,7 +594,7 @@ A transport is declared with three keys:
 
 !!! warning "A topic parameter is dropped from the bus payload by default"
     `order.ack.{gateway_id}` names the gateway in its topic and does **not**
-    repeat it in the body, which is what the hand-written builder did — so that
+    repeat it in the body, which is what the hand-written builder did, so that
     is the default.
 
     `book.{symbol}` is the other case: `OrderBook.snapshot()` puts `symbol` in
@@ -627,7 +627,7 @@ project_trade_executed_calf(payload)
 `project_*` takes a **payload mapping and reads only the fields this transport
 carries**. That matters more than it looks: a CALF gateway holds a trade with
 three relevant fields, and requiring it to supply `id`, `buy_order_id` and the
-rest — which CALF drops — would re-couple exactly the surfaces the projection
+rest, which CALF drops, would re-couple exactly the surfaces the projection
 model separates. A projection is a subset, so it depends on a subset.
 
 ```python
@@ -663,7 +663,7 @@ docs/examples/generated/
     edumatcher_trade.h/.c      generated from spec/messages/trade.yaml
 ```
 
-`edumatcher_msg.h` is the C counterpart of `_runtime.py` — the one file there
+`edumatcher_msg.h` is the C counterpart of `_runtime.py`: the one file there
 that is *not* generated.
 
 ### What a projection looks like in C
@@ -692,12 +692,12 @@ const char *edu_trade_executed_aggressor_side_to_str(
 Three fields, not eleven: **a C struct mirrors what its transport carries**, not
 the internal bus payload. C clients speak CALF and never see the bus.
 
-Fixed-size buffers, no allocation, `int` returns — matching the hand-written
+Fixed-size buffers, no allocation, `int` returns: matching the hand-written
 example clients, so generated code drops in beside them. A `string` field
 becomes `char name[max_len + 1]`, which is why `validate.max_len` is mandatory
 for any string reaching an external transport.
 
-### Example 7 — reading a trade in C
+### Example 7: reading a trade in C
 
 ```c
 #include "edumatcher_trade.h"
@@ -761,7 +761,7 @@ generated BALF parser reimplements.
 
 !!! danger "A return code is a per-function contract, not a global registry"
     `calf_parser.c`'s hand-written `calf_parse_line` **also** returns `-1`..`-6`,
-    with entirely different meanings — its `-4` is "too many fields", not
+    with entirely different meanings: its `-4` is "too many fields", not
     "unknown msg_type", and its `-6` is "empty field key".
 
     So check each call's result against the function you called, and use
@@ -770,8 +770,8 @@ generated BALF parser reimplements.
 
 ## How the two bindings are kept honest
 
-`tests/test_msgen_calf_roundtrip.py` compiles the **committed generated C** —
-the same files `docs/examples/calf` links against — with
+`tests/test_msgen_calf_roundtrip.py` compiles the **committed generated C**
+(the same files `docs/examples/calf` links against) with
 `-Wall -Wextra -pedantic -Werror`, feeds it lines built by the **committed
 generated Python** projection, and compares field by field. It also asserts
 that C and Python reject the same values.
@@ -780,7 +780,7 @@ This is the property no test in this repository could previously state: not
 "the generator works", but "a C client and a Python publisher read the same
 bytes the same way".
 
-It follows `test_alf_examples.py` — `shutil.which("cc")` plus `pytest.skip`, no
+It follows `test_alf_examples.py`: `shutil.which("cc")` plus `pytest.skip`, no
 new dependency and no marker. `cffi` is not a dependency, the skip pattern makes
 a marker redundant, and `ubuntu-latest` ships a compiler.
 
@@ -798,14 +798,14 @@ Everything below uses the committed `trade` family. Import from
 | `is_trade_executed(topic)` | topic test, for messages with no parameters |
 | `topic_*()` / `PREFIX_*` / `match_*()` | build, subscribe and destructure a *parameterised* topic |
 | `make_trade_executed(**kw)` | coerce, validate, return the two bus frames |
-| `make_trade_executed_unchecked(**kw)` | identical frames, no validation — hot paths only. **Not emitted** for a message carrying a `nested` or `list` field |
+| `make_trade_executed_unchecked(**kw)` | identical frames, no validation: hot paths only. **Not emitted** for a message carrying a `nested` or `list` field |
 | `parse_trade_executed(frames)` | frames to a validated object |
 | `.from_dict()` / `.to_dict()` | interop with existing dict-based code |
 | `.validate()` | standalone strictness check |
 | `describe_trade_executed()` | field metadata at runtime, for spy tools |
 | `FAMILY`, `FAMILY_VERSION`, `FAMILY_TOPICS` | registry, for routers |
 
-### Example 1 — publishing
+### Example 1: publishing
 
 ```python
 from edumatcher.models.generated.trade import make_trade_executed
@@ -831,7 +831,7 @@ publisher.send_multipart(frames)
 ```
 
 `make_*` returns **exactly two frames**: topic and payload. The third is added
-at publish time by the wrappers in `messaging/bus.py`, never by `make_*` —
+at publish time by the wrappers in `messaging/bus.py`, never by `make_*`;
 adding it here would double-stamp every message:
 
 | Frame | Added by | Contains |
@@ -849,7 +849,7 @@ envelope alone. `models/message.py` reads both shapes:
     same as the hand-written factory does. A missing required field raises
     `KeyError`, matching the existing payload classes.
 
-### Example 2 — consuming
+### Example 2: consuming
 
 ```python
 from edumatcher.models.generated.trade import (
@@ -869,10 +869,10 @@ if is_trade_executed(topic):
 `parse_*` coerces *and* validates, so a malformed payload raises
 `MessageValidationError` at the boundary rather than producing a plausible-
 looking object that fails somewhere deeper. It reads only the first two frames,
-so a message carrying a sequence and a causal envelope parses unchanged — which
+so a message carrying a sequence and a causal envelope parses unchanged, which
 is why neither addition needed a single consumer to change.
 
-### Example 3 — validating without parsing
+### Example 3: validating without parsing
 
 You often have a payload dict already (from a log, a replay file, a database
 row). Skip the frames:
@@ -890,7 +890,7 @@ except MessageValidationError as exc:
 
 This split is the whole point of the next section.
 
-### Example 4 — subscribing without a topic literal
+### Example 4: subscribing without a topic literal
 
 For a parameterised topic the generator emits three helpers, which is what
 removes hand-typed topic strings from subscribers:
@@ -915,12 +915,12 @@ sock.send_multipart(encode(topic_order_ack("GW1"), payload))
 
 !!! warning "Why a single segment, not a greedy match"
     `match_*` matches a single dot-delimited segment. A greedy `.+` would make
-    `order.ack.GW1.extra` match and return `"GW1.extra"` — a subtly wrong
+    `order.ack.GW1.extra` match and return `"GW1.extra"`: a subtly wrong
     gateway id rather than a clean `None`. The generated pattern is
     `order\.ack\.(?P<gateway_id>[^.]+)`, applied with `fullmatch`, so it is
     anchored at both ends.
 
-### Example 5 — runtime field metadata
+### Example 5: runtime field metadata
 
 `describe_*()` returns the spec's own field table, which is what lets a spy or
 pretty-printer render units and constraints without hard-coding them:
@@ -946,7 +946,7 @@ for field in describe_trade_executed():
 # ...
 ```
 
-### Example 6 — the hot path
+### Example 6: the hot path
 
 `make_*` validates on every call. The engine publishes per match, and the perf
 notes are explicit about microseconds, so the generator also emits a
@@ -959,7 +959,7 @@ from edumatcher.models.generated.trade import make_trade_executed_unchecked
 self.pub_sock.send_multipart(make_trade_executed_unchecked(**trade.to_wire()))
 ```
 
-`Trade.to_wire()` is where the model-to-wire conversion lives — `price` is
+`Trade.to_wire()` is where the model-to-wire conversion lives: `price` is
 **ticks** on the model and **display money** on the wire, and the scale comes
 from the tick registry keyed on the symbol, never from `Trade.tick_decimals`
 (which `Trade.create` defaults to 2 and the engine never sets, so it is wrong
@@ -972,8 +972,8 @@ dict of uncertain provenance, while `make_*_unchecked` takes **explicit
 keyword-only typed parameters**, so a typo is a `TypeError` at the call site
 rather than a missing key on the wire.
 
-The two produce **byte-identical frames** for any input — not just valid input
-— which is the only thing that makes the unchecked variant safe to reach for.
+The two produce **byte-identical frames** for any input, not just valid input,
+which is the only thing that makes the unchecked variant safe to reach for.
 See [the cost of the hot path](#the-cost-of-the-hot-path) for why it is built
 the way it is.
 
@@ -992,7 +992,7 @@ can make the system *worse*, so the decision was measured rather than assumed.
 |---|---|---|---|
 | the hand-written dict literal it replaced | 0.96 | — | n/a |
 | generated dict literal, **no** coercion | 1.12 | +0.16 | **No** |
-| **generated dict literal, inline coercion** — what ships | **1.47** | **+0.50** | Yes |
+| **generated dict literal, inline coercion**: what ships | **1.47** | **+0.50** | Yes |
 | via `from_dict` → dataclass → `to_dict` | 4.03 | +3.08 | Yes |
 
 Two things fell out of that table, both of which changed the implementation:
@@ -1003,42 +1003,42 @@ agree, and it costs +3.1 µs. `perf-notes.md` records publication optimisations
 worth 0.2–1.0 µs *each*; this would have undone all of them several times over.
 A function whose entire purpose is "measured hot paths only" cannot be 4× slower
 than the code it replaces. So `make_*_unchecked` is generated as a direct dict
-literal with the topic pre-encoded at import — the same optimisation the
+literal with the topic pre-encoded at import: the same optimisation the
 engine's own `_TRADE_TOPIC` constant was, now generated instead of hand-written.
 
 **Dropping coercion was tempting and wrong.** It saves a further 0.34 µs, and
 the engine already passes correctly-typed values, so it looks free. It is not:
 `make_*_unchecked(price=100)` would then put `100` on the wire where `make_*`
-puts `100.0`. And mypy does **not** catch it — `int` is promotable to `float`,
+puts `100.0`. And mypy does **not** catch it: `int` is promotable to `float`,
 so `price=100` against `price: float` type-checks clean. That is a silent
 divergence between two functions documented as producing identical frames,
 which is the exact failure class in [The problem](#the-problem). The 0.34 µs is
 paid.
 
 `tests/test_msgen_trade_perf.py` (marker `perf`, deselected by default) guards
-against a reversion to the 4× shape. Its threshold is deliberately loose — 3×,
-against a measured 1.5× — because it is a guard, not a benchmark, and CI timing
+against a reversion to the 4× shape. Its threshold is deliberately loose: 3×,
+against a measured 1.5×, because it is a guard, not a benchmark, and CI timing
 is noisy.
 
 !!! question "Could the generated code be as fast as the hand-written literal?"
     **No, and the reason is structural rather than a shortcoming of the
     emitter.** The short version:
 
-    - **~53 % of the original call was already `orjson`** — 0.51 µs of 0.96.
+    - **~53 % of the original call was already `orjson`**: 0.51 µs of 0.96.
       That half is untouched either way.
     - **+0.165 µs is the cost of having a function at all**: a frame push and
       eleven keyword bindings, versus a literal the compiler inlines at the call
       site. A shared definition is a call; a copied one is not. This is the
       floor for any generated builder.
     - **+0.393 µs is coercion**, and it is *call overhead* (~36 ns × 11), not
-      conversion work — `str()` on a `str` returns the argument unchanged.
+      conversion work: `str()` on a `str` returns the argument unchanged.
 
     One real optimisation remains: coercing only the numeric fields halves the
     overhead to +0.27 µs, because a type checker already rejects `int`-where-`str`
     and `float`-where-`int`; it cannot reject `int`-where-`float` or
     `bool`-where-`int`. It is not applied because it weakens `_unchecked`'s
     "byte-identical for any input" promise to "for input a type checker has
-    seen" — `make_*_unchecked(**payload_dict)` defeats it.
+    seen": `make_*_unchecked(**payload_dict)` defeats it.
 
     Also measured and worth knowing: replacing the coercion call with a
     `price.__class__ is float` test is **slower**, not faster.
@@ -1060,13 +1060,13 @@ def make_trade_msg(trade_dict: dict[str, Any]) -> list[bytes]:
 Byte-identical output, with **one deliberate behaviour change: it now
 validates.** A zero price, or a payload with no `aggressor_side`, previously
 went out on the wire without complaint and now raises
-`MessageValidationError`. That is the point — producers are held to the
-contract — and because the error subclasses `ValueError`, callers already
+`MessageValidationError`. That is the point: producers are held to the
+contract, and because the error subclasses `ValueError`, callers already
 guarding with `except ValueError` keep working.
 
 !!! warning "This is the change most likely to surprise you"
     If something that used to publish now raises, it was publishing something
-    the spec says is invalid. Fix the producer, or — if the spec is wrong —
+    the spec says is invalid. Fix the producer, or, if the spec is wrong,
     fix the spec. Do not reach for `make_*_unchecked` to make the error go
     away; that variant is for measured hot paths, not for silencing a real
     finding.
@@ -1074,23 +1074,23 @@ guarding with `except ValueError` keep working.
 ### The producer itself
 
 Replacing an inline dict literal with a generated builder removes the field
-list from the producer — it now lives only in the spec. That is where the value
+list from the producer: it now lives only in the spec. That is where the value
 is: adding a field to a message becomes one edit to its `.yaml`, and the C
 clients pick it up too.
 
 Published **key order may change** as a side effect. No consumer can observe
-this — JSON objects are unordered and every reader uses `.get` — which is why a
+this (JSON objects are unordered and every reader uses `.get`), which is why a
 wire-compatibility test for a producer asserts equal keys and values rather than
 equal bytes.
 
 ### A recorder: topic constant, not the parser
 
-Adopt the **topic constant** everywhere — it is pure gain and zero risk: a topic
+Adopt the **topic constant** everywhere; it is pure gain and zero risk: a topic
 rename in the spec then reaches the subscriber instead of silently leaving it
 subscribed to a topic nobody publishes.
 
 Do **not** reflexively adopt `parse_*`. A statistics recorder or archive
-replayer is often deliberately tolerant — skipping a partial print, falling back
+replayer is often deliberately tolerant: skipping a partial print, falling back
 to receipt time for a missing timestamp, accepting a non-numeric id. `parse_*`
 validates, so adopting it there would make the recorder **raise** on inputs it
 handles on purpose.
@@ -1110,7 +1110,7 @@ deliberate.
 | Function | Coerces? | Validates? |
 |---|---|---|
 | `from_dict(payload)` | **yes** | **no** |
-| `validate()` | no | **yes** — the only strictness gate |
+| `validate()` | no | **yes**: the only strictness gate |
 | `make_*(**kw)` | yes | yes |
 | `make_*_unchecked(**kw)` | yes | no |
 | `parse_*(frames)` | yes | yes |
@@ -1150,7 +1150,7 @@ Four consequences worth spelling out:
 2. **Every published message is checked**, and the engine already always
    supplies a real value.
 3. **`""` never becomes a permanent part of the contract.** Had the spec
-   declared it a legal enum value, it would have to become a C enum member —
+   declared it a legal enum value, it would have to become a C enum member:
    an invented `EDU_AGG_UNKNOWN` sentinel exporting the accident into a second
    language and freezing it in a wire format.
 4. **The `""` population becomes countable.** Run `validate()` over the clearing
@@ -1191,7 +1191,7 @@ Run `pm-msgen generate` and commit the result.
 !!! warning "Determinism is not optional"
     The check only works if generation is byte-identical for an unchanged spec,
     run twice, on any machine. A generator that occasionally reorders its own
-    output turns the check into a source of flaky CI failures — which is worse
+    output turns the check into a source of flaky CI failures, which is worse
     than not having it.
 
     The emitter therefore walks spec declaration order everywhere, never
@@ -1209,7 +1209,7 @@ Run `pm-msgen generate` and commit the result.
 
 !!! note "Why CI invokes the module, not the `pm-msgen` script"
     The `code-check` job installs with `install-root: 'false'` (`--no-root`), so
-    the project's console scripts are not on `PATH` — only its dependencies are.
+    the project's console scripts are not on `PATH`, only its dependencies are.
     `pyyaml` is a main dependency and *is* installed, so the module form works.
     "Simplifying" that step to `poetry run pm-msgen check` would fail with
     `command not found` instead of a drift report;
@@ -1225,7 +1225,7 @@ refactor without anything noticing is not a guarantee.
 A few decisions that look odd until you know the reason:
 
 **It is already `black`-formatted, and `black` is never invoked.** The emitter
-reproduces black's rules directly — double quotes, two blank lines around
+reproduces black's rules directly: double quotes, two blank lines around
 top-level definitions, a call exploded across lines only when the single-line
 form would exceed 88 columns. Running black at generation time would make the
 output depend on the installed black version, reintroducing exactly the flaky-
@@ -1233,14 +1233,14 @@ check risk the previous section is about.
 
 **An enum is not always a `Literal`.** `aggressor_side` is annotated `str`, not
 `Literal["BUY", "SELL", "AUCTION"]`, because its `parse_default` of `""` is
-outside those values — `from_dict` can legitimately produce it. Annotating it
+outside those values: `from_dict` can legitimately produce it. Annotating it
 `Literal` anyway would make the type a lie that every call site has to silence
 with a `type: ignore`. Narrowing is `validate()`'s job. An enum *without* a
 non-conforming `parse_default` does get a proper `Literal`.
 
 **Regex patterns are module constants, interpolated by object.** A validation
 message reads `{_TRADE_EXECUTED_ID_RE.pattern!r}` rather than embedding the
-pattern text, because a spec pattern may contain quotes or braces — either of
+pattern text, because a spec pattern may contain quotes or braces, either of
 which would break the f-string that carried it.
 
 ## Migrating a family's topic literals
@@ -1260,7 +1260,7 @@ trade: 26 literal(s) in 14 module(s)
 26 literal(s) remaining across 14 module(s)
 ```
 
-Migrating them is mechanical — the literal becomes the generated constant:
+Migrating them is mechanical; the literal becomes the generated constant:
 
 ```python
 from edumatcher.models.generated.trade import TOPIC_TRADE_EXECUTED
@@ -1277,7 +1277,7 @@ merging quietly. `trade` and `order` are at zero today.
 
 !!! tip "Why the constant and not just a shared string"
     Both give you one definition. Only the generated constant is *checked
-    against the spec* — rename the topic in `trade.yaml`, regenerate, and every
+    against the spec*: rename the topic in `trade.yaml`, regenerate, and every
     subscriber picks it up; forget to regenerate and `pm-msgen check` fails the
     build. A hand-written `TRADE_TOPIC = "trade.executed"` in some constants
     module would drift from the spec exactly like the literals did.
@@ -1286,7 +1286,7 @@ merging quietly. `trade` and `order` are at zero today.
 
 | File | Covers |
 |---|---|
-| `tests/test_msgen_spec.py` | the loader and its strictness — every rejection is a test |
+| `tests/test_msgen_spec.py` | the loader and its strictness: every rejection is a test |
 | `tests/test_msgen_python.py` | determinism, drift detection, parameterised topics, every `validate` rule |
 | `tests/test_msgen_trade_wire_compat.py` | wire compatibility between a producer and its generated builder |
 | `tests/test_msgen_trade_perf.py` | hot-path budget (marker `perf`, deselected by default) |
@@ -1321,7 +1321,7 @@ What it does not, and will not:
 - **Stateful normalisation.** `normalise_trade` now calls the generated
   projection for its `{PX, QTY, SIDE}` map, but the top-of-book cache it
   updates on every trade, and the delta suppression around it, stay
-  hand-written — as do `ralf_gateway`'s per-symbol execution counts. Drawing
+  hand-written, as do `ralf_gateway`'s per-symbol execution counts. Drawing
   the line at "the generator owns the field map, the gateway owns the state"
   is what keeps this a message-shape tool rather than a second gateway.
 - **How a client should render a value.** The generated struct gives
@@ -1330,9 +1330,9 @@ What it does not, and will not:
   instrument's tick scale. A typed binding removes guesswork about field names
   and types, not about market-data semantics.
 - **Engine business logic**, and anything needing a validation language rich
-  enough to express the risk rules — that would be a second implementation of
+  enough to express the risk rules: that would be a second implementation of
   the engine.
 
 ## See also
 
-- Message Reference — the hand-written narrative reference this generator will eventually supplement
+- Message Reference: the hand-written narrative reference this generator will eventually supplement

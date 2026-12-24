@@ -25,8 +25,8 @@ def data_dir_preference() -> tuple[Path, str]:
 
     This is the single source of truth for "where does EduMatcher put its
     data by default" — shared by the runtime resolver in
-    ``edumatcher.config`` (which adds an existence check and a
-    host/container fallback on top) and by
+    ``edumatcher.config`` (which adds an existence check and, for the
+    defaults only, a host/container fallback on top) and by
     ``pm-setup``, which needs the same preference to decide where to
     *create* the data directory in the first place, before anything exists
     to check.

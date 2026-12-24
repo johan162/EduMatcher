@@ -10,7 +10,7 @@ wp5–wp21 used, kept here so they are versioned with the code they measure
 | `build-image.sh NAME [COMMIT]` | Builds `localhost/edumatcher-ai-sim:<version>-NAME` from a clean `git archive` of COMMIT (default HEAD), never the working tree; labels it with the commit |
 | `run.sh --root DIR --image IMAGE [...]` | One soak: start, sample CPU/RSS/disk and per-thread CPU, timed SIGTERMs (`--kill`; with `long` as a fourth word the process stays down ~60 s instead of 0–60 s by chance), stop, forensics. `--help` lists the options |
 | `thread_sampler.py` | Per-thread CPU ticks of every container process (started by `run.sh`) |
-| `verdict.py ROOT [--previous ROOT]` | The standard verdict, against the previous run: forensics, lags, restarts (H6), logons, collar refusals by order type, AI stop summaries, new WARNING templates. Run with `poetry run python` |
+| `verdict.py ROOT [--previous ROOT] [--watch DIR --previous-watch DIR]` | The standard verdict, against the previous run: forensics, lags, restarts (H6), logons, collar refusals by order type, AI stop summaries, new WARNING templates; then the checks every release analysis redid by hand (WP-REL29): the p99 of the per-minute maxima and the highest minute per run hour, the engine queue at each open, collar refusals static and dynamic with the worst gateway-day, MM01's quotes and trades against the bands in audit order and the backstop reference, and the WAL frame gauge and (with `--watch`, walwatch.sh's directory) the WAL file sizes. About 3 minutes for a 7-hour run; `--no-audit` skips the two audit sections. Run with `poetry run python` |
 | `analyze.py ROOT N` | The longer dump: every gauge, counters, monitor events, WARNING templates, per-thread CPU |
 | `halts.py DATA_DIR` | Circuit-breaker halts, their wall durations, reopen auctions and no-crosses |
 | `acklat.py < lines` | Order round trip from audit `order.ack` lines (`zstdgrep -ah '\[order.ack\.' DATA_DIR/audit/*.log* \| python3 acklat.py`; `zstdgrep` reads the plain and the compressed parts and the day archives); `gwy.order_ack_ms_p99` measures this live now |
@@ -67,3 +67,11 @@ workplan §16.1):
    before writing a work package.
 7. **Prices.** `clearing.trade_events.price` is already in ticks; stats'
    tables hold display prices.
+8. **Storage.** On btrfs, `run.sh` turns copy-on-write off for the run root
+   (`chattr +C`) before any file is made in it, and writes the filesystem and
+   attributes to `status` (`storage fs=btrfs attrs=…C…`). Copy-on-write made
+   the recorders' database checkpoints and `pm-audit`'s fsync 2–3 times
+   slower, more so as the run went on. Every soak up to rel14
+   (2026-12-21) ran with it on, so their recorder lags
+   (`audit`/`clearing`/`stats.feed_lag_ms`) do not compare with later runs
+   (Release workplan §9).

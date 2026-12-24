@@ -108,14 +108,14 @@ use `pm-dc-gwy` on 5590 instead of subscribing to 5557 directly.
 
 ## Exercise 3: Subscribe to the raw socket
 
-Understanding what the tools do for you is worth one level down. Connect a
-minimal ZMQ subscriber to the same socket `pm-dc-spy` reads:
+To see what the tools do for you, connect a minimal ZMQ subscriber to the
+socket `pm-dc-spy` reads.
 
 The snippet needs the `zmq` Python package (`pyzmq`). The container shell's
-`python` has it; in a Poetry checkout use `poetry run python`, and with
-`pipx` use `pipx runpip edumatcher`'s interpreter or `pip install pyzmq` in a
-virtual environment. Stop `pm-dc-spy` first (`Ctrl-C`) or run this in another
-terminal.
+`python` has it; in a Poetry checkout use `poetry run python`; with `pipx` use
+the interpreter EduMatcher itself runs on,
+`"$(pipx environment --value PIPX_LOCAL_VENVS)/edumatcher/bin/python"`. Stop
+`pm-dc-spy` first (`Ctrl-C`) or run this in another terminal.
 
 ```bash
 python - <<'PY'

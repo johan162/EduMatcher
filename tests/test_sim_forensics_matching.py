@@ -799,6 +799,43 @@ def test_an_uncross_cascade_runs_a_stop_that_trades_nothing_first(
     assert violations(open_ds, data) == {}
 
 
+def _closing_print_reaching_a_stop(t: Tape) -> None:
+    """The close prints 10 at 100.00, which reaches P1's stop at 99.50."""
+    t.phase("CLOSING_AUCTION")
+    t.order("B1", "BUY", 10, 10000, gw="GW2")
+    t.order("S1", "SELL", 10, 10000)
+    t.order("A1", "SELL", 10, 10100)
+    t.order("P1", "BUY", 10, kind="STOP", gw="GW2", stop=9950)
+    t.put("session.transition", {"to_state": "CLOSED"}, new_chain=True)
+    t.trade("B1", "S1", 10, 10000, agg_side="AUCTION")
+
+
+def test_the_close_releases_no_stop(tmp_path: Path, open_ds: OpenDataset) -> None:
+    """WP-REL26 (R-D22): the closing print sets the last price and leaves
+    P1 armed (``Engine._run_uncross`` skips ``run_stops`` while closing).
+    (Fails today: the replay ran the cascade and missed P1's trade.)"""
+    t = Tape()
+    _closing_print_reaching_a_stop(t)
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": 100.0, "eq_qty": 10})
+    t.put("session.state", {"state": "CLOSED"})
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
+def test_a_stop_traded_at_the_close_is_a_violation(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """What the engine did before WP-REL26: P1 bought A1 after the close.
+    (Fails today: the replay took it for the cascade.)"""
+    t = Tape()
+    _closing_print_reaching_a_stop(t)
+    t.trade("P1", "A1", 10, 10100)
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": 100.0, "eq_qty": 10})
+    t.put("session.state", {"state": "CLOSED"})
+    data = t.write(tmp_path / "data")
+    assert "C7" in violations(open_ds, data)
+
+
 def test_a_reopen_resumes_before_its_cascade_halts_it_again(
     tmp_path: Path, open_ds: OpenDataset
 ) -> None:
@@ -1096,6 +1133,51 @@ def test_a_reopen_cascade_does_not_trigger_the_stop_sibling_of_a_leg_it_filled(
     t.put("order.triggered.GW3", {"order_id": "X", "symbol": SYM})
     t.trade("X", "B2", 10, 9900, agg_side="SELL", gws=("GW3", "GW2"))
     t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": 100.0, "eq_qty": 20})
+    t.snapshot()
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
+def test_a_reopen_cascade_does_not_trigger_the_sibling_of_a_leg_smp_cancelled(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X86: in the reopen uncross GW1's OCO bid K1 meets GW1's own ask SA,
+    and SMP cancels K1, the bid (the bid's policy wins). Its OCO rule takes
+    K2 off the book at once, inside the uncross, before the stops run. The
+    print triggers X, whose sweep reaches K2's stop: the cascade must not
+    trigger K2 (2026-12-20 rc2 soak, BABA reopen: C7)."""
+    t = Tape()
+    t.phase("CONTINUOUS")
+    t.order("X", "BUY", 20, kind="STOP", gw="GW3", stop=9900)
+    t.put(f"circuit_breaker.halt.{SYM}", {"symbol": SYM}, new_chain=True)
+    t.order("SA", "SELL", 20, 9900, gw="GW1")
+    t.order("S2", "SELL", 10, 10050, gw="GW2")
+    t.order("B2", "BUY", 10, 10100, gw="GW2")
+    t.put(
+        "order.oco",
+        {
+            "oco_id": "K",
+            "gateway_id": "GW1",
+            "symbol": SYM,
+            "quantity": 20,
+            "leg1": {"side": "BUY", "order_type": "LIMIT", "price_ticks": 10000},
+            "leg2": {"side": "BUY", "order_type": "STOP", "stop_price_ticks": 10050},
+        },
+        new_chain=True,
+    )
+    t.put(
+        "oco.ack.GW1",
+        {"oco_id": "K", "accepted": True, "order_id_1": "K1", "order_id_2": "K2"},
+    )
+    t.book["K1"] = ["BUY", 10000, 20, None, 20]
+    t.put(f"circuit_breaker.resume.{SYM}", {"symbol": SYM}, new_chain=True)
+    t.cancelled("K1", "SELF_MATCH_PREVENTED")
+    t.put("oco.cancelled.GW1", {"oco_id": "K", "cancelled_order_id": "K2"})
+    t.trade("B2", "SA", 10, 9900, agg_side="AUCTION", gws=("GW2", "GW1"))
+    t.put("order.triggered.GW3", {"order_id": "X", "symbol": SYM})
+    t.trade("X", "SA", 10, 9900, gws=("GW3", "GW1"))
+    t.trade("X", "S2", 10, 10050, gws=("GW3", "GW2"))
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": 99.0, "eq_qty": 10})
     t.snapshot()
     data = t.write(tmp_path / "data")
     assert violations(open_ds, data) == {}

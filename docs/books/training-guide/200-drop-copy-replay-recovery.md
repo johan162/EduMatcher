@@ -3,8 +3,8 @@
 ## Objective
 
 Learn how to operate drop-copy consumers safely when connectivity gaps occur,
-how sequence numbers are used for loss detection, and what replay support does
-and does not exist in the current EduMatcher runtime.
+how sequence numbers are used for loss detection, and which replay support
+exists today.
 
  
 
@@ -203,4 +203,4 @@ subscriber's socket briefly dropped messages?
 - [Messages](../protocols-and-clients/part-5-message-reference/010-message-reference.md)
 - [Persistence](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md)
 
-**Next:** [22 - Automation with CommandClient & MM Bot Tuning](210-automation-commandclient-mm-bot.md)
+**Next:** [22 — Automation with CommandClient & MM Bot Tuning](210-automation-commandclient-mm-bot.md)
