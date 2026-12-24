@@ -1,3 +1,126 @@
+## [v1.0.0] - 2026-12-24
+
+Release Type: major
+
+### 📋 Summary
+MarketSim/EduMatcher v1.0.0 is the first stable release of the Market Simulation
+and Educational exchange: a matching engine, session scheduler,
+order-entry and market-data gateways, clearing, end-of-day settlement,
+audit, statistics, indices, monitoring and logging, each running as
+its own process, with eight browser applications and a market simulation
+with Robotic traders.
+
+As this platform is designed solely as a training and educational platform, there are
+several features to support classroom use:
+
+- Extensive documentation in 12 books
+- Specific training material that walks through the system with exercises
+- Knowledge checks in the form of an online market quiz generator (`miquiz`)
+- Accredited lecturers can access the answers and set up automatic exams for classes
+
+### 📦 What v1.0.0 contains
+- **Market Simulation and Exchange Core**:
+  `pm-engine` (order books, matching, auctions, price
+  collars, circuit breakers, kill switch, mass cancel) and `pm-scheduler`
+  (session phases at configured wall-clock times)
+- **Order types**: MARKET, LIMIT, STOP, STOP_LIMIT, IOC, FOK, ICEBERG,
+  combo and OCO orders
+- **Gateways**: ALF (text) and BALF (binary) order entry, CALF market data
+  (`pm-md-gwy`), RALF post-trade dissemination, DC drop copy, and the REST
+  and WebSocket API v1 (`pm-api-gwy`)
+- **Post-trade**: `pm-clearing`, `pm-eod` (daily mark-to-market settlement
+  in a fictional currency, a statement per trader, audit archive and
+  housekeeping), `pm-audit` with compressed day parts and verified day
+  archives, `pm-audit-replay`, `pm-stats` and `pm-index`
+- **Operations**: `pm-monitor` health judgement, `pm-log-srv` central log,
+  `pm-admin`/`pm-opctl-cli` operator commands, new symbols and
+  IPOs (`pm-new-symbol`, `pm-ipo`)
+- **Configuration**: one `engine_config.yaml` as reference data, with
+  `include:` files, `pm-config-gen`, `pm-cverifier`, `pm-config-deploy` and
+  the config builder web application
+- **Simulation**: `pm-market-sim` (seeded true values), `pm-ai-swarm` (up to
+  300 AI traders), `pm-mm-bot`, `pm-news` headlines and scenarios, and
+  `pm-sim-forensics` to check a finished run
+- **Web applications**: Trader, Trading terminal, Order book, Operator
+  dashboard, Log viewer, Config builder, Clearing and Audit
+- **Stable REST API**: The REST API offers complete control of the exchange and
+  simulation and is used internally by the web applications
+- **Documentation in 12 books**: Quick Start, Participant guide, the three Operator
+  guides (setup, market, gateways and recovery), IPO Valuation guide,
+  Protocols and Clients, Reference Manual, Training guide, AI Traders and
+  Market Simulation, Architecture and Development, and the Exchange
+  Introduction book
+
+### 🖥 Supported deployment
+- **Containers, one command** (recommended): the curl installer with
+  Podman or Docker and the published images on GHCR. `--sim` starts the
+  Robotic trader simulation (100 traders by default, up to 300 in steps of 50)
+- **Containers from the source checkout**: `make up-all`
+- **Multipass VM**: the runtime in a VM, no containers on the host
+- **pipx**: the `pm-*` commands with Python 3.14, optionally with the web
+  applications as containers next to them
+- **Poetry checkout**: for development and the test suite
+
+The installation listens on `127.0.0.1` only unless you open it. Only the
+REST API gateway checks a secret. The engine's ports are internal and must
+never be reachable from outside the host: the engine trusts every message
+on its inbound socket (operator guide, "Network exposure and trust"). Python
+3.14 is required for the Python package.
+
+### ⚠️ Breaking Changes
+- Removed the `split` and `dividend` subcommands from `pm-index-admin-cli`: an index-only split or dividend was undone by the symbol's next trade. Exchange-wide corporate actions, which adjust prices, orders and positions as well as the index, are planned for a later relese.
+
+### ✨ Additions
+- Added forward-compatibility rules for 1.x to the ALF, CALF, RALF and drop-copy specifications: a later 1.x gateway may add fields and message types, and a client ignores what it does not know while still counting an ignored message's `SEQ`. BALF adds server message types only with a new `proto_version`
+- Added tests that pin every client in the package, `docs/examples` and the web bridges to these rules
+
+### 🚀 Improvements
+- `calf_client`'s market state no longer applies an unknown message type on a known channel, and the drop-copy examples count `SEQ` on every line
+
+### 🐛 Bug Fixes
+- Fixed an explicitly set `EDUMATCHER_DATA_DIR` that did not exist yet being replaced by `./data` in the current directory: it now stays the data directory, with a warning to run `pm-setup`, and `pm-config-deploy` writes there
+- Fixed three API gateways starting at once failing with `database is locked` while creating the audit-GUI job store (L048)
+- Fixed `pm-mm-bot` quoting a symbol that an operator halt kept halted across an engine restart: it now asks which symbols are halted at start and after a restart (L051)
+- Fixed the web applications' LALF client throwing from `log()` after failover when the failover directory cannot be created (L047)
+
+### 📚 Documentation
+- Documented the 1.x forward-compatibility rules in the protocol specifications, and that positions may change without a fill in future versions
+- Updated the index chapters, the training guide's index exercises, `pm-help` and shell completion for the removed index split and dividend
+- Updated the data-directory FAQ, command reference and known limitations
+
+### 🔀 Change in branch strategy
+- The branch strategy was reset to a single root commit after 1.0.0rc1, and
+  1.0.0rc2 was the first release of the new history. All earlier tags and
+  GitHub releases were removed. **A clone made before the v1.0.0 release must be deleted and cloned again.**
+- Releases now merge `develop` into `main` with a merge commit, and
+  `develop` is fast-forwarded to it, so both branches are the same commit
+  after every release. `git log --first-parent main` lists the releases
+
+### ⚠️ Known limitations
+The Reference Manual's "Known Limitations" chapter lists the design
+boundaries, among them: combo orders carry leg risk (no atomic combo book),
+no implied orders, one single-threaded engine per data directory with no
+failover, a bus that drops messages for a slow subscriber (sequence
+numbers show the gap), no authentication or encryption on the internal
+bus, gross P&L without fees, and the BALF 1.0.0 feature limits.
+
+### 🔭 Planned for 1.x
+- Exchange-wide corporate actions: splits and dividends that adjust prices,
+  orders, positions and the index (1.1.0, L020)
+- The engine's position and orders queries carry no requester, so any
+  client that can reach the engine's inbound socket can read any participant's
+  orders and positions (L039; documented for 1.0, fixed in 1.x)
+- A symbol that starts without a reference price has no static collar
+  until the next engine start (L041)
+- The compiled configuration artifact holds the REST API keys in
+  plaintext; it is written with the sources' file mode (L046)
+- A refused `gateway_connect` for an unknown id leaves a small session
+  record behind (L031)
+- Robotic trader tuning: informed trader presets do not yet earn their edge in
+  the simulation
+- AI-driven traders through the existing MarketSim MCP
+
+
 ## [v1.0.0rc3] - 2026-12-22
 
 Release Type: major

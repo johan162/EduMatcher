@@ -34,9 +34,9 @@ browser front-ends, and its own wire protocols — all running as separate proce
 
 ## Quick start
 
-### A buzzling and hustling live simulated exchange with 100 of other traders
+### A buzzing and hustling live simulated exchange with 100 of other traders
 
-With Podman or Docker installed, one command gets you a running simulation with 300 made up symbols for fictious companies in different sectors and 100 automated traders that you can watch live and connect to and trade to/with. This is a sophisticated simulation with an advanced market model including news and roumours that affects price discovery. Its the best way to get a feeling of trading in a market. The simulation
+With Podman or Docker installed, one command gets you a running simulation with 300 made up symbols for fictious companies in different sectors and 100 automated traders that you can watch live and connect to and trade to/with. This is a sophisticated simulation with an advanced market model including news and rumours that affects price discovery. Its the best way to get a feeling of trading in a market. The simulation
 itself produces around 3 million orders per day.
 
 ```bash
@@ -50,7 +50,7 @@ size in steps of 50, up to 300, with an installer option such as
 `--num-traders300`. Full-week capacity and retention validation is still in
 progress; a selectable size is not a capacity guarantee.
 
-### A clean quet simulated exchange with only you as a trader
+### A clean quiet simulated exchange with only you as a trader
 
 With Podman or Docker installed, one command gets you a running simulation and
 five web applications with only two default traders. This will be a silent market as only your actions will move it. 
@@ -199,7 +199,7 @@ If you use this tool in teaching or courses, please cite:
   author = {Johan Persson},
   year = {2026},
   url = {https://github.com/johan162/EduMatcher},
-  version = {1.0.0rc3}
+  version = {1.0.0}
 }
 ```
 
