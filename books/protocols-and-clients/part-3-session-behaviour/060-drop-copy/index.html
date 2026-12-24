@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5944,6 +5944,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9100,7 +9128,7 @@ calling <code>run()</code> do not bind a ZMQ socket.</p>
 <code>src/edumatcher/config.py</code> (driven by <code>EDUMATCHER_ENGINE_BIND_HOST</code>).
 <code>DROP_COPY_PUB_ADDR</code> is a separate, connect-side constant (driven by
 <code>EDUMATCHER_ENGINE_HOST</code>) that consumers such as <code>pm-dc-gwy</code> and <code>pm-dc-spy</code>
-use to <em>reach</em> the engine — editing it does not change where the engine
+use to <em>reach</em> the engine: editing it does not change where the engine
 listens.</p>
 <div class="admonition warning">
 <p class="admonition-title">No authentication or entitlement checks</p>
@@ -9158,7 +9186,7 @@ below), which does enforce per-connection role entitlement.</p>
 <tr>
 <td><code>trade_ids</code></td>
 <td>list[str]</td>
-<td>Public <code>trade.executed</code> ID(s) for this execution — one today, kept as a list for parity with coalesced <code>order.fill</code> messages</td>
+<td>Public <code>trade.executed</code> ID(s) for this execution: one today, kept as a list for parity with coalesced <code>order.fill</code> messages</td>
 </tr>
 <tr>
 <td><code>symbol</code></td>
@@ -9182,12 +9210,18 @@ below), which does enforce per-connection role entitlement.</p>
 </tr>
 </tbody>
 </table>
-<p>The field set is fixed, not open: every field above is declared in the message
-spec, and a second event type would be a spec change, not a new key.</p>
+<p>Every field above is declared in the message spec. Within 1.x the spec may
+add event types and fields; it never removes or renames one, and never
+changes what one means. A subscriber MUST ignore an <code>event_type</code> and a field
+it does not recognise, and MUST still count the <code>seq</code> of such an event: <code>seq</code>
+is one counter per gateway across every event type, so skipping an unknown
+event's <code>seq</code> would look like a gap. From EduMatcher 1.1.0 a position can
+also change without a fill (a corporate action); take the clearing records,
+not the sum of the fills, as the position when the two differ.</p>
 <h3 id="orderfill-event"><code>order.fill</code> event<a class="headerlink" href="#orderfill-event" title="Permanent link">&para;</a></h3>
 <p>Published whenever a trade occurs. This is the only live drop-copy event
 type currently emitted by the engine. Every trade produces <strong>two</strong> drop-copy
-events — one per counterparty — so the example below represents one side of
+events, one per counterparty, so the example below represents one side of
 a matched MAKER/TAKER pair, not the whole trade.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">"seq"</span><span class="p">:</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span>
@@ -9218,9 +9252,9 @@ receives one coalesced private <code>order.fill</code> with all of those IDs in 
 order; concatenating its corresponding drop-copy <code>trade_ids</code> produces the same
 list. Consumers should treat this as a list, not a scalar.</p>
 <p>This is fed from the engine's single trade-publication path (<code>engine/main.py</code>,
-<code>_publish_trade</code>), so it covers every fill-producing flow — new orders,
+<code>_publish_trade</code>), so it covers every fill-producing flow (new orders,
 quotes, combo legs, OCO legs, auction uncrosses, stop cascades, and
-amend-rematches — not just plain new-order fills.</p>
+amend-rematches), not just plain new-order fills.</p>
 <h2 id="sequence-numbers">Sequence numbers<a class="headerlink" href="#sequence-numbers" title="Permanent link">&para;</a></h2>
 <p>The <code>seq</code> field is an independent counter for each <code>gateway_id</code>. It starts at
 1 for each gateway and increments by 1 for every event in that gateway's
@@ -9231,19 +9265,19 @@ separate last-seen sequence for each gateway.</p>
 <div class="admonition warning">
 <p class="admonition-title">Subscriptions match by prefix</p>
 <p>Subscribing to <code>drop_copy.event.TRADER1</code> also delivers the events of
-<code>TRADER10</code>, <code>TRADER11</code>, … — each with its own <code>seq</code> stream. A consumer
+<code>TRADER10</code>, <code>TRADER11</code>, …: each with its own <code>seq</code> stream. A consumer
 that checks sequences must compare the topic (or the payload's
 <code>gateway_id</code>) exactly, or it will report false gaps.</p>
 </div>
 <p>Sequence numbers allow downstream consumers to:</p>
 <ol>
-<li><strong>Detect gaps</strong> — if the consumer receives <code>seq=5</code> after <code>seq=3</code>, it knows
+<li><strong>Detect gaps</strong>: if the consumer receives <code>seq=5</code> after <code>seq=3</code>, it knows
    <code>seq=4</code> was missed. No replay can be requested over ZeroMQ, DC1 or any
    other external protocol (see <a href="#replay">Replay</a>), so the consumer
    reconciles the missing fill from another record: the participant's own
    <a href="../../part-2-specifications/060-rest-and-websocket/#get-apiv1historyfills"><code>GET /api/v1/history/fills</code></a>,
    or <code>pm-clearing-cli trades --gateway &lt;ID&gt;</code> on the exchange host.</li>
-<li><strong>De-duplicate</strong> — if a message is received twice (an in-process
+<li><strong>De-duplicate</strong>: if a message is received twice (an in-process
    <a href="#replay">replay</a> re-sends buffered events), the consumer can discard the
    duplicate by checking whether the <code>seq</code> has already been processed.</li>
 </ol>
@@ -9253,14 +9287,14 @@ last 10,000 events, shared by all gateways. This buffer supports replay of a
 gateway's events after a gap.</p>
 <p>The buffer is implemented as a <code>collections.deque</code> with <code>maxlen=10_000</code>. When
 the buffer is full, the oldest event is discarded automatically, whichever
-gateway it belongs to — so a busy gateway shortens a quiet gateway's history.</p>
+gateway it belongs to, so a busy gateway shortens a quiet gateway's history.</p>
 <p>At a sustained rate of ~10 fills/second, 10,000 buffered messages covers
 roughly 16 minutes of history before the oldest events start being dropped.</p>
 <h2 id="replay">Replay<a class="headerlink" href="#replay" title="Permanent link">&para;</a></h2>
 <p>A downstream system that loses its connection and reconnects can request a
 replay of events it missed.</p>
 <div class="admonition warning">
-<p class="admonition-title">In-process only — no external replay protocol</p>
+<p class="admonition-title">In-process only, no external replay protocol</p>
 <p>Replay is implemented as a publisher method
 (<code>DropCopyPublisher.replay(recipient_id, from_seq, gateway_id=...)</code>). There is currently
 <strong>no</strong> ZMQ message handler that accepts replay requests from external
@@ -9305,7 +9339,7 @@ for the drop copy stream:</p>
 </tr>
 <tr>
 <td><code>b"drop_copy.event.TRADER01"</code></td>
-<td>Live fills from TRADER01 — and from any ID it prefixes, such as TRADER010</td>
+<td>Live fills from TRADER01, and from any ID it prefixes, such as TRADER010</td>
 </tr>
 <tr>
 <td><code>b"drop_copy.replay.MY_RISK_SYS"</code></td>
@@ -9333,7 +9367,7 @@ which releases the ZMQ socket cleanly.</p>
 <h2 id="subscribing-to-the-drop-copy-feed">Subscribing to the drop copy feed<a class="headerlink" href="#subscribing-to-the-drop-copy-feed" title="Permanent link">&para;</a></h2>
 <div class="admonition tip">
 <p class="admonition-title">Quick observability: pm-dc-spy</p>
-<p>For ad-hoc inspection you don't need to write a subscriber at all —
+<p>For ad-hoc inspection you don't need to write a subscriber at all;
 <a href="../../part-4-writing-clients/040-the-spy-tools/"><code>pm-dc-spy</code></a> is a read-only CLI that connects to
 port 5557 and prints every fill event, human-readable or as JSON:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>pm-dc-spy<span class="w"> </span>--gateway<span class="w"> </span>TRADER01
@@ -9377,7 +9411,7 @@ not exactly <code>drop_copy.event.TRADER01</code>.</p>
 </div>
 <h2 id="alternative-relayed-through-your-own-alf-session">Alternative: relayed through your own ALF session<a class="headerlink" href="#alternative-relayed-through-your-own-alf-session" title="Permanent link">&para;</a></h2>
 <p>Connecting directly to port 5557 (above) is the most general option and the
-right choice for an external, independent recipient — a risk system,
+right choice for an external, independent recipient: a risk system,
 clearing broker, or compliance monitor that is not itself an ALF trading
 client. But if you already have an ALF session open (<code>pm-alf-console</code> or a
 <code>pm-alf-gwy</code> TCP client) and only want to see <strong>your own</strong> fills without
@@ -9391,16 +9425,16 @@ you:</p>
 <a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>DC<span class="p">|</span><span class="nv">STATE</span><span class="o">=</span>ON
 </code></pre></div>
 <p>Once enabled, every fill for that gateway arrives asynchronously as a
-<code>DC_FILL</code> line — see
+<code>DC_FILL</code> line; see
 <a href="../../../participant-guide/part-2-orders/010-the-trader-console/#dc-toggle-drop-copy-relay">ALF Console → DC</a> and
 <a href="../../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway/#dc-toggle-drop-copy-relay">ALF TCP Gateway → DC</a> for the
 full command reference. Internally this is exactly the same ZMQ SUB
-connection to <code>drop_copy.event.{gateway_id}</code> described above — <code>pm-alf-gwy</code>
+connection to <code>drop_copy.event.{gateway_id}</code> described above: <code>pm-alf-gwy</code>
 and <code>pm-alf-console</code> just do the subscribing for you and re-deliver it down
 the connection you already have, scoped to your own gateway ID only. This
 mirrors how a real exchange's drop copy is typically wired: relayed to a
 participant's own session infrastructure rather than requiring a wholly
-separate connection — see
+separate connection; see
 <a href="#how-real-exchanges-publish-drop-copy">How real exchanges publish drop copy</a>
 below for the comparison.</p>
 <p>Both paths read the same feed and can be used simultaneously; enabling <code>DC</code>
@@ -9409,30 +9443,30 @@ on your ALF session does not stop you from also connecting a separate
 <h2 id="alternative-pm-dc-gwy-for-non-zeromq-external-clients">Alternative: <code>pm-dc-gwy</code> for non-ZeroMQ external clients<a class="headerlink" href="#alternative-pm-dc-gwy-for-non-zeromq-external-clients" title="Permanent link">&para;</a></h2>
 <p>Both options above assume the recipient either has <code>pyzmq</code> available (direct
 port-5557 subscriber) or is already an ALF trading client (<code>DC</code> relay). If
-neither is true — an external risk system, clearing broker, or compliance
+neither is true (an external risk system, clearing broker, or compliance
 monitor written in a language or environment where installing ZeroMQ isn't
-practical — <a href="../../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway/"><code>pm-dc-gwy</code></a> exposes the same feed over a
+practical), <a href="../../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway/"><code>pm-dc-gwy</code></a> exposes the same feed over a
 plain TCP text protocol (DC1). A client sends <code>HELLO|...|ID=&lt;gateway_id&gt;</code> and
 receives that gateway's fills as unsolicited <code>DC_FILL</code> lines, with no ZeroMQ
 dependency at all. See <a href="../../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway/">Drop-Copy TCP Gateway</a> for the
 full protocol reference and setup instructions.</p>
 <h2 id="how-real-exchanges-publish-drop-copy">How real exchanges publish drop copy<a class="headerlink" href="#how-real-exchanges-publish-drop-copy" title="Permanent link">&para;</a></h2>
 <p>Real venues typically deliver drop copy over a <strong>dedicated FIX session per
-recipient</strong>, separate from the trading session — often a second
+recipient</strong>, separate from the trading session, often a second
 <code>SenderCompID</code>/<code>TargetCompID</code> pair, sometimes hosted by the exchange,
 sometimes by a clearing broker relaying fills downstream. The payload is an
 Execution Report (<code>MsgType=8</code>), the same message type used for live
 order acks/fills, delivered again on the drop-copy session. Sequence
 numbers are session-scoped FIX <code>MsgSeqNum</code>, with gap recovery via FIX's
 native <code>ResendRequest</code>/<code>SequenceReset</code> rather than a bespoke replay
-protocol. Entitlement is structural — the FIX session itself is provisioned
-per participant — rather than a filter applied after connecting.</p>
+protocol. Entitlement is structural (the FIX session itself is provisioned
+per participant) rather than a filter applied after connecting.</p>
 <p>EduMatcher's drop-copy relay through <code>pm-alf-gwy</code>/<code>pm-alf-console</code> (<code>DC</code>,
 above) is the closer simulation of this pattern: a per-participant,
 per-connection relay scoped to that participant's own <code>gateway_id</code>, layered
 on top of an existing session rather than requiring a wholly separate
 connection. The direct port-5557 connection is architecturally closer to
-tapping the wire between the exchange and its drop-copy relay — useful for
+tapping the wire between the exchange and its drop-copy relay: useful for
 building your own relay or observability tooling, but not how a real
 end-participant would typically receive their drop copy.</p>
 <div class="admonition warning">
@@ -9440,7 +9474,7 @@ end-participant would typically receive their drop copy.</p>
 <p>Unlike a real FIX drop-copy session (provisioned per participant at the
 connection level), neither the raw port-5557 socket nor the <code>DC</code>
 command in <code>pm-alf-gwy</code>/<code>pm-alf-console</code> enforce that a gateway can only
-see its own fills through some external check — <code>DC</code> scopes what a
+see its own fills through some external check: <code>DC</code> scopes what a
 session <em>asks for</em> via <code>gateway_id</code>, but the underlying feed itself
 still has no authentication (see
 <a href="#architecture">Architecture</a> above). This is a deliberate scope
@@ -9448,7 +9482,7 @@ decision for EduMatcher, not an oversight.</p>
 </div>
 <h2 id="ralf-drop_copy-channel-vs-this-feed">RALF DROP_COPY channel vs. this feed<a class="headerlink" href="#ralf-drop_copy-channel-vs-this-feed" title="Permanent link">&para;</a></h2>
 <p>The RALF gateway (<code>pm-ralf-gwy</code>) has its own concept called the <code>DROP_COPY</code>
-<strong>channel</strong> — see the
+<strong>channel</strong>; see the
 <a href="../../part-2-specifications/040-ralf/#7-roles-entitlements">RALF protocol reference</a>.
 Despite the shared name, it is a different mechanism from the feed described
 on this page:</p>
@@ -9460,7 +9494,7 @@ on this page:</p>
   channels (<code>CLEARING</code>, <code>DROP_COPY</code>, <code>AUDIT</code>) on the RALF text protocol. Each
   trade is emitted <strong>once per channel</strong> as an <code>EXEC</code> message, sourced from
   the same <code>trade.executed</code> broadcast on port 5556 that feeds <code>CLEARING</code> and
-  <code>AUDIT</code> — it is not sourced from port 5557, and the three channels carry
+  <code>AUDIT</code>: it is not sourced from port 5557, and the three channels carry
   identical trade content, differing only in which entitlement role may
   subscribe to them.</li>
 </ul>
@@ -9472,25 +9506,25 @@ checks, see <a href="../../part-2-specifications/040-ralf/">RALF protocol refere
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <p><strong>In this book:</strong></p>
 <ul>
-<li><a href="../../part-4-writing-clients/040-the-spy-tools/">Drop-Copy Spy (pm-dc-spy)</a> — read-only CLI for inspecting this feed without writing a subscriber</li>
-<li><a href="../../part-5-message-reference/010-message-reference/">Messages</a> — all message types used in EduMatcher</li>
-<li><a href="../../part-2-specifications/040-ralf/">RALF protocol reference</a> — RALF <code>DROP_COPY</code> channel wire format</li>
+<li><a href="../../part-4-writing-clients/040-the-spy-tools/">Drop-Copy Spy (pm-dc-spy)</a>: read-only CLI for inspecting this feed without writing a subscriber</li>
+<li><a href="../../part-5-message-reference/010-message-reference/">Messages</a>: all message types used in EduMatcher</li>
+<li><a href="../../part-2-specifications/040-ralf/">RALF protocol reference</a>: RALF <code>DROP_COPY</code> channel wire format</li>
 </ul>
 <p><strong>Participant Guide:</strong></p>
 <ul>
-<li>ALF Console → DC — relay this feed through your own <code>pm-alf-console</code> session</li>
+<li>ALF Console → DC: relay this feed through your own <code>pm-alf-console</code> session</li>
 </ul>
 <p><strong>Operator's Guide:</strong></p>
 <ul>
-<li>Drop-Copy TCP Gateway (pm-dc-gwy) — plain-TCP relay of this feed for non-ZeroMQ external clients</li>
-<li>ALF TCP Gateway → DC — relay this feed through your own <code>pm-alf-gwy</code> session</li>
-<li>Risk Controls — halt, collar, and circuit breaker events</li>
-<li>Persistence — durable audit trail as a complement to drop copy</li>
-<li>Post-trade — RALF post-trade feed and channels</li>
+<li>Drop-Copy TCP Gateway (pm-dc-gwy): plain-TCP relay of this feed for non-ZeroMQ external clients</li>
+<li>ALF TCP Gateway → DC: relay this feed through your own <code>pm-alf-gwy</code> session</li>
+<li>Risk Controls: halt, collar, and circuit breaker events</li>
+<li>Persistence: durable audit trail as a complement to drop copy</li>
+<li>Post-trade: RALF post-trade feed and channels</li>
 </ul>
 <p><strong>Reference Manual:</strong></p>
 <ul>
-<li>Processes — full ZeroMQ topology</li>
+<li>Processes: full ZeroMQ topology</li>
 </ul>
 
 

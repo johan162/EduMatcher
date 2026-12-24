@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8956,13 +8984,13 @@ both sides).</p>
 event for a trade you caused, and you can say why an external consumer would
 use <code>pm-dc-gwy</code> on 5590 instead of subscribing to 5557 directly.</p>
 <h2 id="exercise-3-subscribe-to-the-raw-socket">Exercise 3: Subscribe to the raw socket<a class="headerlink" href="#exercise-3-subscribe-to-the-raw-socket" title="Permanent link">&para;</a></h2>
-<p>Understanding what the tools do for you is worth one level down. Connect a
-minimal ZMQ subscriber to the same socket <code>pm-dc-spy</code> reads:</p>
+<p>To see what the tools do for you, connect a minimal ZMQ subscriber to the
+socket <code>pm-dc-spy</code> reads.</p>
 <p>The snippet needs the <code>zmq</code> Python package (<code>pyzmq</code>). The container shell's
-<code>python</code> has it; in a Poetry checkout use <code>poetry run python</code>, and with
-<code>pipx</code> use <code>pipx runpip edumatcher</code>'s interpreter or <code>pip install pyzmq</code> in a
-virtual environment. Stop <code>pm-dc-spy</code> first (<code>Ctrl-C</code>) or run this in another
-terminal.</p>
+<code>python</code> has it; in a Poetry checkout use <code>poetry run python</code>; with <code>pipx</code> use
+the interpreter EduMatcher itself runs on,
+<code>"$(pipx environment --value PIPX_LOCAL_VENVS)/edumatcher/bin/python"</code>. Stop
+<code>pm-dc-spy</code> first (<code>Ctrl-C</code>) or run this in another terminal.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>python<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="s">import json</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="s">import zmq</span>

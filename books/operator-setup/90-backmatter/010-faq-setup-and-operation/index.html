@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5813,6 +5813,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9012,11 +9040,11 @@ directory happens to be the repository. So <code>poetry run pm-engine</code> use
 <p>The repository's pytest suite is separate: its test harness creates a
 temporary data directory before importing EduMatcher. A clean clone does not
 need <code>src/data/</code> or a deployed local configuration to run the tests.</p>
-<p>There is one fallback: if the selected directory does not exist but a <code>data/</code>
-directory exists in the process's current working directory, EduMatcher uses
+<p>There is one fallback, for the defaults only: if the default directory does
+not exist but a <code>data/</code> directory exists in the process's current working directory, EduMatcher uses
 that <code>./data</code> and prints a warning. This can also lead to <code>&lt;repo&gt;/src/data/</code>
 when a process is run from <code>&lt;repo&gt;/src</code> and its preferred directory is
-missing. Check the actual choice with <code>pm-opctl-cli show</code>.</p>
+missing. A directory set with <code>EDUMATCHER_DATA_DIR</code> is never replaced. Check the actual choice with <code>pm-opctl-cli show</code>.</p>
 <p>To keep sessions separate, set an explicit directory for each one:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">EDUMATCHER_DATA_DIR</span><span class="o">=</span>~/sessions/morning
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>pm-engine

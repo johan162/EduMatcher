@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -6333,7 +6361,7 @@
   <a href="#part-1-why-make-up-all-does-not-pick-up-your-change" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Part 1 — Why make up-all does not pick up your change
+        Part 1: Why make up-all does not pick up your change
       
     </span>
   </a>
@@ -6344,12 +6372,12 @@
   <a href="#part-2-the-hybrid-loop-and-why-it-needs-no-wiring" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Part 2 — The hybrid loop, and why it needs no wiring
+        Part 2: The hybrid loop, and why it needs no wiring
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Part 2 — The hybrid loop, and why it needs no wiring">
+    <nav class="md-nav" aria-label="Part 2: The hybrid loop, and why it needs no wiring">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6383,12 +6411,12 @@
   <a href="#part-3-per-application-recipes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Part 3 — Per-application recipes
+        Part 3: Per-application recipes
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Part 3 — Per-application recipes">
+    <nav class="md-nav" aria-label="Part 3: Per-application recipes">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6466,12 +6494,12 @@
   <a href="#part-4-choosing-a-loop" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Part 4 — Choosing a loop
+        Part 4: Choosing a loop
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Part 4 — Choosing a loop">
+    <nav class="md-nav" aria-label="Part 4: Choosing a loop">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6494,7 +6522,7 @@
   <a href="#part-5-things-that-will-bite" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Part 5 — Things that will bite
+        Part 5: Things that will bite
       
     </span>
   </a>
@@ -8966,9 +8994,9 @@
 <li>Why a change in <code>web-apps/</code> is invisible after <code>make up-all</code>, and the one
   flag that fixes it</li>
 <li>How to run a web application on your own machine, with hot reload, against
-  the exchange running in containers — and why that works without any
+  the exchange running in containers, and why that works without any
   configuration</li>
-<li>Exactly what each of the seven applications needs from a running backend:
+<li>Exactly what each of the eight applications needs from a running backend:
   which ports, which files, which credentials</li>
 <li>Which of the three loops to reach for, given the change you are making</li>
 <li>The handful of things that will waste an afternoon if you do not know them</li>
@@ -8996,7 +9024,7 @@ chapter is about choosing between them.</p>
 <tr>
 <td><strong>Hybrid loop</strong></td>
 <td>Exchange in containers, one web app on the host</td>
-<td>Instant — Vite HMR, <code>tsx watch</code></td>
+<td>Instant: Vite HMR, <code>tsx watch</code></td>
 <td>Almost all front-end and bridge work</td>
 </tr>
 <tr>
@@ -9053,7 +9081,7 @@ its ports. The container and the host see the same addresses.</p>
 <p><strong>First run</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">cd</span><span class="w"> </span>deployment/docker
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>make<span class="w"> </span>build<span class="w">            </span><span class="c1"># backend image, from a wheel built from your checkout</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>make<span class="w"> </span>up-all<span class="w">           </span><span class="c1"># the exchange and six GUIs; builds any missing GUI image</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>make<span class="w"> </span>up-all<span class="w">           </span><span class="c1"># the exchange and seven GUIs; builds any missing GUI image</span>
 </code></pre></div>
 <p>The first run is slow (every GUI image runs <code>npm ci</code> and a Vite build) and needs
 network access to the npm and PyPI registries. Later starts take seconds. When it
@@ -9072,13 +9100,13 @@ every app, so run them in the app you touched:</p>
 <code>docker-compose.linux.yml</code> overlay that the app Makefiles add automatically. With
 Podman, override the <code>*_HOST</code> variables to <code>host.containers.internal</code>. The hybrid
 loop below is unaffected, because it uses <code>127.0.0.1</code>.</p>
-<h2 id="part-1-why-make-up-all-does-not-pick-up-your-change">Part 1 — Why <code>make up-all</code> does not pick up your change<a class="headerlink" href="#part-1-why-make-up-all-does-not-pick-up-your-change" title="Permanent link">&para;</a></h2>
+<h2 id="part-1-why-make-up-all-does-not-pick-up-your-change">Part 1: Why <code>make up-all</code> does not pick up your change<a class="headerlink" href="#part-1-why-make-up-all-does-not-pick-up-your-change" title="Permanent link">&para;</a></h2>
 <p><code>up-all</code> runs <code>compose up -d</code>, deliberately <em>without</em> <code>--build</code>. Compose only
 builds an image that does not exist yet, so an image tagged
 <code>edumatcher-terminal-gui:latest</code> from an hour ago is reused as-is. Your change
 is in the working tree, not in the image, and nothing warns you.</p>
 <p>The reason it is not simply <code>--build</code> by default: that re-evaluates seven build
-contexts on every start (the six GUIs plus the backend), which turns a
+contexts on every start (the seven GUIs plus the backend), which turns a
 three-second start into a multi-minute one. Building is a separate decision
 from starting.</p>
 <p>So the loop is <em>build, then start</em>:</p>
@@ -9089,7 +9117,7 @@ from starting.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>make<span class="w"> </span>up-all<span class="w"> </span><span class="nv">BUILD</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">GUI</span><span class="o">=</span>terminal-gui
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>make<span class="w"> </span>up-all<span class="w"> </span><span class="nv">BUILD</span><span class="o">=</span><span class="m">1</span><span class="w">                  </span><span class="c1"># all six</span>
 </code></pre></div>
-<p><code>make build-guis</code> with no <code>GUI=</code> rebuilds all six. It builds through
+<p><code>make build-guis</code> with no <code>GUI=</code> rebuilds all of them. It builds through
 <code>compose.yaml -f compose.guis.yaml -f compose.config-gui.yaml</code>, so config-gui
 is always buildable here whether or not you start it with <code>CONFIG_GUI=1</code>.</p>
 <p>For a <strong>backend</strong> change the equivalent is <code>make build</code>, which rebuilds the
@@ -9110,7 +9138,7 @@ instead, you have been testing the released code, not yours. See
     U --&gt; C{"Container recreated?"}
     C --&gt;|"image digest changed"| Y["Yes — automatic"]
     C --&gt;|"nothing rebuilt"| N["No — compose sees no change.\nDid build-guis actually run?"]</code></pre>
-<h2 id="part-2-the-hybrid-loop-and-why-it-needs-no-wiring">Part 2 — The hybrid loop, and why it needs no wiring<a class="headerlink" href="#part-2-the-hybrid-loop-and-why-it-needs-no-wiring" title="Permanent link">&para;</a></h2>
+<h2 id="part-2-the-hybrid-loop-and-why-it-needs-no-wiring">Part 2: The hybrid loop, and why it needs no wiring<a class="headerlink" href="#part-2-the-hybrid-loop-and-why-it-needs-no-wiring" title="Permanent link">&para;</a></h2>
 <p>Run the exchange in containers and one web application directly on your
 machine. You get Vite hot module replacement in the browser and <code>tsx watch</code>
 restarting the bridge on save, against a real exchange with real market data.</p>
@@ -9135,7 +9163,7 @@ restarting the bridge on save, against a real exchange with real market data.</p
 <li><strong>Each app's Vite config already proxies to its own bridge.</strong> <code>/api</code> and
    <code>/ws</code> on the dev server are forwarded to <code>127.0.0.1:&lt;bridge port&gt;</code>, so the
    browser only ever talks to one origin and there is no CORS question.</li>
-<li><strong>Each bridge defaults every connect target to <code>127.0.0.1</code></strong> — <code>CALF_HOST</code>,
+<li><strong>Each bridge defaults every connect target to <code>127.0.0.1</code></strong>: <code>CALF_HOST</code>,
    <code>LOG_SRV_HOST</code>, <code>API_GATEWAY_URL</code>, all of them.</li>
 <li><strong>The stack publishes to <code>127.0.0.1</code></strong> by default (<code>BIND_ADDR</code>). The two
    halves meet without either being told about the other.</li>
@@ -9157,8 +9185,8 @@ lines, so they can be evaluated straight into your shell:</p>
 <a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
 <a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="gp">$ </span><span class="nb">eval</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>make<span class="w"> </span>-s<span class="w"> </span>dev-env<span class="w"> </span><span class="nv">GUI</span><span class="o">=</span>terminal-gui<span class="k">)</span><span class="s2">"</span>
 </code></pre></div>
-<p>Warnings — a missing credential, an unpublished port, a <code>log.db</code> that does not
-exist yet — go to <strong>stderr</strong>, so they reach you on the terminal without ending
+<p>Warnings (a missing credential, an unpublished port, a <code>log.db</code> that does not
+exist yet) go to <strong>stderr</strong>, so they reach you on the terminal without ending
 up inside the <code>eval</code>.</p>
 <p>Re-run it after <code>make up-all CONFIG=&lt;other&gt;</code>: the read-only key is different in
 every bundled configuration, and a stale key gives you a live order book with
@@ -9235,7 +9263,7 @@ empty history panels and a 401 in the bridge log.</p>
 </table>
 <p>The dev ports are deliberately <code>81xx</code>/<code>51xx</code> against the containers' <code>80xx</code>, so
 both can run at once.</p>
-<h2 id="part-3-per-application-recipes">Part 3 — Per-application recipes<a class="headerlink" href="#part-3-per-application-recipes" title="Permanent link">&para;</a></h2>
+<h2 id="part-3-per-application-recipes">Part 3: Per-application recipes<a class="headerlink" href="#part-3-per-application-recipes" title="Permanent link">&para;</a></h2>
 <p>Each app needs <code>make install</code> once (and again after a dependency change).</p>
 <h3 id="terminal-gui">terminal-gui<a class="headerlink" href="#terminal-gui" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">cd</span><span class="w"> </span>deployment/docker<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>make<span class="w"> </span>up-all
@@ -9250,7 +9278,7 @@ which is what you want when you are attaching a debugger to the bridge or when
 the bridge is stable and only the React app is changing.</p>
 <p>What it connects to: <code>pm-md-gwy</code> on 5570 for the live CALF feed, <code>pm-api-gwy</code>
 on <strong>8081</strong> for history, and <code>pm-log-srv</code> on 5600 for its own logging uplink.
-All three are always published — no <code>ZMQ=1</code> needed.</p>
+All three are always published, no <code>ZMQ=1</code> needed.</p>
 <table>
 <thead>
 <tr>
@@ -9284,8 +9312,8 @@ sent to the browser.</p>
 <p>Open <a href="http://localhost:8191">http://localhost:8191</a>.</p>
 <p><strong><code>ZMQ=1</code> is required here, as for dash-gui.</strong> The log bridge subscribes
 to <code>pm-log-srv</code>'s LALF-PS sockets on 5601/5602, and those are ZeroMQ sockets
-published only by the ZMQ overlay. Without it you get the history views —
-which read <code>log.db</code> directly — and no live stream. <code>dev-env</code> checks for this
+published only by the ZMQ overlay. Without it you get the history views,
+which read <code>log.db</code> directly, and no live stream. <code>dev-env</code> checks for this
 and says so.</p>
 <p><code>dev-env</code> also exports two paths:</p>
 <ul>
@@ -9294,15 +9322,15 @@ and says so.</p>
 <li><code>ACK_STORE_PATH</code> → <code>data/log-ui-acks.db</code>, the bridge's own store. In the
   container this is a named volume; on the host it sits beside <code>log.db</code>.</li>
 </ul>
-<p>If <code>log.db</code> does not exist yet, the exchange has not logged anything —
+<p>If <code>log.db</code> does not exist yet, the exchange has not logged anything:
 <code>pm-log-srv</code> creates it on the first entry.</p>
 <h3 id="trader-gui">trader-gui<a class="headerlink" href="#trader-gui" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">cd</span><span class="w"> </span>deployment/docker<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>make<span class="w"> </span>up-all
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="nb">cd</span><span class="w"> </span>../../web-apps/trader-gui<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>make<span class="w"> </span>install<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>make<span class="w"> </span>dev
 </code></pre></div>
 <p>Open <a href="http://localhost:8193">http://localhost:8193</a>. <strong>No <code>dev-env</code> needed</strong>: trader-gui has no
-bridge, and <code>vite.config.ts</code> proxies <code>/api</code> — REST and the WebSocket upgrades
-under <code>/api/v1/ws/</code> (<code>private</code>, <code>market-data</code>, <code>admin/monitor</code>) — straight to
+bridge, and <code>vite.config.ts</code> proxies <code>/api</code>, REST and the WebSocket upgrades
+under <code>/api/v1/ws/</code> (<code>private</code>, <code>market-data</code>, <code>admin/monitor</code>), straight to
 <code>http://localhost:8080</code>, the <code>desk</code> instance. Trading credentials are entered
 in the browser, so there is no key to inject.</p>
 <p>That also makes it the one app whose dev server is a true drop-in for the
@@ -9315,7 +9343,7 @@ all.</strong> config-gui is a standalone authoring tool for <code>engine_config.
 Fastify server on 5192 shells out to the Python <code>pm-setup</code> tooling and talks to
 no exchange. That is also why it is opt-in (<code>CONFIG_GUI=1</code>) in the container
 stack.</p>
-<p>Its dev server needs the Python side available on your <code>PATH</code> — <code>npm run
+<p>Its dev server needs the Python side available on your <code>PATH</code>: <code>npm run
 verify:python</code> checks that.</p>
 <h3 id="clearing-gui">clearing-gui<a class="headerlink" href="#clearing-gui" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nb">cd</span><span class="w"> </span>deployment/docker<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>make<span class="w"> </span>up-all
@@ -9339,10 +9367,10 @@ says so.</p>
 <code>data/metrics.db</code> and <code>data/ref_data/engine_config.json</code>, both opened
 read-only), <code>MONITOR_HOST</code>, and the log-gui and book-gui addresses for the
 drawers' links. <code>make test-e2e</code> at the repository root runs the built page in
-headless Chrome against a real exchange — see
+headless Chrome against a real exchange; see
 <a href="../../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard/">Operator Dashboard</a>
 for what each part shows.</p>
-<h2 id="part-4-choosing-a-loop">Part 4 — Choosing a loop<a class="headerlink" href="#part-4-choosing-a-loop" title="Permanent link">&para;</a></h2>
+<h2 id="part-4-choosing-a-loop">Part 4: Choosing a loop<a class="headerlink" href="#part-4-choosing-a-loop" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -9385,8 +9413,8 @@ for what each part shows.</p>
 </tbody>
 </table>
 <p>The rule behind the table: <strong>the hybrid loop is faster but does not exercise
-the container topology.</strong> A change that is invisible to the network — a
-component, a query, a formatter — is safe to develop hybrid and verify once in
+the container topology.</strong> A change that is invisible to the network (a
+component, a query, a formatter) is safe to develop hybrid and verify once in
 containers at the end. A change to how processes find each other has to be
 tested where the namespaces are real, because the hybrid loop routes everything
 over host loopback and will happily hide a bind-address mistake. See
@@ -9395,10 +9423,10 @@ over host loopback and will happily hide a bind-address mistake. See
 <p>Each app is an npm workspace root, and the Vite configs alias
 <code>@edumatcher/&lt;pkg&gt;</code> to the package's <code>src/</code> rather than its build output. A
 change in <code>packages/calf-protocol/</code> therefore hot-reloads in the browser with
-no build step — but only for the <em>web</em> half. The bridge imports the compiled
+no build step, but only for the <em>web</em> half. The bridge imports the compiled
 package, so <code>tsx watch</code> picks it up on save without a rebuild too, while a
 production <code>make build</code> does compile them.</p>
-<h2 id="part-5-things-that-will-bite">Part 5 — Things that will bite<a class="headerlink" href="#part-5-things-that-will-bite" title="Permanent link">&para;</a></h2>
+<h2 id="part-5-things-that-will-bite">Part 5: Things that will bite<a class="headerlink" href="#part-5-things-that-will-bite" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -9445,7 +9473,7 @@ production <code>make build</code> does compile them.</p>
 </tr>
 <tr>
 <td>A locally run service fails with <code>ArtifactError: compiled config is intact but was compiled against a different configuration schema</code></td>
-<td>Your checkout's runtime data directory is <code>src/data/</code>, not <code>~/.local/share/edumatcher/</code> — its compiled <code>ref_data/engine_config.json</code> is stale relative to the code you just pulled. Recompile it: <code>poetry run pm-config-deploy --example &lt;name&gt;</code> (or <code>pm-setup --force</code>). The pytest suite uses a separate temporary directory and does not need this local deployment. See <a href="../010-development-practice/#where-your-data-directory-actually-is">Where your data directory actually is</a></td>
+<td>Your checkout's runtime data directory is <code>src/data/</code>, not <code>~/.local/share/edumatcher/</code>: its compiled <code>ref_data/engine_config.json</code> is stale relative to the code you just pulled. Recompile it: <code>poetry run pm-config-deploy --example &lt;name&gt;</code> (or <code>pm-setup --force</code>). The pytest suite uses a separate temporary directory and does not need this local deployment. See <a href="../010-development-practice/#where-your-data-directory-actually-is">Where your data directory actually is</a></td>
 </tr>
 </tbody>
 </table>
@@ -9453,7 +9481,7 @@ production <code>make build</code> does compile them.</p>
 <p class="admonition-title">Two exchanges, one set of ports</p>
 <p><code>deployment/curl/</code> uses the same container names and host ports as
 <code>deployment/docker/</code>. If a released install is running, the dev stack
-refuses to start rather than attaching to it — but a <em>hybrid</em> app has no
+refuses to start rather than attaching to it, but a <em>hybrid</em> app has no
 such guard, and will happily connect to whichever exchange owns 5570.
 <code>./edumatcher.sh stop</code> in <code>~/.edumatcher</code>, or <code>make mounts</code> to see which
 data directory is really behind the container you are talking to.</p>

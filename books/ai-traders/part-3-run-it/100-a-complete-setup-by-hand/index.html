@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8856,7 +8884,10 @@ count set when you run it. Full-week capacity and retention validation is
 still in progress.</p>
 <p><code>pm-setup --config s300-sim</code> creates the data directory and deploys the
 bundled <code>s300-sim</code> example into it: the engine configuration and the market
-model's <code>market_sim.yaml</code>. <code>pm-opctl-cli start ai-sim</code> starts the process
+model's <code>market_sim.yaml</code>. It also builds <code>companies.db</code>, the made-up company
+profiles behind the Trading GUI's Company tab, when the file is missing (it
+does so for every configuration); a re-run never replaces it, so companies you add with <code>pm-compdb-cli</code> stay.
+<code>pm-opctl-cli start ai-sim</code> starts the process
 profile. Every <code>pm-*</code> command finds the data directory through
 <code>EDUMATCHER_DATA_DIR</code>, so set it in every terminal you use (or in your shell
 profile).</p>
@@ -9081,7 +9112,7 @@ accepts, which on this market is tens of millions of log lines a month.</p>
 </tr>
 <tr>
 <td><code>companies.db</code></td>
-<td>The company profiles of the 300 symbols (<code>pm-compdb-cli</code>). The container builds it at its first start; by hand, see <a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/#pm-compdb-cli-company-database-cli">pm-compdb-cli</a></td>
+<td>The company profiles of the 300 symbols (<code>pm-compdb-cli</code>). <code>pm-setup</code> builds it when it is missing, in the container and by hand; see <a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/#pm-compdb-cli-company-database-cli">pm-compdb-cli</a></td>
 <td>no</td>
 </tr>
 <tr>

@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -6389,12 +6417,12 @@
   <a href="#tool-1-gen_verification_setpy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Tool 1 — gen_verification_set.py
+        Tool 1: gen_verification_set.py
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Tool 1 — gen_verification_set.py">
+    <nav class="md-nav" aria-label="Tool 1: gen_verification_set.py">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6472,12 +6500,12 @@
   <a href="#tool-2-replay_to_enginepy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Tool 2 — replay_to_engine.py
+        Tool 2: replay_to_engine.py
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Tool 2 — replay_to_engine.py">
+    <nav class="md-nav" aria-label="Tool 2: replay_to_engine.py">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6533,12 +6561,12 @@
   <a href="#tool-3-compare_resultspy" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Tool 3 — compare_results.py
+        Tool 3: compare_results.py
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Tool 3 — compare_results.py">
+    <nav class="md-nav" aria-label="Tool 3: compare_results.py">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6594,12 +6622,12 @@
   <a href="#tool-4-verify_matchingsh" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Tool 4 — verify_matching.sh
+        Tool 4: verify_matching.sh
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Tool 4 — verify_matching.sh">
+    <nav class="md-nav" aria-label="Tool 4: verify_matching.sh">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6645,7 +6673,7 @@
   <a href="#problem-1-order-ids-now-reproducible-by-design" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Problem 1 — Order ids, now reproducible by design
+        Problem 1: Order ids, now reproducible by design
       
     </span>
   </a>
@@ -6656,7 +6684,7 @@
   <a href="#problem-2-tifday-orders-expire-at-session-end" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Problem 2 — TIF=DAY orders expire at session end
+        Problem 2: TIF=DAY orders expire at session end
       
     </span>
   </a>
@@ -6667,7 +6695,7 @@
   <a href="#problem-3-stop-prices-depend-on-last_trade_price-sequence" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Problem 3 — STOP prices depend on last_trade_price sequence
+        Problem 3: STOP prices depend on last_trade_price sequence
       
     </span>
   </a>
@@ -6678,7 +6706,7 @@
   <a href="#problem-4-gateway-ids-differ-between-paper-and-engine" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Problem 4 — Gateway IDs differ between paper and engine
+        Problem 4: Gateway IDs differ between paper and engine
       
     </span>
   </a>
@@ -6689,7 +6717,7 @@
   <a href="#problem-5-the-drain-window" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Problem 5 — The drain window
+        Problem 5: The drain window
       
     </span>
   </a>
@@ -6700,7 +6728,7 @@
   <a href="#problem-6-iceberg-visible-qty-refresh" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Problem 6 — Iceberg visible-qty refresh
+        Problem 6: Iceberg visible-qty refresh
       
     </span>
   </a>
@@ -9178,14 +9206,14 @@
 <p class="admonition-title">Learning objectives</p>
 <p>After reading this page you will understand:</p>
 <ul>
-<li>Why a matching engine is hard to verify deterministically — and what makes it
+<li>Why a matching engine is hard to verify deterministically, and what makes it
   different from testing a pure function</li>
 <li>What "paper trading" means in the context of algorithmic verification, and why
   it produces a reliable oracle</li>
 <li>How each of the four verification tools works and how they interact</li>
 <li>The specific traps that real-time clocks, UUIDs, and distributed state set for
   anyone who wants to replay a set of orders and compare results</li>
-<li>How the toolset sidesteps those traps — and where residual assumptions remain</li>
+<li>How the toolset sidesteps those traps, and where residual assumptions remain</li>
 </ul>
 </div>
 <h2 id="why-verification-is-hard">Why verification is hard<a class="headerlink" href="#why-verification-is-hard" title="Permanent link">&para;</a></h2>
@@ -9193,14 +9221,14 @@
 <p>A pure function always returns the same output for the same input.
 A matching engine is <strong>not</strong> pure:</p>
 <ul>
-<li>Orders carry UUIDs generated at submission time — two runs produce different IDs.</li>
+<li>Orders carry UUIDs generated at submission time: two runs produce different IDs.</li>
 <li>The engine tracks wall-clock timestamps for event ordering and expiry.</li>
 <li><code>TIF=GTC</code> (Good Till Cancelled) orders are saved to disk; a second run inherits
   the state of the first unless that file is deleted.</li>
 <li>The engine runs as a separate OS process communicating over ZeroMQ; network
   scheduling and OS scheduling can re-order message delivery.</li>
 <li>STOP and STOP_LIMIT orders only trigger when the engine's internal <code>last_price</code>
-  crosses the stop level — that internal price is built up incrementally from the
+  crosses the stop level: that internal price is built up incrementally from the
   same trade sequence, so a single out-of-order delivery poisons every subsequent
   STOP evaluation.</li>
 </ul>
@@ -9232,14 +9260,14 @@ books, even if the matching algorithm is perfectly correct.</p>
 <p>EduMatcher uses a <strong>hybrid</strong>: orders are generated once as a FIX text file (the
 single source of truth), then played through two separate execution paths:</p>
 <ol>
-<li><strong>Paper trader</strong> — runs the reference matcher (<code>tests/reference_matcher.py</code>)
+<li><strong>Paper trader</strong>: runs the reference matcher (<code>tests/reference_matcher.py</code>)
    in-process: no ZMQ, no clocks, no GTC persistence.  This is the oracle.
    The reference is a second, deliberately naive implementation written from
    the documented rules (plain lists re-scanned on every match, no heaps, no
    indexes), so the comparison is a true re-simulation.  Until 2026-10 the
    paper trader was <code>OrderBook</code> itself, which made the comparison blind to
    any matching bug: both sides ran the same code.</li>
-<li><strong>Live engine</strong> — receives the same orders over ZMQ, runs the full production
+<li><strong>Live engine</strong>: receives the same orders over ZMQ, runs the full production
    path, then exposes book state via a snapshot API.</li>
 </ol>
 <p>If the two books agree at price-level granularity, the engine is verified.</p>
@@ -9263,7 +9291,7 @@ additional test fixtures (see <code>tests/test_clearing_ticker_gateway.py</code>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>replay_to_engine.py ──▶  live engine ──▶  data/verify/engine_result.json
 </code></pre></div>
 <p><code>tools/verify_matching.sh</code> orchestrates all five steps in sequence.</p>
-<h2 id="tool-1-gen_verification_setpy">Tool 1 — <code>gen_verification_set.py</code><a class="headerlink" href="#tool-1-gen_verification_setpy" title="Permanent link">&para;</a></h2>
+<h2 id="tool-1-gen_verification_setpy">Tool 1: <code>gen_verification_set.py</code><a class="headerlink" href="#tool-1-gen_verification_setpy" title="Permanent link">&para;</a></h2>
 <p><strong>Location:</strong> <code>tools/gen_verification_set.py</code>
 <strong>Role:</strong> Generate the FIX input files and run the paper trade to produce the
 oracle result.</p>
@@ -9287,7 +9315,7 @@ oracle result.</p>
 </tr>
 <tr>
 <td><code>verify_engine_config.yaml</code></td>
-<td>The engine config this run has to be replayed against — regenerated every time (see <a href="#the-verification-config">The verification config</a>)</td>
+<td>The engine config this run has to be replayed against: regenerated every time (see <a href="#the-verification-config">The verification config</a>)</td>
 </tr>
 <tr>
 <td><code>paper_result.json</code></td>
@@ -9341,7 +9369,7 @@ the queue:</p>
 </tbody>
 </table>
 <p>MSFT uses a wider half-spread (0.50) because at higher prices a sub-cent spread
-is unrealistic — this also exercises the stop-price arithmetic with a different
+is unrealistic: this also exercises the stop-price arithmetic with a different
 scale.</p>
 <p>A seed block looks like this in <code>mm_orders.fix</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a># --- AAPL market-maker seed ---
@@ -9351,8 +9379,8 @@ scale.</p>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>NEW|ID=mm-AAPL-003|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=300|PRICE=150.50|TIF=DAY
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>...
 </code></pre></div>
-<p>Every <code>NEW</code> line names its own order with an <code>ID=</code> field — readable,
-<code>mm-&lt;symbol&gt;-NNN</code> ids for the seed orders — so that a later <code>AMEND</code> or
+<p>Every <code>NEW</code> line names its own order with an <code>ID=</code> field (readable,
+<code>mm-&lt;symbol&gt;-NNN</code> ids for the seed orders), so that a later <code>AMEND</code> or
 <code>CANCEL</code> line can refer back to it (see
 <a href="#problem-1-order-ids-now-reproducible-by-design">Problem 1</a> below).</p>
 <p>Comment lines (starting with <code>#</code>) are silently skipped by both the paper trader
@@ -9380,7 +9408,7 @@ and the replay client.</p>
 <tr>
 <td><code>MARKET</code></td>
 <td>22%</td>
-<td>No price field — sweeps whatever is resting</td>
+<td>No price field: sweeps whatever is resting</td>
 </tr>
 <tr>
 <td><code>ICEBERG</code></td>
@@ -9390,12 +9418,12 @@ and the replay client.</p>
 <tr>
 <td><code>FOK</code></td>
 <td>10%</td>
-<td>Fill-or-Kill — cancels if not immediately fully filled</td>
+<td>Fill-or-Kill: cancels if not immediately fully filled</td>
 </tr>
 <tr>
 <td><code>IOC</code></td>
 <td>10%</td>
-<td>Immediate-or-Cancel — partial fill allowed</td>
+<td>Immediate-or-Cancel: partial fill allowed</td>
 </tr>
 <tr>
 <td><code>STOP</code></td>
@@ -9413,8 +9441,8 @@ and the replay client.</p>
   making a high fill rate likely and stress-testing deep-book mechanics.</p>
 <ul>
 <li><strong>30% of the time</strong> (<code>AMEND_SHARE</code>), it instead acts on an order that is
-  resting <em>right now</em> — picked at random from the live set the generator is
-  tracking as it paper-trades — and emits an <code>AMEND</code> or <code>CANCEL</code> line against
+  resting <em>right now</em> (picked at random from the live set the generator is
+  tracking as it paper-trades) and emits an <code>AMEND</code> or <code>CANCEL</code> line against
   it instead of a new <code>NEW</code>:</li>
 </ul>
 <table>
@@ -9453,14 +9481,14 @@ and the replay client.</p>
 </tr>
 </tbody>
 </table>
-<p>Only <code>LIMIT</code> and <code>ICEBERG</code> orders ever rest long enough to be amendable — a
+<p>Only <code>LIMIT</code> and <code>ICEBERG</code> orders ever rest long enough to be amendable (a
   <code>MARKET</code>/<code>FOK</code>/<code>IOC</code> order never rests, and a pending <code>STOP</code> lives in a
-  separate heap the amend path does not reach — so only those two types are
+  separate heap the amend path does not reach), so only those two types are
   ever chosen as an amend/cancel target.</p>
 <p>Of the reprices, 35% deliberately land <em>through</em> the opposite side's best
   price rather than nudging by a cent or two. That turns the amend
   marketable: the engine pulls the re-queued order back out and runs it
-  through matching instead of just re-resting it — cancel/replace semantics,
+  through matching instead of just re-resting it: cancel/replace semantics,
   so an amend can never leave the book crossed. The other 65% are small
   nudges (±0.01 to ±0.03) that keep the order resting and exercise
   re-queueing and the priority rules instead.</p>
@@ -9474,7 +9502,7 @@ and the replay client.</p>
 <a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>CANCEL|ID=0a2d5c8f1b4e7390d5f8b1e4a7c0f3d6
 </code></pre></div>
 <p>Order ids are random 128-bit hex, generated from the same <code>--seed</code>-ed RNG as
-everything else — not <code>Order.create()</code>'s own UUID (more on this under
+everything else, not <code>Order.create()</code>'s own UUID (more on this under
 <a href="#problem-1-order-ids-now-reproducible-by-design">Problem 1</a>).</p>
 <h3 id="the-paper-trader">The paper trader<a class="headerlink" href="#the-paper-trader" title="Permanent link">&para;</a></h3>
 <p>After writing both FIX files, the generator processes <strong>the same text</strong> through
@@ -9495,13 +9523,13 @@ amend logic is copied into the paper trader.  <code>reference_snapshot()</code> 
 each book to the same price-level shape as the engine's snapshot (an iceberg
 counts its shown slice).</p>
 <p><code>submit()</code>, <code>cancel()</code> and <code>amend()</code> all return synchronously.  There are no sockets, no threads, no timers.  The result is
-deterministic for a given seed — generation and paper-trading happen in the
+deterministic for a given seed: generation and paper-trading happen in the
 <em>same</em> pass, because an amendment has to name an order that is resting at
 that exact point in the stream, and only the book being built knows which
 orders those are.</p>
 <h3 id="determinism-is-guaranteed-by-the-seed">Determinism is guaranteed by the seed<a class="headerlink" href="#determinism-is-guaranteed-by-the-seed" title="Permanent link">&para;</a></h3>
 <p>The <code>--seed</code> flag is passed directly to <code>random.Random</code>.  The same seed always
-produces the same FIX files — new orders, amendments and cancellations alike —
+produces the same FIX files (new orders, amendments and cancellations alike),
 which always produces the same paper result:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Reproducible run</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>tools/gen_verification_set.py<span class="w"> </span>--seed<span class="w"> </span><span class="m">42</span><span class="w"> </span>--count<span class="w"> </span><span class="m">1000</span>
@@ -9510,7 +9538,7 @@ which always produces the same paper result:</p>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>poetry<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>tools/gen_verification_set.py<span class="w"> </span>--seed<span class="w"> </span><span class="m">7</span><span class="w"> </span>--count<span class="w"> </span><span class="m">500</span>
 </code></pre></div>
 <p>The seed is not stored in the output files.  If you lose track of which seed was
-used to produce a <code>paper_result.json</code>, regenerate it — the FIX files are the
+used to produce a <code>paper_result.json</code>, regenerate it: the FIX files are the
 authoritative input.</p>
 <h3 id="typical-output">Typical output<a class="headerlink" href="#typical-output" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>[GEN] Generating and paper-trading 1000 line(s) …
@@ -9528,17 +9556,17 @@ authoritative input.</p>
 <p>(Real numbers for <code>--seed 42 --count 1000</code>, measured 2026-11-20 and reproduced
 byte for byte by a second run. They change only when the generator or the
 reference matcher changes. The files go to <code>data/verify/</code> under the repository
-root, wherever you run the script from — not to the engine's data directory.) There is no "skipped" count any more — the four <code>#</code> comment
+root, wherever you run the script from, not to the engine's data directory.) There is no "skipped" count any more; the four <code>#</code> comment
 header lines in <code>mm_orders.fix</code> are silently skipped while building the MM
 book, and <code>replay_to_engine.py</code>'s own parse-error counter (below) is what
 surfaces them later.</p>
-<h2 id="tool-2-replay_to_enginepy">Tool 2 — <code>replay_to_engine.py</code><a class="headerlink" href="#tool-2-replay_to_enginepy" title="Permanent link">&para;</a></h2>
+<h2 id="tool-2-replay_to_enginepy">Tool 2: <code>replay_to_engine.py</code><a class="headerlink" href="#tool-2-replay_to_enginepy" title="Permanent link">&para;</a></h2>
 <p><strong>Location:</strong> <code>tools/replay_to_engine.py</code>
 <strong>Role:</strong> Connect to a running engine as gateway <code>VERIFY01</code>, send every order
 from the FIX files (waiting for each ACK), then request and save book snapshots.</p>
 <h3 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h3>
 <p><code>gen_verification_set.py</code> writes a fresh <code>verify_engine_config.yaml</code> on every
-run (admitting only gateway <code>VERIFY01</code>, same four symbols) — it still has to
+run (admitting only gateway <code>VERIFY01</code>, same four symbols); it still has to
 be <strong>deployed</strong> before the engine will use it, and then the engine started:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>poetry<span class="w"> </span>run<span class="w"> </span>pm-config-deploy<span class="w"> </span>data/verify/verify_engine_config.yaml
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>pm-engine
@@ -9557,22 +9585,22 @@ and the engine keeps whatever configuration was deployed before.</p>
 <code>system.gateway_auth.VERIFY01</code> to come back accepted.</p>
 <p>Then, for each dataset line:</p>
 <ol>
-<li><strong><code>NEW</code></strong> — encode the <code>Order</code> as <code>make_order_new_msg(order.to_dict())</code>,
+<li><strong><code>NEW</code></strong>: encode the <code>Order</code> as <code>make_order_new_msg(order.to_dict())</code>,
    <code>push_sock.send_multipart(frames)</code>, then poll SUB for
    <code>order.ack.VERIFY01</code> (up to 2 000 ms) and match its <code>order_id</code> against the
    order just sent.</li>
-<li><strong><code>AMEND</code></strong> — send <code>make_order_amend_msg(order_id, "VERIFY01", price=…,
+<li><strong><code>AMEND</code></strong>: send <code>make_order_amend_msg(order_id, "VERIFY01", price=…,
    qty=…)</code> and wait for either <code>order.amended.VERIFY01</code> (accepted) or an
    <code>order.ack.VERIFY01</code> carrying <code>accepted=False</code> (refused) for that
    <code>order_id</code>.</li>
-<li><strong><code>CANCEL</code></strong> — send <code>make_order_cancel_msg(order_id, "VERIFY01")</code> and wait
+<li><strong><code>CANCEL</code></strong>: send <code>make_order_cancel_msg(order_id, "VERIFY01")</code> and wait
    the same way on <code>order.cancelled.VERIFY01</code>.</li>
 </ol>
 <p>Only once a line's confirmation arrives does the client send the next line.</p>
 <p>This <strong>synchronous send-and-wait loop</strong> is the single most important design
 choice in the replay tool.  Without it, the engine's internal message queue can
 reorder lines, breaking STOP trigger sequences and letting an <code>AMEND</code> or
-<code>CANCEL</code> overtake the line it targets — either way making the result
+<code>CANCEL</code> overtake the line it targets, either way making the result
 non-deterministic.</p>
 <div class="admonition warning">
 <p class="admonition-title">Why ACK matching matters for STOPs</p>
@@ -9594,7 +9622,7 @@ too early).  The ACK loop enforces the same ordering in both paths.</p>
 used by the paper result, then saved to <code>data/verify/engine_result.json</code>.</p>
 <h3 id="typical-output_1">Typical output<a class="headerlink" href="#typical-output_1" title="Permanent link">&para;</a></h3>
 <p>(Real output for the <code>--seed 42 --count 1000</code> dataset generated above, with
-the engine running with no competing resting orders — a "rej" line for
+the engine running with no competing resting orders: a "rej" line for
 <code>NEW</code>/<code>AMEND</code>/<code>CANCEL</code> all count toward the same <code>rejected</code> tally.)</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>[REPLAY] Gateway VERIFY01 authenticated.
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>[REPLAY] … 500 lines sent (480 acc, 20 rej)
@@ -9616,11 +9644,11 @@ rejects the same orders, so the books still agree. Replaying the <code>NEW</code
 this dataset through the reference matcher alone gives 44 rejected FOKs. The
 verdict comes from comparing the books, never from the reject count.</p>
 <p>Progress prints every 500 lines (not every 100), and the "4 parse errors" here
-are the same four <code>#</code> comment lines in <code>mm_orders.fix</code> seen in Tool 1 — this
+are the same four <code>#</code> comment lines in <code>mm_orders.fix</code> seen in Tool 1: this
 tool's own parser skips them too, but the summary line is the only place that
 counts them. Same <code>--seed 42 --count 1000</code> run throughout, so the book state
 (and <code>compare_results.py</code>'s verdict below) match Tool 1's example exactly.</p>
-<h2 id="tool-3-compare_resultspy">Tool 3 — <code>compare_results.py</code><a class="headerlink" href="#tool-3-compare_resultspy" title="Permanent link">&para;</a></h2>
+<h2 id="tool-3-compare_resultspy">Tool 3: <code>compare_results.py</code><a class="headerlink" href="#tool-3-compare_resultspy" title="Permanent link">&para;</a></h2>
 <p><strong>Location:</strong> <code>tools/compare_results.py</code>
 <strong>Role:</strong> Load both JSON files, compare them field by field, and print a PASS or
 FAIL verdict with a full diff.</p>
@@ -9658,13 +9686,13 @@ FAIL verdict with a full diff.</p>
 </table>
 <h3 id="what-is-deliberately-not-compared">What is deliberately <strong>not</strong> compared<a class="headerlink" href="#what-is-deliberately-not-compared" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Order IDs</strong> — the paper trader uses <code>gateway_id="PAPER01"</code> and the engine
+<li><strong>Order IDs</strong>: the paper trader uses <code>gateway_id="PAPER01"</code> and the engine
   uses <code>"VERIFY01"</code>.  Even if the IDs matched, comparing them would be wrong
   because individual orders can be partially filled and recombined differently.</li>
-<li><strong>Number of resting orders per level</strong> — only total visible qty matters for
+<li><strong>Number of resting orders per level</strong>: only total visible qty matters for
   the book state.  The paper trader and engine may have placed depth orders at
   the same price as separate entries; the snapshot already aggregates them.</li>
-<li><strong>Fill counts / trade events</strong> — these are in-flight and not captured in the
+<li><strong>Fill counts / trade events</strong>: these are in-flight and not captured in the
   snapshot.</li>
 </ul>
 <h3 id="tolerance-flag">Tolerance flag<a class="headerlink" href="#tolerance-flag" title="Permanent link">&para;</a></h3>
@@ -9678,7 +9706,7 @@ a different pair of result files, and <code>--symbols SYM [SYM …]</code> restr
 comparison to a subset of the four.</p>
 <h3 id="reading-the-output">Reading the output<a class="headerlink" href="#reading-the-output" title="Permanent link">&para;</a></h3>
 <p>Before the per-symbol breakdown, the tool prints a compact side-by-side
-table — bid/ask level counts and <code>last_price</code> for both sides, one row per
+table: bid/ask level counts and <code>last_price</code> for both sides, one row per
 symbol, with a <code>✓</code>/<code>✗</code> glyph summarising each row. Then, for each symbol:</p>
 <p>A passing run (real output, same <code>--seed 42 --count 1000</code> dataset as the Tool
 1 and Tool 2 examples above):</p>
@@ -9696,7 +9724,7 @@ symbol, with a <code>✓</code>/<code>✗</code> glyph summarising each row. The
 <a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>
 <a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>═══  RESULT: PASS  ═══
 </code></pre></div>
-<p>A failing run with a qty mismatch looks like this (illustrative — not from a
+<p>A failing run with a qty mismatch looks like this (illustrative, not from a
 real failing dataset):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>── AAPL ──────────────────────────────────
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>  ✗  BID[2] qty @ 149.50: paper=450, engine=400
@@ -9705,26 +9733,26 @@ real failing dataset):</p>
 <a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>═══  RESULT: FAIL  ═══
 </code></pre></div>
 <p>Note the per-symbol headers use light dashes (<code>──</code>), not the heavy <code>━━━</code> that
-<code>verify_matching.sh</code>'s own step headers use (see below) — the two scripts
+<code>verify_matching.sh</code>'s own step headers use (see below): the two scripts
 format their output independently.</p>
 <p>Exit code is <code>0</code> on PASS and <code>1</code> on FAIL, making it composable in CI pipelines.</p>
-<h2 id="tool-4-verify_matchingsh">Tool 4 — <code>verify_matching.sh</code><a class="headerlink" href="#tool-4-verify_matchingsh" title="Permanent link">&para;</a></h2>
+<h2 id="tool-4-verify_matchingsh">Tool 4: <code>verify_matching.sh</code><a class="headerlink" href="#tool-4-verify_matchingsh" title="Permanent link">&para;</a></h2>
 <p><strong>Location:</strong> <code>tools/verify_matching.sh</code>
 <strong>Role:</strong> Orchestrate all steps in a single shell command.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>./tools/verify_matching.sh
 </code></pre></div>
 <p>The script performs five steps:</p>
 <ol>
-<li><strong>Generate</strong> — run <code>gen_verification_set.py</code> to produce the FIX files,
+<li><strong>Generate</strong>: run <code>gen_verification_set.py</code> to produce the FIX files,
    the (re)generated <code>verify_engine_config.yaml</code>, and the oracle.</li>
-<li><strong>Start engine</strong> — resolve the engine's real data directory, delete any
+<li><strong>Start engine</strong>: resolve the engine's real data directory, delete any
    stale GTC/book-stats persistence files in <em>that</em> directory, deploy
    <code>verify_engine_config.yaml</code> as the active configuration
    (<code>pm-config-deploy</code>), then launch <code>pm-engine</code> in the background and wait
    2 s for it to bind.</li>
-<li><strong>Replay</strong> — run <code>replay_to_engine.py</code> against the running engine.</li>
-<li><strong>Stop engine</strong> — send SIGINT and wait for it to exit.</li>
-<li><strong>Compare</strong> — run <code>compare_results.py</code>.</li>
+<li><strong>Replay</strong>: run <code>replay_to_engine.py</code> against the running engine.</li>
+<li><strong>Stop engine</strong>: send SIGINT and wait for it to exit.</li>
+<li><strong>Compare</strong>: run <code>compare_results.py</code>.</li>
 </ol>
 <h3 id="command-line-flags">Command-line flags<a class="headerlink" href="#command-line-flags" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>./tools/verify_matching.sh<span class="w">                     </span><span class="c1"># seed=42, 10 000 lines</span>
@@ -9742,7 +9770,7 @@ default to the engine's real PULL/PUB addresses (5555/5556).</p>
 deleting <code>data/gtc_orders.json</code> et al. relative to the repository root used
 to be exactly that kind of bug: in a source checkout the engine's real data
 directory is <code>src/data/</code>, not <code>data/</code> (see
-<a href="../010-development-practice/#where-your-data-directory-actually-is">Where your data directory actually is</a>) —
+<a href="../010-development-practice/#where-your-data-directory-actually-is">Where your data directory actually is</a>),
 so the old version of this step silently cleaned a directory the engine never
 read, and every run "started clean" while actually inheriting the previous
 run's resting orders. The script now asks the code where the data directory
@@ -9754,15 +9782,15 @@ really is, rather than assuming:</p>
 </code></pre></div>
 <p>If you are running the script inside a CI job that also runs the main test
 suite, make sure the test suite finishes (and the engine stops) before
-<code>verify_matching.sh</code> starts — otherwise the GTC files written by the previous
+<code>verify_matching.sh</code> starts: otherwise the GTC files written by the previous
 run will corrupt the initial book state.</p>
 <h2 id="the-hardest-problems-time-identity-and-state">The hardest problems: time, identity, and state<a class="headerlink" href="#the-hardest-problems-time-identity-and-state" title="Permanent link">&para;</a></h2>
 <p>This section documents the traps that made the toolset non-trivial to build.
 Understanding them is useful when you extend the verification suite or adapt
 it to a different system.</p>
-<h3 id="problem-1-order-ids-now-reproducible-by-design">Problem 1 — Order ids, now reproducible by design<a class="headerlink" href="#problem-1-order-ids-now-reproducible-by-design" title="Permanent link">&para;</a></h3>
+<h3 id="problem-1-order-ids-now-reproducible-by-design">Problem 1: Order ids, now reproducible by design<a class="headerlink" href="#problem-1-order-ids-now-reproducible-by-design" title="Permanent link">&para;</a></h3>
 <p><code>Order.create()</code> itself mints a fresh random UUID on every call, which would
-make <code>--seed 42</code> produce a different dataset on every run — fatal once
+make <code>--seed 42</code> produce a different dataset on every run: fatal once
 amendments and cancellations need to name the order they act on. The
 generator works around this by minting its <em>own</em> deterministic id
 (<code>_order_id()</code>, seeded from the same <code>random.Random</code>) and overwriting
@@ -9774,18 +9802,18 @@ order ids every time, in both the paper result and the engine result.</p>
 <p>That still doesn't make <code>order_id</code> safe to compare directly, for an
 unrelated reason: the book snapshot used for comparison never exposes ids in
 the first place. <strong>Solution (unchanged):</strong> compare at price-level aggregate.
-The snapshot API returns <code>{price, qty}</code> pairs, not order ids — two different
+The snapshot API returns <code>{price, qty}</code> pairs, not order ids: two different
 orders resting at $149.50 with total visible qty 450 are equivalent for
 book-state purposes regardless of what either side happened to call them.</p>
-<h3 id="problem-2-tifday-orders-expire-at-session-end">Problem 2 — TIF=DAY orders expire at session end<a class="headerlink" href="#problem-2-tifday-orders-expire-at-session-end" title="Permanent link">&para;</a></h3>
+<h3 id="problem-2-tifday-orders-expire-at-session-end">Problem 2: TIF=DAY orders expire at session end<a class="headerlink" href="#problem-2-tifday-orders-expire-at-session-end" title="Permanent link">&para;</a></h3>
 <p><code>DAY</code> orders live only within the current session.  The engine's scheduler
 marks them expired when the session transitions to <code>POST_TRADING</code> or <code>CLOSED</code>.</p>
 <p>If the engine session ends between sending the last order and requesting the
-snapshot, all resting <code>DAY</code> orders vanish — and the book will appear empty.</p>
+snapshot, all resting <code>DAY</code> orders vanish, and the book will appear empty.</p>
 <p><strong>Solution:</strong> the generated config sets <code>sessions_enabled: false</code>. That
 single line means no <code>pm-scheduler</code> is expected and the engine starts
-straight in <code>CONTINUOUS</code> — rather than the <code>true</code>-default behaviour of
-starting <code>CLOSED</code> and waiting for one to open the market — and simply stays
+straight in <code>CONTINUOUS</code> (rather than the <code>true</code>-default behaviour of
+starting <code>CLOSED</code> and waiting for one to open the market) and simply stays
 there, since nothing ever schedules a transition out of it. All test orders
 use <code>TIF=DAY</code> (the default), which in a perpetual <code>CONTINUOUS</code> session never
 expires.</p>
@@ -9797,25 +9825,25 @@ each run, ensuring the engine starts from a blank slate.  Without this step,
 GTC orders from a previous run would sit on the book and cause the MM seed
 orders to fill against unexpected resting liquidity.</p>
 </div>
-<h3 id="problem-3-stop-prices-depend-on-last_trade_price-sequence">Problem 3 — STOP prices depend on last_trade_price sequence<a class="headerlink" href="#problem-3-stop-prices-depend-on-last_trade_price-sequence" title="Permanent link">&para;</a></h3>
+<h3 id="problem-3-stop-prices-depend-on-last_trade_price-sequence">Problem 3: STOP prices depend on last_trade_price sequence<a class="headerlink" href="#problem-3-stop-prices-depend-on-last_trade_price-sequence" title="Permanent link">&para;</a></h3>
 <p>A STOP BUY at $150.50 only triggers if a trade prints at or above $150.50.
 Whether that trade happens at all depends on the exact order in which prior
 orders arrived.  A single out-of-order message can shift <code>last_price</code> by one
 tick and prevent or trigger an entire cascade of stops.</p>
 <p><strong>Solution:</strong> The replay client uses a strict synchronous send-and-wait loop.
-No new line — <code>NEW</code>, <code>AMEND</code>, or <code>CANCEL</code> — is sent until the engine has
+No new line, <code>NEW</code>, <code>AMEND</code>, or <code>CANCEL</code>, is sent until the engine has
 confirmed (or timed out on) the previous one.  This enforces the same
 processing sequence as the paper trader, which applies one dataset line at a
 time in a tight loop.</p>
-<h3 id="problem-4-gateway-ids-differ-between-paper-and-engine">Problem 4 — Gateway IDs differ between paper and engine<a class="headerlink" href="#problem-4-gateway-ids-differ-between-paper-and-engine" title="Permanent link">&para;</a></h3>
+<h3 id="problem-4-gateway-ids-differ-between-paper-and-engine">Problem 4: Gateway IDs differ between paper and engine<a class="headerlink" href="#problem-4-gateway-ids-differ-between-paper-and-engine" title="Permanent link">&para;</a></h3>
 <p>The paper trader assigns <code>gateway_id="PAPER01"</code> to every order.  The live
 engine is configured to accept only <code>gateway_id="VERIFY01"</code>.</p>
 <p>At first glance this might seem to mean the two paths process different orders.
 In practice, <code>gateway_id</code> is stored on the <code>Order</code> object but plays no role in
-matching logic — it is used only for ACK routing and fill attribution.  Two
+matching logic: it is used only for ACK routing and fill attribution.  Two
 orders identical in symbol, side, type, price, and qty will produce identical
 book outcomes regardless of <code>gateway_id</code>.</p>
-<h3 id="problem-5-the-drain-window">Problem 5 — The drain window<a class="headerlink" href="#problem-5-the-drain-window" title="Permanent link">&para;</a></h3>
+<h3 id="problem-5-the-drain-window">Problem 5: The drain window<a class="headerlink" href="#problem-5-the-drain-window" title="Permanent link">&para;</a></h3>
 <p>The engine processes orders asynchronously via a ZeroMQ PULL socket.  Even
 after the last ACK is received by the replay client, the engine may still be:</p>
 <ul>
@@ -9825,11 +9853,11 @@ after the last ACK is received by the replay client, the engine may still be:</p
 <p>If a snapshot is requested before this work completes, the snapshot will be
 stale.</p>
 <p><strong>Solution:</strong> A 0.5 s pause (<code>DRAIN_PAUSE_S</code>) is inserted between the last ACK
-and the first snapshot request.  This is a heuristic — it works reliably on
+and the first snapshot request.  This is a heuristic: it works reliably on
 modern hardware for 1 000 orders, but could theoretically fail on a very heavily
 loaded machine.  The snapshot timeout is set to 5 000 ms as an additional
 safety net.</p>
-<h3 id="problem-6-iceberg-visible-qty-refresh">Problem 6 — Iceberg visible-qty refresh<a class="headerlink" href="#problem-6-iceberg-visible-qty-refresh" title="Permanent link">&para;</a></h3>
+<h3 id="problem-6-iceberg-visible-qty-refresh">Problem 6: Iceberg visible-qty refresh<a class="headerlink" href="#problem-6-iceberg-visible-qty-refresh" title="Permanent link">&para;</a></h3>
 <p>An iceberg order has a <code>total_qty</code> and a <code>visible_qty</code>.  When the visible slice
 is fully consumed, the engine replenishes it from the hidden reserve.  The
 replenishment creates a <em>new</em> queue position for the refreshed slice.</p>
@@ -9840,12 +9868,12 @@ with subsequent orders differently if message timing varies.</p>
 qty.  As long as the total resting quantity at $419.03 is 450 in both cases, the
 iceberg's internal refresh state does not matter.</p>
 <h2 id="the-verification-config">The verification config<a class="headerlink" href="#the-verification-config" title="Permanent link">&para;</a></h2>
-<p><code>data/verify/verify_engine_config.yaml</code> is <strong>not</strong> a hand-maintained file —
+<p><code>data/verify/verify_engine_config.yaml</code> is <strong>not</strong> a hand-maintained file:
 <code>gen_verification_set.py</code> writes a fresh copy of it (<code>build_engine_config()</code>)
 on every run, from the same <code>SYMBOLS</code>/<code>REF_PRICE</code> tables the FIX files are
 built from, so the two can never drift apart. It used to be a real file
 tracked outside the generator, gitignored under <code>data/**</code> and never actually
-committed — so a fresh checkout failed at the "start engine" step with
+committed, so a fresh checkout failed at the "start engine" step with
 nothing to deploy. Real output, verbatim:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># Generated by tools/gen_verification_set.py -- do not edit.</span>
 <a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="c1"># Regenerated on every run, from the same SYMBOLS and REF_PRICE the</span>
@@ -9867,11 +9895,11 @@ nothing to deploy. Real output, verbatim:</p>
 </code></pre></div>
 <p>Key decisions:</p>
 <ul>
-<li>Only <code>VERIFY01</code> is allowed — any existing production gateway that happens to
+<li>Only <code>VERIFY01</code> is allowed: any existing production gateway that happens to
   be connected will be rejected, preventing order bleed.</li>
-<li>No <code>market_maker_orders</code> stanza — liquidity is injected via the FIX file
+<li>No <code>market_maker_orders</code> stanza: liquidity is injected via the FIX file
   itself, so the paper trader and engine see identical seeds.</li>
-<li><code>sessions_enabled: false</code> — the engine starts straight in <code>CONTINUOUS</code> and
+<li><code>sessions_enabled: false</code>: the engine starts straight in <code>CONTINUOUS</code> and
   stays there indefinitely (see <a href="#problem-2-tifday-orders-expire-at-session-end">Problem 2</a>),
   avoiding <code>TIF=DAY</code> expiry.</li>
 </ul>
@@ -9889,7 +9917,7 @@ nothing to deploy. Real output, verbatim:</p>
 <a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a>./tools/verify_matching.sh<span class="w"> </span>--skip-gen
 </code></pre></div>
 <p>Expected end-to-end output for a passing run (real, <code>--seed 42</code>, default
-<code>--count 10000</code> — elapsed time measured at about 22 s in total on the
+<code>--count 10000</code>; elapsed time measured at about 22 s in total on the
 development machine, 2026-11-20; the progress lines are abridged):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>━━━  STEP 1 — Generate verification dataset (seed=42, count=10000)  ━━━
 <a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>[GEN] Generating and paper-trading 10000 line(s) …
@@ -9984,10 +10012,10 @@ development machine, 2026-11-20; the progress lines are abridged):</p>
 </table>
 <h2 id="what-next">What next?<a class="headerlink" href="#what-next" title="Permanent link">&para;</a></h2>
 <ul>
-<li><a href="../../../participant-guide/part-2-orders/020-order-types/">Order Types</a> — the full mechanics of each order type that the
+<li><a href="../../../participant-guide/part-2-orders/020-order-types/">Order Types</a>: the full mechanics of each order type that the
   generator exercises</li>
-<li><a href="../../../protocols-and-clients/part-5-message-reference/010-message-reference/">Messages</a> — the ZeroMQ message protocol used by the replay client</li>
-<li><a href="../../part-1-architecture/010-architecture-overview/">Architecture</a> — how the engine, gateway, and ZMQ bus fit
+<li><a href="../../../protocols-and-clients/part-5-message-reference/010-message-reference/">Messages</a>: the ZeroMQ message protocol used by the replay client</li>
+<li><a href="../../part-1-architecture/010-architecture-overview/">Architecture</a>: how the engine, gateway, and ZMQ bus fit
   together</li>
 </ul>
 

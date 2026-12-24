@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9439,9 +9467,11 @@ display-currency units. Use <code>--raw-output</code> to see the raw integer tic
 <div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>pm-clearing-cli<span class="w"> </span>positions<span class="w"> </span>--gateway<span class="w"> </span>TRADER01<span class="w"> </span>--symbol<span class="w"> </span>AAPL
 <a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>pm-clearing-cli<span class="w"> </span>--raw-output<span class="w"> </span>positions<span class="w"> </span>--gateway<span class="w"> </span>TRADER01<span class="w"> </span>--symbol<span class="w"> </span>AAPL
 </code></pre></div>
-<p>Rules:
-- <code>avg_cost</code> <strong>is</strong> normalized like the other price columns. It holds fractional ticks, so without normalization it would render 100x off next to <code>mark_price</code>
-- Fields like <code>mark_price</code>, <code>realized_pnl</code>, <code>unrealized_pnl</code>, <code>buy_notional</code>, <code>sell_notional</code> are normalized by default</p>
+<p>Rules:</p>
+<ul>
+<li><code>avg_cost</code> <strong>is</strong> normalized like the other price columns. It holds fractional ticks, so without normalization it would render 100x off next to <code>mark_price</code></li>
+<li>Fields like <code>mark_price</code>, <code>realized_pnl</code>, <code>unrealized_pnl</code>, <code>buy_notional</code>, <code>sell_notional</code> are normalized by default</li>
+</ul>
 <p>With the 200-share position from Exercise 7 still open, the raw row shows
 <code>avg_cost</code> and <code>mark_price</code> as whole ticks (<code>14503</code> for 145.03).</p>
 <p>Use <code>--raw-output</code> when piping into scripts that expect tick integers, or when
@@ -9555,11 +9585,13 @@ live one (a symbol that has never traded).</p>
 <p>Filter to one gateway:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>pm-clearing-cli<span class="w"> </span>daily<span class="w"> </span>--date<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span><span class="s2">"</span><span class="w"> </span>--gateway<span class="w"> </span>TRADER01
 </code></pre></div>
-<p>Key fields:
-- <code>traded_qty</code>, <code>traded_notional</code>: this gateway's activity for the day; across
-  gateways the same trade contributes once to each counterparty
-- <code>buy_qty</code>, <code>sell_qty</code>, <code>buy_notional</code>, <code>sell_notional</code>: side breakdown
-- <code>end_net_qty</code>, <code>end_avg_cost</code>, <code>end_unrealized_pnl</code>: official EOD position state</p>
+<p>Key fields:</p>
+<ul>
+<li><code>traded_qty</code>, <code>traded_notional</code>: this gateway's activity for the day; across
+  gateways the same trade contributes once to each counterparty</li>
+<li><code>buy_qty</code>, <code>sell_qty</code>, <code>buy_notional</code>, <code>sell_notional</code>: side breakdown</li>
+<li><code>end_net_qty</code>, <code>end_avg_cost</code>, <code>end_unrealized_pnl</code>: official EOD position state</li>
+</ul>
 <p>Export the day's summary for settlement reporting:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a>pm-clearing-cli<span class="w"> </span>--format<span class="w"> </span>csv<span class="w"> </span>daily<span class="w"> </span>--date<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>daily_settlement_<span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span>.csv
 </code></pre></div>
@@ -9583,9 +9615,11 @@ live one (a symbol that has never traded).</p>
 <p>After EOD, verify that raw <code>trade_events</code> aggregates match <code>gateway_daily_summary</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a>pm-clearing-cli<span class="w"> </span>reconcile<span class="w"> </span>--from<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span><span class="s2">"</span><span class="w"> </span>--to<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span><span class="s2">"</span>
 </code></pre></div>
-<p>Expected:
-- <code>OK — no discrepancies found.</code> when consistent
-- Rows showing side / date / gateway / symbol / quantity-diff / notional-diff if not</p>
+<p>Expected:</p>
+<ul>
+<li><code>OK — no discrepancies found.</code> when consistent</li>
+<li>Rows showing side / date / gateway / symbol / quantity-diff / notional-diff if not</li>
+</ul>
 <p>Reconcile across the last week (the <code>date -d</code> form is GNU <code>date</code>; on macOS use
 <code>date -v-7d +%F</code>):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-42-1" name="__codelineno-42-1" href="#__codelineno-42-1"></a>pm-clearing-cli<span class="w"> </span>reconcile<span class="w"> </span>--from<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>date<span class="w"> </span>-d<span class="w"> </span><span class="s1">'7 days ago'</span><span class="w"> </span>+%F<span class="k">)</span><span class="s2">"</span><span class="w"> </span>--to<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span><span class="s2">"</span>

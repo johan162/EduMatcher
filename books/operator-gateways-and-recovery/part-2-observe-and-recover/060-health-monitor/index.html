@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5872,6 +5872,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9320,6 +9348,87 @@ a clear at INFO), so the log console's alerting already covers notification.
 A breach that holds while its value is already back inside the limit reads
 <code>host_cpu_pct WARN clearing (6.5)</code>; a rule that stops judging (it declined,
 or the process went away) clears as <code>cleared (no longer judged; last …)</code>.</p>
+<p><strong>What the latency and lag gauges cover.</strong> Each figure in a beacon covers
+either a rolling window or the interval since the process's previous beacon
+(<code>monitor.beacon_interval_sec</code>, 2 s by default), and some stand on a sample
+of the messages. Read a p99 together with what it stands on:</p>
+<table>
+<thead>
+<tr>
+<th>Gauge</th>
+<th>From</th>
+<th>Covers</th>
+<th>Stands on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>engine.handle_us_p50</code>, <code>_p99</code>, <code>_max</code></td>
+<td><code>pm-engine</code></td>
+<td>Order entry (new, cancel, amend, quote, combo, OCO): handling time, last 60 s</td>
+<td>1 message in 16, at most the last 1 024 (<code>engine.handle_samples</code>). The thresholds judge the p99 only on 100 samples or more</td>
+</tr>
+<tr>
+<td><code>engine.handle_us_p99_ex_gc</code>, <code>engine.handle_us_p99_cpu</code></td>
+<td><code>pm-engine</code></td>
+<td>The same samples, without collection time / on the CPU only</td>
+<td>As above</td>
+</tr>
+<tr>
+<td><code>engine.queue_ms_p99</code></td>
+<td><code>pm-engine</code></td>
+<td>The same sampled orders: from the time in the order's message id (the gateway's send) to the start of its handling</td>
+<td>As above, the orders whose id carries a time</td>
+</tr>
+<tr>
+<td><code>engine.other_us_p99</code>, <code>_max</code></td>
+<td><code>pm-engine</code></td>
+<td>Every other message (heartbeats, queries, admin), last 60 s</td>
+<td>1 message in 16</td>
+</tr>
+<tr>
+<td><code>engine.gc_pause_us_max</code></td>
+<td><code>pm-engine</code></td>
+<td>The longest collection, last 60 s</td>
+<td>Every collection</td>
+</tr>
+<tr>
+<td><code>engine.busy_pct</code>, <code>engine.gc_time_pct</code></td>
+<td><code>pm-engine</code></td>
+<td>Share of wall time handling messages and maintenance / collecting, since the previous beacon</td>
+<td>Busy time is the sampled mean times the count</td>
+</tr>
+<tr>
+<td><code>stats.feed_lag_ms</code>, <code>clearing.feed_lag_ms</code>, <code>audit.feed_lag_ms</code></td>
+<td>the recorders</td>
+<td>The age of the oldest message received since the previous beacon; 0 when idle. <code>pm-audit</code> leaves out the commands it echoes</td>
+<td>Every message</td>
+</tr>
+<tr>
+<td><code>stats.wal_frames_max</code>, <code>clearing.wal_frames_max</code></td>
+<td><code>pm-stats</code>, <code>pm-clearing</code></td>
+<td>The most frames (about 4 KB each) one WAL checkpoint pass found since the previous beacon</td>
+<td>Every pass (5 a second when idle)</td>
+</tr>
+<tr>
+<td><code>swarm.feed_lag_ms</code></td>
+<td><code>pm-ai-swarm</code>, per worker</td>
+<td>How stale the worker's market view was since the previous beacon</td>
+<td>Every message</td>
+</tr>
+<tr>
+<td><code>gwy.order_ack_ms_p99</code>, <code>_max</code></td>
+<td><code>pm-alf-gwy</code>, <code>pm-balf-gwy</code></td>
+<td>From the gateway forwarding an order to its ack arriving, since the previous beacon; 0 when no ack came</td>
+<td>Every ack; with few acks the p99 is the slowest of them</td>
+</tr>
+</tbody>
+</table>
+<p>The bands of <code>engine_queue_p99_ms</code> were checked against the soaks: in four
+7-hour runs at 300 traders, each with an engine restart, the order wait's
+p99 peaked at 1.2 to 1.4 s in the minute after the restart and stayed above
+500 ms for at most 42 s at a time, so neither level was raised. The opens
+reach a few hundred milliseconds.</p>
 <p><strong>Events</strong>: the event log <code>pm-monitor-cli events</code> shows:</p>
 <table>
 <thead>

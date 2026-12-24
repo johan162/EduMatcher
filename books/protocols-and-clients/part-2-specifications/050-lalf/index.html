@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5977,6 +5977,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9052,8 +9080,8 @@
 <blockquote>
 <p><strong>Status: Normative.</strong> This appendix is the single source of truth for the LALF
 <code>1</code> wire contract (<code>PROTO=LALF1</code>) as implemented by <code>pm-log-srv</code>
-(<code>edumatcher.log_srv</code>). For an operational, tutorial-style guide — how to
-start the server, how to use <code>pm-log-cli</code>, and worked query examples — see
+(<code>edumatcher.log_srv</code>). For an operational, tutorial-style guide (how to
+start the server, how to use <code>pm-log-cli</code>, and worked query examples), see
 <a href="../../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server/">Centralized Log Server</a>. The key words MUST, MUST NOT,
 SHOULD, SHOULD NOT, and MAY are used per RFC 2119. This appendix follows the
 same conventions as the normative <a href="../010-alf/">ALF Protocol Reference</a>
@@ -9100,8 +9128,8 @@ connection, exchanges a <code>HELLO</code>/<code>WELCOME</code> handshake, and t
 </tbody>
 </table>
 <p>LALF departs from its siblings in exactly one structural respect, required by
-what it carries: every LALF client is a producer of exactly one thing — its
-own process's log records — so LALF is unidirectional and subscription-free
+what it carries: every LALF client is a producer of exactly one thing (its
+own process's log records), so LALF is unidirectional and subscription-free
 where ALF/CALF/RALF are request/response or publish/subscribe. "Scope &amp;
 conformance" and "Wire format" below state precisely what this means for
 conformance.</p>
@@ -9109,7 +9137,7 @@ conformance.</p>
 <h2 id="scope-conformance">Scope &amp; conformance<a class="headerlink" href="#scope-conformance" title="Permanent link">&para;</a></h2>
 <p>LALF is the transport between any <code>pm-*</code> process and <code>pm-log-srv</code>, the
 centralized log collector. It is not exposed to end users or external bots
-the way CALF/ALF are — it exists purely so every process's logging lands in
+the way CALF/ALF are: it exists purely so every process's logging lands in
 one queryable place (<code>log.db</code>).</p>
 <h3 id="supported-in-lalf-1">Supported in LALF <code>1</code><a class="headerlink" href="#supported-in-lalf-1" title="Permanent link">&para;</a></h3>
 <ul>
@@ -9130,7 +9158,7 @@ one queryable place (<code>log.db</code>).</p>
   connection beyond what is durably stored in <code>log_events</code>.</li>
 <li>Any read/query path on the LALF socket itself. A LALF server MUST NOT
   expose a mechanism for retrieving previously stored records over this
-  protocol — that is <code>pm-log-cli</code>'s job, reading <code>log.db</code> directly. See
+  protocol: that is <code>pm-log-cli</code>'s job, reading <code>log.db</code> directly. See
   <a href="../../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server/">Centralized Log Server</a>.</li>
 <li>Authentication, authorization, and transport encryption. LALF assumes the
   same trusted-network posture as CALF (see the normative
@@ -9194,11 +9222,11 @@ one queryable place (<code>log.db</code>).</p>
 </tr>
 <tr>
 <td>Direction</td>
-<td><code>LOG</code>, <code>HB</code>, and <code>EXIT</code> are client → server only; <code>WELCOME</code> is server → client only; <code>ERR</code> is server → client only; <code>PING</code>/<code>PONG</code> are wire-symmetric (either endpoint MAY send <code>PING</code>, the receiver MUST reply <code>PONG</code>), though the shipped <code>pm-log-srv</code> implementation never initiates a <code>PING</code> itself — it only replies to a client-sent one</td>
+<td><code>LOG</code>, <code>HB</code>, and <code>EXIT</code> are client → server only; <code>WELCOME</code> is server → client only; <code>ERR</code> is server → client only; <code>PING</code>/<code>PONG</code> are wire-symmetric (either endpoint MAY send <code>PING</code>, the receiver MUST reply <code>PONG</code>), though the shipped <code>pm-log-srv</code> implementation never initiates a <code>PING</code> itself: it only replies to a client-sent one</td>
 </tr>
 <tr>
 <td>Subscriptions</td>
-<td>None. LALF has no <code>SUB</code>/<code>UNSUB</code>, no channel model, and no <code>SYM=</code>-style filtering — every connected client's data is, by construction, exactly its own log stream</td>
+<td>None. LALF has no <code>SUB</code>/<code>UNSUB</code>, no channel model, and no <code>SYM=</code>-style filtering: every connected client's data is, by construction, exactly its own log stream</td>
 </tr>
 </tbody>
 </table>
@@ -9213,7 +9241,7 @@ terminated by a single <code>\n</code>. A message type that carries a payload (o
 <code>LOG</code>, in this revision) MUST include a <code>LEN</code> field as its final <code>KEY=VALUE</code>
 pair, whose value is the exact number of UTF-8 bytes that immediately follow
 the header line's terminating <code>\n</code>. A receiver MUST read exactly <code>LEN</code> bytes
-as the payload — it MUST NOT scan those bytes for a delimiter, and the
+as the payload: it MUST NOT scan those bytes for a delimiter, and the
 payload MUST NOT be assumed to end with its own trailing <code>\n</code>.</p>
 <p>This exists because a log message is arbitrary text and cannot be assumed
 free of <code>|</code>, <code>\n</code>, or any other byte value that would collide with a
@@ -9276,7 +9304,7 @@ implementations.</p>
 <tr>
 <td><code>ACK</code></td>
 <td>Server -&gt; Client</td>
-<td>Reserved for future use — not sent in this revision</td>
+<td>Reserved for future use, not sent in this revision</td>
 </tr>
 <tr>
 <td><code>ERR</code></td>
@@ -9360,7 +9388,7 @@ completed a handshake MUST respond <code>ERR|CODE=PROTO_MISMATCH</code> and clos
 connection. A <code>HELLO</code> missing <code>CLIENT</code>, <code>PID</code>, <code>HOST</code>, or <code>PROTO</code> MUST be
 rejected with <code>ERR|CODE=MISSING_FIELD</code>; a non-integer <code>PID</code> is rejected the
 same way. A non-<code>HELLO</code> message sent as the <em>first</em> message on a new
-connection — before any handshake has completed — MUST be rejected with
+connection (before any handshake has completed) MUST be rejected with
 <code>ERR|CODE=AUTH_REQUIRED</code>, and the connection closed.</p>
 <h3 id="welcome"><code>WELCOME</code><a class="headerlink" href="#welcome" title="Permanent link">&para;</a></h3>
 <p><strong>Direction:</strong> Server -&gt; Client, exactly once, in direct reply to a valid
@@ -9418,7 +9446,7 @@ separate <code>ACK</code> for the handshake.</p>
 <p><strong>Direction:</strong> Client -&gt; Server, any number of times after <code>WELCOME</code>. This is
 the only message type in LALF that carries a payload, and the only message
 type a conforming server is required to durably store.</p>
-<p><strong>Purpose:</strong> carries one formatted log record — header fields plus a
+<p><strong>Purpose:</strong> carries one formatted log record: header fields plus a
 length-prefixed message body.</p>
 <table>
 <thead>
@@ -9492,18 +9520,18 @@ length-prefixed message body.</p>
 <p>A server MUST reject (<code>ERR|CODE=INVALID_LEVEL</code>) any <code>LOG</code> whose <code>LEVEL</code> is
 not one of the five listed values, and MUST reject (<code>ERR|CODE=MISSING_FIELD</code>)
 any <code>LOG</code> missing <code>SEQ</code>, <code>TS</code>, <code>LEVEL</code>, <code>LOGGER</code>, or <code>LEN</code>. Neither rejection
-is session-ending — the client SHOULD fix the sending code and MAY continue
+is session-ending: the client SHOULD fix the sending code and MAY continue
 sending subsequent <code>LOG</code> messages on the same connection.</p>
 <p>A server MUST NOT reject a <code>LOG</code> solely for exceeding <code>max_message_bytes</code>; it
 MUST instead truncate the stored payload to that limit (never splitting a
 multi-byte UTF-8 codepoint), record <code>truncated=1</code>, and MAY send an advisory
-<code>ERR|CODE=PAYLOAD_TOO_LARGE</code> — this is the one <code>ERR</code> code in this revision
+<code>ERR|CODE=PAYLOAD_TOO_LARGE</code>: this is the one <code>ERR</code> code in this revision
 that does not imply the client did anything requiring a fix before
 continuing.</p>
 <h3 id="ack"><code>ACK</code><a class="headerlink" href="#ack" title="Permanent link">&para;</a></h3>
 <p><strong>Direction:</strong> Server -&gt; Client.</p>
 <p><strong>Purpose:</strong> reserved for future use. A server MUST NOT send <code>ACK</code> for
-individual <code>LOG</code> messages in this revision — <code>LOG</code> is fire-and-forget by
+individual <code>LOG</code> messages in this revision: <code>LOG</code> is fire-and-forget by
 design, and per-message acknowledgment would be pure overhead at realistic
 logging rates. <code>HELLO</code> success is communicated exclusively via <code>WELCOME</code>; no
 separate <code>ACK</code> follows it. <code>ACK</code> is defined here only so its wire shape is
@@ -9572,12 +9600,12 @@ the code (see table).</p>
 <tr>
 <td><code>AUTH_REQUIRED</code></td>
 <td>First message on the connection was not <code>HELLO</code></td>
-<td>Yes — server MUST close the connection after queuing this <code>ERR</code></td>
+<td>Yes: server MUST close the connection after queuing this <code>ERR</code></td>
 </tr>
 <tr>
 <td><code>INVALID_LEVEL</code></td>
 <td><code>LOG.LEVEL</code> not one of the five valid values</td>
-<td>No — indicates a client bug; client SHOULD fix and MAY continue sending subsequent <code>LOG</code> messages on the same connection</td>
+<td>No: indicates a client bug; client SHOULD fix and MAY continue sending subsequent <code>LOG</code> messages on the same connection</td>
 </tr>
 <tr>
 <td><code>MISSING_FIELD</code></td>
@@ -9587,17 +9615,17 @@ the code (see table).</p>
 <tr>
 <td><code>PAYLOAD_TOO_LARGE</code></td>
 <td><code>LOG.LEN</code> exceeded <code>max_message_bytes</code></td>
-<td>No — advisory only; the server has already truncated and stored the record</td>
+<td>No: advisory only; the server has already truncated and stored the record</td>
 </tr>
 <tr>
 <td><code>PROTO_MISMATCH</code></td>
 <td><code>HELLO.PROTO</code> was not <code>LALF1</code>, or a second <code>HELLO</code> was sent on an established connection</td>
-<td>Yes — server MUST close the connection after queuing this <code>ERR</code></td>
+<td>Yes: server MUST close the connection after queuing this <code>ERR</code></td>
 </tr>
 <tr>
 <td><code>HELLO_TIMEOUT</code></td>
 <td>No <code>HELLO</code> received within 5 seconds of accept</td>
-<td>Yes — the server queues this <code>ERR</code> and gives it one flush pass before closing, whether or not it went out; a client SHOULD NOT rely on receiving this <code>ERR</code> before the socket closes, and MUST instead treat an unexpected close with no prior <code>WELCOME</code> as an implicit handshake timeout</td>
+<td>Yes: the server queues this <code>ERR</code> and gives it one flush pass before closing, whether or not it went out; a client SHOULD NOT rely on receiving this <code>ERR</code> before the socket closes, and MUST instead treat an unexpected close with no prior <code>WELCOME</code> as an implicit handshake timeout</td>
 </tr>
 </tbody>
 </table>
@@ -9644,7 +9672,7 @@ that has stopped talking.</p>
 <p><strong>Direction:</strong> wire-symmetric; either endpoint MAY send <code>PING</code> at any time
 after <code>WELCOME</code>, and the receiver MUST reply with <code>PONG</code> as soon as possible.
 The shipped <code>pm-log-srv</code> server implementation only ever replies to a
-client-initiated <code>PING</code> — it has no code path that sends <code>PING</code> itself. The
+client-initiated <code>PING</code>: it has no code path that sends <code>PING</code> itself. The
 symmetric grammar is reserved for a future operator tool that might want to
 probe a specific client connection's liveness on demand.</p>
 <p><strong>Purpose:</strong> an on-demand liveness check independent of the regular <code>HB</code>
@@ -9695,23 +9723,23 @@ load-shedding mechanism.</p>
   every <code>LOG</code> message.</li>
 <li>A reconnecting client MUST start a new session (fresh <code>HELLO</code>) and MUST
   restart <code>SEQ</code> at <code>1</code>; a server MUST NOT interpret a lower <code>SEQ</code> on a new
-  connection as a gap or a duplicate of a prior connection's stream —
+  connection as a gap or a duplicate of a prior connection's stream:
   <code>SESSION</code> (from <code>WELCOME</code>), not <code>SEQ</code> alone, is what disambiguates rows
   from different connections in storage.</li>
 <li>A server MAY log a client-visible gap in <code>SEQ</code> for diagnostic purposes
   (the reference <code>pm-log-srv</code> implementation does, at <code>DEBUG</code> level) but MUST
-  NOT reject or otherwise treat a <code>SEQ</code> gap as a protocol violation — LALF
+  NOT reject or otherwise treat a <code>SEQ</code> gap as a protocol violation: LALF
   defines no retransmission or replay mechanism, so a gap is purely
   informational.</li>
 <li>LALF defines no cross-connection replay or resume. There is nothing
-  equivalent to CALF's <code>RESUME</code>/<code>LASTSEQ=</code> — a reconnecting client's
+  equivalent to CALF's <code>RESUME</code>/<code>LASTSEQ=</code>: a reconnecting client's
   records generated during the disconnect window were never buffered
   server-side to begin with.</li>
 </ul>
 <h2 id="configuration-reference">Configuration reference<a class="headerlink" href="#configuration-reference" title="Permanent link">&para;</a></h2>
 <p>LALF's wire-level parameters are exposed as <code>pm-log-srv</code> configuration, read
 from an optional top-level <code>log_server</code> block in <code>engine_config.yaml</code>. See
-<a href="../../../operator-setup/part-2-configure/010-the-configuration-workflow/#configuring-pm-log-srv">Configuration — Configuring pm-log-srv</a>
+<a href="../../../operator-setup/part-2-configure/010-the-configuration-workflow/#configuring-pm-log-srv">Configuration: Configuring pm-log-srv</a>
 for the full field reference and example. They are not negotiated on the
 wire beyond <code>WELCOME.HBINT</code>:</p>
 <table>
@@ -9769,16 +9797,16 @@ wire beyond <code>WELCOME.HBINT</code>:</p>
   formatted traceback). Always read the payload as a fixed byte count.</li>
 <li><strong><code>SEQ</code> is per-connection, not global.</strong> A reconnecting client MUST restart
   <code>SEQ</code> at 1; a server MUST NOT interpret a lower <code>SEQ</code> on a new connection as
-  a gap or a duplicate — <code>SESSION</code>, not <code>SEQ</code> alone, disambiguates rows from
+  a gap or a duplicate: <code>SESSION</code>, not <code>SEQ</code> alone, disambiguates rows from
   different connections in storage.</li>
 <li><strong><code>ERR</code> is not always fatal.</strong> Unlike <code>PROTO_MISMATCH</code>/<code>HELLO_TIMEOUT</code>,
-  <code>INVALID_LEVEL</code>/<code>MISSING_FIELD</code>/<code>PAYLOAD_TOO_LARGE</code> do not end the session —
+  <code>INVALID_LEVEL</code>/<code>MISSING_FIELD</code>/<code>PAYLOAD_TOO_LARGE</code> do not end the session:
   an implementation that closes the connection on every <code>ERR</code> will disconnect
   a client over one malformed <code>LOG</code> line instead of continuing to accept its
   subsequent, valid ones.</li>
 <li><strong><code>pm-log-srv</code> itself never speaks LALF as a client to another instance.</strong>
   It is the one <code>pm-*</code> process whose own logging configuration hard-codes
-  stdout/file only — there is nothing paradoxical about this in the protocol
+  stdout/file only: there is nothing paradoxical about this in the protocol
   itself, but it is easy to forget when wiring <code>TcpLogHandler</code> into every
   other entrypoint.</li>
 <li><strong>A missing <code>LEN</code> means no payload, not a zero-length one.</strong> Only <code>LOG</code>
@@ -9814,30 +9842,30 @@ truths are:</p>
 <li>A client MUST send <code>HB</code> at least every <code>HBINT</code> seconds; a server MUST
    consider a connection dead after <code>2 × HBINT</code> seconds of total silence (no
    message of any kind, <code>HB</code> included). <code>HB</code> is client-to-server only.</li>
-<li>LALF has no subscription, filtering, or channel model of any kind — every
+<li>LALF has no subscription, filtering, or channel model of any kind: every
    connected client's data is exactly and only its own log stream.</li>
 <li>LALF defines no read/query path; retrieval of stored records happens
    entirely outside this protocol, against <code>log.db</code> directly via
    <code>pm-log-cli</code>.</li>
 <li><code>PING</code>/<code>PONG</code> are wire-symmetric by grammar, but in the shipped
-    implementation only a client ever initiates <code>PING</code> — the server only
+    implementation only a client ever initiates <code>PING</code>: the server only
     replies.</li>
 </ol>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <p><strong>In this book:</strong></p>
 <ul>
-<li><a href="../010-alf/">ALF Protocol Reference</a> — the normative sibling document this appendix's structure and conventions follow</li>
-<li><a href="../030-calf/">CALF Protocol Reference</a> — the normative sibling document LALF's transport/session model and line-oriented framing are most directly modeled on</li>
-<li><a href="../../part-1-choosing-and-connecting/010-protocols-overview/">External Protocols Overview</a> — ALF/BALF/CALF/RALF at a glance</li>
+<li><a href="../010-alf/">ALF Protocol Reference</a>: the normative sibling document this appendix's structure and conventions follow</li>
+<li><a href="../030-calf/">CALF Protocol Reference</a>: the normative sibling document LALF's transport/session model and line-oriented framing are most directly modeled on</li>
+<li><a href="../../part-1-choosing-and-connecting/010-protocols-overview/">External Protocols Overview</a>: ALF/BALF/CALF/RALF at a glance</li>
 </ul>
 <p><strong>Operator's Guide:</strong></p>
 <ul>
-<li><a href="../../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server/">Centralized Log Server</a> — operational guide: starting <code>pm-log-srv</code>, using <code>pm-log-cli</code>, and query cookbook</li>
-<li><a href="../../../operator-setup/part-2-configure/010-the-configuration-workflow/#configuring-pm-log-srv">Configuration — Configuring pm-log-srv</a> — <code>log_server</code> field law</li>
+<li><a href="../../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server/">Centralized Log Server</a>: operational guide: starting <code>pm-log-srv</code>, using <code>pm-log-cli</code>, and query cookbook</li>
+<li><a href="../../../operator-setup/part-2-configure/010-the-configuration-workflow/#configuring-pm-log-srv">Configuration: Configuring pm-log-srv</a>: <code>log_server</code> field law</li>
 </ul>
 <p><strong>Reference Manual:</strong></p>
 <ul>
-<li>Processes — where <code>pm-log-srv</code>/<code>pm-log-cli</code> sit in the process model</li>
+<li>Processes: where <code>pm-log-srv</code>/<code>pm-log-cli</code> sit in the process model</li>
 </ul>
 
 

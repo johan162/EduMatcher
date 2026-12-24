@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -7930,10 +7958,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#exercise-5-apply-a-stock-split" class="md-nav__link">
+  <a href="#exercise-5-apply-a-share-buy-back" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Exercise 5: Apply a stock split
+        Exercise 5: Apply a share buy-back
       
     </span>
   </a>
@@ -7941,10 +7969,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#exercise-6-apply-a-cash-dividend" class="md-nav__link">
+  <a href="#exercise-6-why-there-is-no-split-or-dividend-in-100" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Exercise 6: Apply a cash dividend
+        Exercise 6: Why there is no split or dividend in 1.0.0
       
     </span>
   </a>
@@ -9093,7 +9121,8 @@ data with <code>pm-index-cli</code> and <code>pm-stats-cli</code>.</p>
 <li>starting <code>pm-index</code> and verifying initialisation</li>
 <li>querying the live index level through the <code>INDEX</code> gateway command</li>
 <li>watching the index move as trades execute</li>
-<li>applying a stock split and a cash dividend corporate action with <code>pm-index-admin-cli</code></li>
+<li>applying a share buy-back with <code>pm-index-admin-cli</code>, and working out why a
+  split or dividend needs the market to move too</li>
 <li>adding and removing index constituents without restarting, with <code>pm-index-admin-cli</code></li>
 <li>querying structural/audit history with <code>pm-index-cli</code></li>
 <li>querying level and EOD time-series history with <code>pm-stats-cli</code></li>
@@ -9108,8 +9137,9 @@ data with <code>pm-index-cli</code> and <code>pm-stats-cli</code>.</p>
 </div>
 <h2 id="prerequisites">Prerequisites<a class="headerlink" href="#prerequisites" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Chapters 01–25 completed. This chapter generates its own configuration;
-  stop the processes of chapter 25 first.</li>
+<li>Chapters 00–03 completed, and <a href="../150-statistics-reporting/">chapter 15</a> for
+  Exercises 8 and 9. This chapter generates its own configuration; stop the
+  processes of the previous chapter first.</li>
 <li>Every constituent symbol must have <code>outstanding_shares</code> set in <code>symbols:</code>.</li>
 <li>For Exercise 8 (level/EOD queries via <code>pm-stats-cli</code>), <code>pm-stats</code> must
   also be running (see <a href="../150-statistics-reporting/">Chapter 15</a>): it needs to
@@ -9231,10 +9261,11 @@ Verify:</p>
 <p>Connect your TRADER01 gateway and run the <code>INDEX</code> command:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>[TRADER01]&gt; INDEX
 </code></pre></div>
-<p><code>pm-index</code> publishes a level when a constituent trades (and once at the end of
-the day), not on a timer. Until the first trade, <code>INDEX</code> answers
-<code>No index data received yet. Is pm-index running?</code>: that does not mean
-<code>pm-index</code> is down. Come back to this exercise's output after Exercise 4's first
+<p><code>pm-index</code> publishes a level when it starts, when a constituent trades, when you
+change the index and once at the end of the day, not on a timer. A console
+usually misses the first one, because its connection to <code>pm-index</code> is not up
+yet. Until the first trade, <code>INDEX</code> then answers <code>No index data received yet. Is pm-index running?</code>: that does
+not mean <code>pm-index</code> is down. Come back to this exercise's output after Exercise 4's first
 trade. Expected response (close to 1000, because the market maker quotes
 around the seeded reference prices the index started from):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>[10:00:01.042] EDU100 1001.83 +0.00 +0.00% O=1001.83 H=1001.83 L=1001.83 CONTINUOUS
@@ -9274,8 +9305,8 @@ around the seeded reference prices the index started from):</p>
 </tr>
 </tbody>
 </table>
-<p>The <code>INDEX</code> command works in <code>pm-alf-console</code> under any authenticated gateway
-role (TRADER, ADMIN, or read-only). The separate <code>pm-admin</code> operator console
+<p>The <code>INDEX</code> command works in <code>pm-alf-console</code> for every role (<code>TRADER</code>,
+<code>MARKET_MAKER</code> or <code>ADMIN</code>). The separate <code>pm-admin</code> operator console
 has no <code>INDEX</code> command (<code>Unknown command 'INDEX'</code>); use
 <code>pm-alf-console --id OPS01</code> when you want it as the operator. It prints only
 the <strong>most recent</strong> index update this console has received, as a single line,
@@ -9305,112 +9336,101 @@ recalculated on every trade but published at most once per second (the
 <p>Run <code>INDEX</code> several times in quick succession to see the throttle in action: the level updates, but the published timestamp advances at most once per second.</p>
 </div>
 <p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v14H5V5z"/></svg></span> <strong>Checkpoint:</strong> index level changed after trades; querying <code>INDEX</code> shows the new value.</p>
-<h2 id="exercise-5-apply-a-stock-split">Exercise 5: Apply a stock split<a class="headerlink" href="#exercise-5-apply-a-stock-split" title="Permanent link">&para;</a></h2>
-<p>Suppose AAPL announces a 2-for-1 stock split. Without adjustment, the index
-would drop by ~50% when AAPL's price halves, which is wrong because no value
-was destroyed.</p>
+<h2 id="exercise-5-apply-a-share-buy-back">Exercise 5: Apply a share buy-back<a class="headerlink" href="#exercise-5-apply-a-share-buy-back" title="Permanent link">&para;</a></h2>
+<p>Suppose MSFT buys back 200 million of its own shares. Fewer shares means a
+smaller market cap for MSFT, but no value moved in the market: the price is
+what it was. The index must not drop because of it, so <code>pm-index</code> adjusts
+the divisor.</p>
 <div class="admonition note">
-<p class="admonition-title">No gateway command for corporate actions</p>
-<p>Unlike <code>INDEX|HISTORY</code> (Exercise 10), corporate actions and constituent
+<p class="admonition-title">No gateway command for index changes</p>
+<p>Unlike <code>INDEX|HISTORY</code> (Exercise 10), share changes and constituent
 changes have <strong>no</strong> <code>pm-alf-console</code> command, no <code>pm-admin</code>/<code>pm-admin-cli</code>
-subcommand, and no ALF/CALF wire message: there is no <code>CORP_ACTION|...</code>
-line you can type at a gateway prompt. Instead, use the dedicated
+subcommand, and no ALF/CALF wire message. Instead, use the dedicated
 <a href="../../operator-market/part-2-measure-and-close/080-index-administration/"><code>pm-index-admin-cli</code></a> tool, which
-talks directly to <code>pm-index</code>'s PULL socket (port 5559). See
-<a href="../../operator-market/part-2-measure-and-close/070-market-index/#applying-corporate-actions">Market Index → Applying corporate actions</a>.</p>
+talks directly to <code>pm-index</code>'s PULL socket (port 5559).</p>
 </div>
-<p>Apply the split:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>split<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--ratio<span class="w"> </span><span class="m">2</span>:1
+<p>Take an <code>INDEX</code> reading first, from any gateway terminal:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>[TRADER01]&gt; INDEX
+</code></pre></div>
+<p>Then apply the buy-back as a negative share delta:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>shares<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>MSFT<span class="w"> </span>--delta<span class="w"> </span>-200000000
 </code></pre></div>
 <p>You'll be shown a confirmation prompt before the command is sent. Add <code>-y</code> to
 skip it, or <code>--dry-run</code> to preview the payload without sending: both are
 options of the tool itself, so they go <strong>before</strong> the sub-command
-(<code>pm-index-admin-cli --id OPS01 -y split …</code>). The command
-blocks for the <code>index.corp_action_ack.OPS01</code> response and prints the result.
-<code>pm-index</code> applies the action in-process, publishes an updated index value
-live, and writes a <code>CORP_ACTION</code> record to the structural/audit history file.</p>
-<p>Query the index immediately after, from any gateway terminal:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>[TRADER01]&gt; INDEX
+(<code>pm-index-admin-cli --id OPS01 -y shares …</code>). The command blocks for the
+<code>index.corp_action_ack.OPS01</code> response and prints the resulting share count,
+the level and the new divisor. <code>pm-index</code> applies the change in-process,
+publishes the index value live, and writes a <code>CORP_ACTION</code> record
+(<code>SHARES_ISSUANCE</code>) to the structural/audit history file.</p>
+<p>Query the index again:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>[TRADER01]&gt; INDEX
 </code></pre></div>
-<p>The level should be <strong>unchanged</strong> (or differ by only rounding). Now check that
-the divisor was adjusted in the history file:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>grep<span class="w"> </span>CORP_ACTION<span class="w"> </span><span class="s2">"</span><span class="nv">$EDUMATCHER_DATA_DIR</span><span class="s2">/indexes/EDU100_history.jsonl"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>json.tool
+<p>The level should be <strong>unchanged</strong> (or differ by only rounding). Now look at
+the record:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>grep<span class="w"> </span>CORP_ACTION<span class="w"> </span><span class="s2">"</span><span class="nv">$EDUMATCHER_DATA_DIR</span><span class="s2">/indexes/EDU100_history.jsonl"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>json.tool
 </code></pre></div>
-<p>You should see <code>old_divisor</code> and <code>new_divisor</code> in the record, and the two
-values should be <strong>approximately equal</strong> (differing only by integer-rounding
-of the new share count). This is expected: a split doubles AAPL's outstanding
-shares <em>and</em> halves AAPL's price, so AAPL's contribution to the aggregate cap
-(<code>shares × price</code>) is unchanged: no divisor adjustment is needed to keep the
-index level continuous. Contrast this with <code>ADD</code>/<code>DELIST</code> (Exercise 7), where
-the aggregate cap genuinely changes and the divisor must move to compensate.</p>
+<p><code>new_divisor</code> is <strong>smaller</strong> than <code>old_divisor</code>, by the same fraction as the
+aggregate cap fell: MSFT's <code>shares × price</code> went down, so the divisor goes
+down with it and <code>cap ÷ divisor</code> stays where it was. Contrast this with a
+trade, which changes the cap and leaves the divisor alone, so the level moves.</p>
 <div class="admonition important">
 <p class="admonition-title">Apply during PRE_OPEN</p>
-<p>Applying a corporate action mid-session means one more trade at the old
-price may be processed before the divisor update. Best practice is to apply
-all corporate actions during <code>PRE_OPEN</code>.</p>
+<p>Applying a share change mid-session means a trade may be processed just
+before the divisor update. Best practice is to apply them during
+<code>PRE_OPEN</code>.</p>
 </div>
-<div class="admonition warning">
-<p class="admonition-title">The index has split; the market has not</p>
-<p><code>pm-index</code> now prices AAPL at half its old price, with twice the shares.
-The exchange itself knows nothing of the split: <code>MM01</code> still quotes the
-old price, and the next AAPL trade at that price makes the index jump
-by about half of AAPL's weight (+54% here). On a real exchange the
-market reopens at the adjusted price. Do the same: re-quote AAPL at
-half before anyone trades it (for a seeded 348.83, about 173.92 / 174.92):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>[MM01]&gt; QUOTE|SYM=AAPL|BID=173.92|ASK=174.92|BID_QTY=1000|ASK_QTY=1000|TIF=DAY|QUOTE_ID=Q-AAPL-2
-</code></pre></div>
-<p>A trade at the new price leaves the level where it was.</p>
+<p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v14H5V5z"/></svg></span> <strong>Checkpoint:</strong> the <code>level</code> in the <code>CORP_ACTION</code> record matches
+the <code>INDEX</code> reading you took before the buy-back to within a few cents, and
+<code>new_divisor</code> is below <code>old_divisor</code>.</p>
+<h2 id="exercise-6-why-there-is-no-split-or-dividend-in-100">Exercise 6: Why there is no split or dividend in 1.0.0<a class="headerlink" href="#exercise-6-why-there-is-no-split-or-dividend-in-100" title="Permanent link">&para;</a></h2>
+<p>This exercise is on paper: EduMatcher 1.0.0 has no command for it, and
+working out why is the point.</p>
+<p>Take two constituents of equal size, A and B, each 100 shares at 10.00. The
+aggregate cap is 2 000. With a divisor of 2 the level is 1 000.</p>
+<ol>
+<li>A splits 2:1. In the index, A becomes 200 shares at 5.00. What is the
+   aggregate cap now, and does the divisor need to change to keep the level
+   at 1 000?</li>
+<li>The market has <em>not</em> split: the next trade in A prints at 10.00, as
+   before. <code>pm-index</code> takes every trade's price as A's price. What is A's
+   cap after that trade, and what is the level?</li>
+<li>What has to happen in the market for the level to stay at 1 000 after
+   the next trade?</li>
+</ol>
+<div class="admonition tip">
+<p class="admonition-title">Answers</p>
+<ol>
+<li>200 × 5.00 + 100 × 10.00 = 2 000. The cap is unchanged, so the
+   divisor stays at 2 and the level at 1 000.</li>
+<li>200 × 10.00 + 100 × 10.00 = 3 000, so the level jumps to 1 500, a
+   50 % move from an event that destroyed or created no value.</li>
+<li>The market must trade A at 5.00 from then on: every resting order
+   re-entered at the new price, the reference price and the price
+   limits moved, the market makers re-anchored. A cash dividend is the
+   same, with the price lowered by the amount paid instead of divided.</li>
+</ol>
 </div>
-<p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v14H5V5z"/></svg></span> <strong>Checkpoint:</strong> compare the <code>level</code> field of the <code>CORP_ACTION</code>
-record to the <code>INDEX</code> reading you took just before applying the split: the
-absolute difference should be at most a few cents (rounding only), never a
-~50% jump. <code>CORP_ACTION</code> record confirmed written to history, and AAPL
-re-quoted at its post-split price.</p>
-<h2 id="exercise-6-apply-a-cash-dividend">Exercise 6: Apply a cash dividend<a class="headerlink" href="#exercise-6-apply-a-cash-dividend" title="Permanent link">&para;</a></h2>
-<p>Apply a $2.50 cash dividend for MSFT: same <code>pm-index-admin-cli</code> mechanism
-as Exercise 5, no gateway command:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>[TRADER01]&gt; INDEX        (before)
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>dividend<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">  </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>MSFT<span class="w"> </span>--amount<span class="w"> </span><span class="m">2</span>.50
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>[TRADER01]&gt; INDEX        (after)
-</code></pre></div>
-<p>A cash dividend reduces the effective price by the dividend amount. The divisor
-is adjusted to compensate so the index level is preserved.</p>
-<p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v14H5V5z"/></svg></span> <strong>Checkpoint:</strong> index level preserved across dividend adjustment.</p>
-<div class="admonition note">
-<p class="admonition-title">Under the hood: <code>ExchangeCommandClient</code></p>
-<p><code>pm-index-admin-cli</code> is a thin wrapper over the same
-<code>ExchangeCommandClient</code> class <code>pm-admin-cli</code> uses internally. If you ever
-need to script a corporate action directly (e.g. from a test harness),
-the equivalent code is:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">edumatcher.commands</span><span class="w"> </span><span class="kn">import</span> <span class="n">ExchangeCommandClient</span>
-<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>
-<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="n">client</span> <span class="o">=</span> <span class="n">ExchangeCommandClient</span><span class="p">(</span><span class="s2">"OPS01"</span><span class="p">)</span>
-<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="n">result</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">index_corp_action</span><span class="p">(</span>
-<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>    <span class="s2">"EDU100"</span><span class="p">,</span> <span class="s2">"CASH_DIVIDEND"</span><span class="p">,</span> <span class="s2">"MSFT"</span><span class="p">,</span>
-<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>    <span class="n">dividend_per_share</span><span class="o">=</span><span class="mf">2.50</span><span class="p">,</span>
-<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="p">)</span>
-<a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"CORP_ACTION result:"</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
-<a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a><span class="n">client</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-</code></pre></div>
-<p>Note <code>pm-index</code>'s PULL socket has no <code>connect()</code>/auth handshake, unlike
-the engine socket <code>pm-admin-cli</code> talks to.</p>
-</div>
+<p>An index-only split is therefore undone by the next trade, which is why
+<code>pm-index-admin-cli</code> has no <code>split</code> or <code>dividend</code> subcommand in 1.0.0.
+EduMatcher 1.1.0 adds an exchange-wide corporate action: the engine adjusts
+the symbol's prices between two sessions and drives <code>pm-index</code> with it.
+See <a href="../../operator-market/part-2-measure-and-close/070-market-index/#corporate-actions">Market Index → Corporate actions</a>.</p>
+<p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v14H5V5z"/></svg></span> <strong>Checkpoint:</strong> you can explain why answer 2 is 1 500 and what
+answer 3 requires of the market.</p>
 <h2 id="exercise-7-add-and-remove-a-constituent">Exercise 7: Add and remove a constituent<a class="headerlink" href="#exercise-7-add-and-remove-a-constituent" title="Permanent link">&para;</a></h2>
 <p>Constituent changes also use <a href="../../operator-market/part-2-measure-and-close/080-index-administration/"><code>pm-index-admin-cli</code></a>: no gateway command exists for these either.</p>
 <h3 id="add-amzn-to-the-index">Add AMZN to the index<a class="headerlink" href="#add-amzn-to-the-index" title="Permanent link">&para;</a></h3>
 <p>Adding a constituent adjusts the divisor so the level does not jump at the
 moment of addition. You must supply the new shares and a reference price:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>add<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="w">  </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>AMZN<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="w">  </span>--shares<span class="w"> </span><span class="m">10500000000</span><span class="w"> </span>--price<span class="w"> </span><span class="m">195</span>.00
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>add<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>AMZN<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span>--shares<span class="w"> </span><span class="m">10500000000</span><span class="w"> </span>--price<span class="w"> </span><span class="m">195</span>.00
 </code></pre></div>
 <p><code>INDEX</code> prints only the level, not the constituents, so check the change in
 the history instead (the <code>ADD OK</code> reply also prints the new divisor):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>pm-index-cli<span class="w"> </span>--config<span class="w"> </span>engine_config.yaml<span class="w"> </span>events<span class="w"> </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--type<span class="w"> </span>ADD_CONSTITUENT
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>pm-index-cli<span class="w"> </span>--config<span class="w"> </span>engine_config.yaml<span class="w"> </span>events<span class="w"> </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--type<span class="w"> </span>ADD_CONSTITUENT
 </code></pre></div>
 <p>Nobody trades AMZN in this chapter, so its price stays at the reference price
 you gave until it trades; it contributes to the cap at <code>195.00</code>. (<code>delist</code>
@@ -9418,7 +9438,7 @@ needs no price.) A symbol the exchange is not configured to trade is refused
 (<code>REJECTED  AMZN is not a configured symbol</code>), so a typo cannot become a
 constituent that never moves, which is why Exercise 1 configured AMZN.</p>
 <h3 id="remove-tsla-from-the-index">Remove TSLA from the index<a class="headerlink" href="#remove-tsla-from-the-index" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>delist<span class="w"> </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>TSLA
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>delist<span class="w"> </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>TSLA
 </code></pre></div>
 <p>Confirm it with <code>pm-index-cli --config engine_config.yaml events --index EDU100 --type DELIST</code>,
 and run <code>INDEX</code> again: the level should be the same as before the change.</p>
@@ -9439,102 +9459,102 @@ recording every <code>EDU100</code> tick since. If you skipped that step, go sta
 now: <code>pm-stats-cli</code> will simply return no rows for anything that happened
 before it was running.</p>
 <h3 id="list-configured-indices">List configured indices<a class="headerlink" href="#list-configured-indices" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>pm-index-cli<span class="w"> </span>--config<span class="w"> </span>engine_config.yaml<span class="w"> </span>indices
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>pm-index-cli<span class="w"> </span>--config<span class="w"> </span>engine_config.yaml<span class="w"> </span>indices
 </code></pre></div>
 <h3 id="view-recent-intraday-level-snapshots">View recent intraday level snapshots<a class="headerlink" href="#view-recent-intraday-level-snapshots" title="Permanent link">&para;</a></h3>
 <p>Every recorded tick (throttled to <code>publish_interval_sec</code>, same as the live
 <code>INDEX</code> command) is available via <code>pm-stats-cli index-snapshots</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>pm-stats-cli<span class="w"> </span>index-snapshots<span class="w"> </span>--index-id<span class="w"> </span>EDU100<span class="w"> </span>--limit<span class="w"> </span><span class="m">50</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>pm-stats-cli<span class="w"> </span>index-snapshots<span class="w"> </span>--index-id<span class="w"> </span>EDU100<span class="w"> </span>--limit<span class="w"> </span><span class="m">50</span>
 </code></pre></div>
 <p>Sample table output:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>ts                            | index_id | level            | aggregate_cap | divisor    | session_state | day_open        | day_high         | day_low
-<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>------------------------------+----------+------------------+---------------+------------+---------------+-----------------+------------------+----------------
-<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>2026-06-25T10:00:38.798+00:00 | EDU100   | 1001.8320516707  | 8202542000000 | 8187542000 | CONTINUOUS    | 1001.8320516707 | 1001.8320516707  | 1001.8320516707
-<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>2026-06-25T10:00:40.511+00:00 | EDU100   | 1002.73586382824 | 8209942000000 | 8187542000 | CONTINUOUS    | 1001.8320516707 | 1002.73586382824 | 1001.8320516707
-<a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a>...
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>ts                            | index_id | level            | aggregate_cap | divisor    | session_state | day_open        | day_high         | day_low
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>------------------------------+----------+------------------+---------------+------------+---------------+-----------------+------------------+----------------
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>2026-06-25T10:00:38.798+00:00 | EDU100   | 1001.8320516707  | 8202542000000 | 8187542000 | CONTINUOUS    | 1001.8320516707 | 1001.8320516707  | 1001.8320516707
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>2026-06-25T10:00:40.511+00:00 | EDU100   | 1002.73586382824 | 8209942000000 | 8187542000 | CONTINUOUS    | 1001.8320516707 | 1002.73586382824 | 1001.8320516707
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>...
 </code></pre></div>
 <p>You can list which index IDs <code>pm-stats</code> has actually recorded with:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>pm-stats-cli<span class="w"> </span>index-ids
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>pm-stats-cli<span class="w"> </span>index-ids
 </code></pre></div>
 <h3 id="view-eod-records">View EOD records<a class="headerlink" href="#view-eod-records" title="Permanent link">&para;</a></h3>
 <p><code>pm-index</code> no longer writes an end-of-day record to its own JSONL file: that file is structural/audit only now. Instead, <code>pm-stats</code> treats the
 EOD-forced publish like any other tick and rolls the day's ticks up into
 one daily OHLC row. Query it with <code>pm-stats-cli index-daily</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>pm-stats-cli<span class="w"> </span>index-daily<span class="w"> </span>--index-id<span class="w"> </span>EDU100
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>pm-stats-cli<span class="w"> </span>index-daily<span class="w"> </span>--index-id<span class="w"> </span>EDU100
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>date       | index_id | open_level      | high_level       | low_level       | close_level     | close_session_state | update_count
-<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>-----------+----------+-----------------+------------------+-----------------+-----------------+---------------------+-------------
-<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a>2026-06-25 | EDU100   | 1001.8320516707 | 1002.73586382824 | 1001.8320516707 | 1002.3633466552 | CONTINUOUS          | 7
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>date       | index_id | open_level      | high_level       | low_level       | close_level     | close_session_state | update_count
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>-----------+----------+-----------------+------------------+-----------------+-----------------+---------------------+-------------
+<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>2026-06-25 | EDU100   | 1001.8320516707 | 1002.73586382824 | 1001.8320516707 | 1002.3633466552 | CONTINUOUS          | 7
 </code></pre></div>
 <p>Add <code>--wide</code> to also show the opening/closing aggregate market cap:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>pm-stats-cli<span class="w"> </span>index-daily<span class="w"> </span>--index-id<span class="w"> </span>EDU100<span class="w"> </span>--wide
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>pm-stats-cli<span class="w"> </span>index-daily<span class="w"> </span>--index-id<span class="w"> </span>EDU100<span class="w"> </span>--wide
 </code></pre></div>
 <h3 id="view-all-structural-events">View all structural events<a class="headerlink" href="#view-all-structural-events" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>pm-index-cli<span class="w"> </span>--config<span class="w"> </span>engine_config.yaml<span class="w"> </span>events<span class="w"> </span>--index<span class="w"> </span>EDU100
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>pm-index-cli<span class="w"> </span>--config<span class="w"> </span>engine_config.yaml<span class="w"> </span>events<span class="w"> </span>--index<span class="w"> </span>EDU100
 </code></pre></div>
 <p>This shows <code>INIT</code>, <code>CORP_ACTION</code>, <code>ADD_CONSTITUENT</code>, and <code>DELIST</code> records.
-You should see the split, dividend, add, and delist from earlier exercises.</p>
+You should see the buy-back, add, and delist from earlier exercises.</p>
 <p>Filter to only corporate actions:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>pm-index-cli<span class="w"> </span>--config<span class="w"> </span>engine_config.yaml<span class="w"> </span>events<span class="w"> </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--type<span class="w"> </span>CORP_ACTION
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>pm-index-cli<span class="w"> </span>--config<span class="w"> </span>engine_config.yaml<span class="w"> </span>events<span class="w"> </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--type<span class="w"> </span>CORP_ACTION
 </code></pre></div>
 <h3 id="export-for-offline-analysis">Export for offline analysis<a class="headerlink" href="#export-for-offline-analysis" title="Permanent link">&para;</a></h3>
 <p>The global <code>--format</code> option turns any of these into CSV or JSON.</p>
 <h3 id="export-eod-data-to-csv">Export EOD data to CSV<a class="headerlink" href="#export-eod-data-to-csv" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>pm-stats-cli<span class="w"> </span>--format<span class="w"> </span>csv<span class="w"> </span>index-daily<span class="w"> </span>--index-id<span class="w"> </span>EDU100<span class="w"> </span>&gt;<span class="w"> </span>edu100_eod.csv
-<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>cat<span class="w"> </span>edu100_eod.csv
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>pm-stats-cli<span class="w"> </span>--format<span class="w"> </span>csv<span class="w"> </span>index-daily<span class="w"> </span>--index-id<span class="w"> </span>EDU100<span class="w"> </span>&gt;<span class="w"> </span>edu100_eod.csv
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>cat<span class="w"> </span>edu100_eod.csv
 </code></pre></div>
 <h3 id="export-intraday-data-to-json">Export intraday data to JSON<a class="headerlink" href="#export-intraday-data-to-json" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>pm-stats-cli<span class="w"> </span>--format<span class="w"> </span>json<span class="w"> </span>index-snapshots<span class="w"> </span>--index-id<span class="w"> </span>EDU100<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>python3<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span>
-<a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a><span class="s2">import json, sys</span>
-<a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a><span class="s2">rows = json.load(sys.stdin)</span>
-<a id="__codelineno-32-5" name="__codelineno-32-5" href="#__codelineno-32-5"></a><span class="s2">print(f'{len(rows)} snapshots')</span>
-<a id="__codelineno-32-6" name="__codelineno-32-6" href="#__codelineno-32-6"></a><span class="s2">if rows:</span>
-<a id="__codelineno-32-7" name="__codelineno-32-7" href="#__codelineno-32-7"></a><span class="s2">    print(f'First: {rows[0][\"ts\"]}  level={rows[0][\"level\"]}')</span>
-<a id="__codelineno-32-8" name="__codelineno-32-8" href="#__codelineno-32-8"></a><span class="s2">    print(f'Last:  {rows[-1][\"ts\"]}  level={rows[-1][\"level\"]}')</span>
-<a id="__codelineno-32-9" name="__codelineno-32-9" href="#__codelineno-32-9"></a><span class="s2">"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>pm-stats-cli<span class="w"> </span>--format<span class="w"> </span>json<span class="w"> </span>index-snapshots<span class="w"> </span>--index-id<span class="w"> </span>EDU100<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>python3<span class="w"> </span>-c<span class="w"> </span><span class="s2">"</span>
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a><span class="s2">import json, sys</span>
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a><span class="s2">rows = json.load(sys.stdin)</span>
+<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a><span class="s2">print(f'{len(rows)} snapshots')</span>
+<a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a><span class="s2">if rows:</span>
+<a id="__codelineno-28-7" name="__codelineno-28-7" href="#__codelineno-28-7"></a><span class="s2">    print(f'First: {rows[0][\"ts\"]}  level={rows[0][\"level\"]}')</span>
+<a id="__codelineno-28-8" name="__codelineno-28-8" href="#__codelineno-28-8"></a><span class="s2">    print(f'Last:  {rows[-1][\"ts\"]}  level={rows[-1][\"level\"]}')</span>
+<a id="__codelineno-28-9" name="__codelineno-28-9" href="#__codelineno-28-9"></a><span class="s2">"</span>
 </code></pre></div>
 <h3 id="date-range-query">Date-range query<a class="headerlink" href="#date-range-query" title="Permanent link">&para;</a></h3>
 <p>For a single trading day, <code>--date</code> is the simplest filter:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>pm-stats-cli<span class="w"> </span>index-snapshots<span class="w"> </span>--index-id<span class="w"> </span>EDU100<span class="w"> </span>--date<span class="w"> </span><span class="m">2026</span>-06-25<span class="w"> </span>--limit<span class="w"> </span><span class="m">500</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a>pm-stats-cli<span class="w"> </span>index-snapshots<span class="w"> </span>--index-id<span class="w"> </span>EDU100<span class="w"> </span>--date<span class="w"> </span><span class="m">2026</span>-06-25<span class="w"> </span>--limit<span class="w"> </span><span class="m">500</span>
 </code></pre></div>
 <p>For an arbitrary time window, use <code>--from</code>/<code>--to</code> with full ISO-8601
 timestamps instead:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a>pm-stats-cli<span class="w"> </span>index-snapshots<span class="w"> </span>--index-id<span class="w"> </span>EDU100<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a><span class="w">  </span>--from<span class="w"> </span><span class="m">2026</span>-06-25T09:30:00+00:00<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a><span class="w">  </span>--to<span class="w"> </span><span class="m">2026</span>-06-25T16:00:00+00:00<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a><span class="w">  </span>--limit<span class="w"> </span><span class="m">500</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>pm-stats-cli<span class="w"> </span>index-snapshots<span class="w"> </span>--index-id<span class="w"> </span>EDU100<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="w">  </span>--from<span class="w"> </span><span class="m">2026</span>-06-25T09:30:00+00:00<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a><span class="w">  </span>--to<span class="w"> </span><span class="m">2026</span>-06-25T16:00:00+00:00<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a><span class="w">  </span>--limit<span class="w"> </span><span class="m">500</span>
 </code></pre></div>
 <p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v14H5V5z"/></svg></span> <strong>Checkpoint:</strong> <code>pm-index-cli</code> returns structural
 events; <code>pm-stats-cli index-snapshots</code> and <code>index-daily</code> return level and EOD
 rows for <code>EDU100</code>; the CSV and JSON exports contain the same data.</p>
 <h2 id="exercise-9-two-indices">Exercise 9: Two indices<a class="headerlink" href="#exercise-9-two-indices" title="Permanent link">&para;</a></h2>
 <p>Configure a second, narrower index alongside <code>EDU100</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>pm-config-gen<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a><span class="w">  </span>--symbols<span class="w"> </span>AAPL<span class="w"> </span>MSFT<span class="w"> </span>TSLA<span class="w"> </span>AMZN<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a><span class="w">  </span>--participants<span class="w"> </span>TRADER01<span class="w"> </span>OPS01:ADMIN<span class="w"> </span>MM01:MARKET_MAKER<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a><span class="w">  </span>--outstanding-shares<span class="w"> </span>AAPL:15000000000<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-5" name="__codelineno-35-5" href="#__codelineno-35-5"></a><span class="w">  </span>--outstanding-shares<span class="w"> </span>MSFT:7400000000<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-6" name="__codelineno-35-6" href="#__codelineno-35-6"></a><span class="w">  </span>--outstanding-shares<span class="w"> </span>TSLA:3200000000<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-7" name="__codelineno-35-7" href="#__codelineno-35-7"></a><span class="w">  </span>--seed-mm-mid-range<span class="w"> </span><span class="m">100</span>:400<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-8" name="__codelineno-35-8" href="#__codelineno-35-8"></a><span class="w">  </span>--seed-last-prices-from-mm<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-9" name="__codelineno-35-9" href="#__codelineno-35-9"></a><span class="w">  </span>--no-mm-seed-quotes<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-10" name="__codelineno-35-10" href="#__codelineno-35-10"></a><span class="w">  </span>--sessions-enabled<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-11" name="__codelineno-35-11" href="#__codelineno-35-11"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">20260625</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-12" name="__codelineno-35-12" href="#__codelineno-35-12"></a><span class="w">  </span>--index<span class="w"> </span>EDU100:<span class="s2">"EduMatcher broad index"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-13" name="__codelineno-35-13" href="#__codelineno-35-13"></a><span class="w">  </span>--index-constituents<span class="w"> </span>EDU100:AAPL,MSFT,TSLA<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-14" name="__codelineno-35-14" href="#__codelineno-35-14"></a><span class="w">  </span>--index<span class="w"> </span>TECH2:<span class="s2">"Technology pair"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-15" name="__codelineno-35-15" href="#__codelineno-35-15"></a><span class="w">  </span>--index-constituents<span class="w"> </span>TECH2:AAPL,MSFT<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-16" name="__codelineno-35-16" href="#__codelineno-35-16"></a><span class="w">  </span>--index-base-value<span class="w"> </span>TECH2:500.0<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-17" name="__codelineno-35-17" href="#__codelineno-35-17"></a><span class="w">  </span>--index-interval<span class="w"> </span>TECH2:2.0<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-35-18" name="__codelineno-35-18" href="#__codelineno-35-18"></a><span class="w">  </span>--output<span class="w"> </span>engine_config.yaml<span class="w"> </span>--force
+<div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>pm-config-gen<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="w">  </span>--symbols<span class="w"> </span>AAPL<span class="w"> </span>MSFT<span class="w"> </span>TSLA<span class="w"> </span>AMZN<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="w">  </span>--participants<span class="w"> </span>TRADER01<span class="w"> </span>OPS01:ADMIN<span class="w"> </span>MM01:MARKET_MAKER<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-4" name="__codelineno-31-4" href="#__codelineno-31-4"></a><span class="w">  </span>--outstanding-shares<span class="w"> </span>AAPL:15000000000<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-5" name="__codelineno-31-5" href="#__codelineno-31-5"></a><span class="w">  </span>--outstanding-shares<span class="w"> </span>MSFT:7400000000<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-6" name="__codelineno-31-6" href="#__codelineno-31-6"></a><span class="w">  </span>--outstanding-shares<span class="w"> </span>TSLA:3200000000<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-7" name="__codelineno-31-7" href="#__codelineno-31-7"></a><span class="w">  </span>--seed-mm-mid-range<span class="w"> </span><span class="m">100</span>:400<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a><span class="w">  </span>--seed-last-prices-from-mm<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-9" name="__codelineno-31-9" href="#__codelineno-31-9"></a><span class="w">  </span>--no-mm-seed-quotes<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-10" name="__codelineno-31-10" href="#__codelineno-31-10"></a><span class="w">  </span>--sessions-enabled<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-11" name="__codelineno-31-11" href="#__codelineno-31-11"></a><span class="w">  </span>--seed<span class="w"> </span><span class="m">20260625</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-12" name="__codelineno-31-12" href="#__codelineno-31-12"></a><span class="w">  </span>--index<span class="w"> </span>EDU100:<span class="s2">"EduMatcher broad index"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-13" name="__codelineno-31-13" href="#__codelineno-31-13"></a><span class="w">  </span>--index-constituents<span class="w"> </span>EDU100:AAPL,MSFT,TSLA<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-14" name="__codelineno-31-14" href="#__codelineno-31-14"></a><span class="w">  </span>--index<span class="w"> </span>TECH2:<span class="s2">"Technology pair"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-15" name="__codelineno-31-15" href="#__codelineno-31-15"></a><span class="w">  </span>--index-constituents<span class="w"> </span>TECH2:AAPL,MSFT<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-16" name="__codelineno-31-16" href="#__codelineno-31-16"></a><span class="w">  </span>--index-base-value<span class="w"> </span>TECH2:500.0<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-17" name="__codelineno-31-17" href="#__codelineno-31-17"></a><span class="w">  </span>--index-interval<span class="w"> </span>TECH2:2.0<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-31-18" name="__codelineno-31-18" href="#__codelineno-31-18"></a><span class="w">  </span>--output<span class="w"> </span>engine_config.yaml<span class="w"> </span>--force
 </code></pre></div>
 <p>Deploy the new configuration (<code>pm-index</code> reads the compiled artifact, so
 without this it still loads one index), then restart <code>pm-index</code> with <code>--reset</code>
 to clear state and re-initialise. Stop the running <code>pm-index</code> first:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a>pm-cverifier<span class="w"> </span>engine_config.yaml
-<a id="__codelineno-36-2" name="__codelineno-36-2" href="#__codelineno-36-2"></a>pm-config-deploy<span class="w"> </span>engine_config.yaml
-<a id="__codelineno-36-3" name="__codelineno-36-3" href="#__codelineno-36-3"></a>pm-index<span class="w"> </span>--reset
+<div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>pm-cverifier<span class="w"> </span>engine_config.yaml
+<a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>pm-config-deploy<span class="w"> </span>engine_config.yaml
+<a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a>pm-index<span class="w"> </span>--reset
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title"><code>--reset</code> discards divisors</p>
@@ -9544,14 +9564,14 @@ you intentionally want a clean slate.</p>
 </div>
 <p>Both indices start at their base value (<code>pm-index -v</code> prints
 <code>index ready index_id=EDU100 … level=1000.0</code> and
-<code>index ready index_id=TECH2 … level=500.0</code>), but nothing is published until a
-constituent trades. Make two trades in MSFT a few seconds apart (re-quote
+<code>index ready index_id=TECH2 … level=500.0</code>). After that first update nothing
+more is published until a constituent trades. Make two trades in MSFT a few seconds apart (re-quote
 <code>MM01</code> if its quote has gone; <code>TECH2</code> publishes at most every 2 seconds, so the
 first trade right after the restart may only reach <code>EDU100</code>), then run
 <code>INDEX</code> in the TRADER terminal:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a>[TRADER01]&gt; INDEX
+<div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>[TRADER01]&gt; INDEX
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a>[12:02:31.131] TECH2 501.47 +0.00 +0.00% O=501.47 H=501.47 L=501.47 CONTINUOUS
+<div class="highlight"><pre><span></span><code><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a>[12:02:31.131] TECH2 501.47 +0.00 +0.00% O=501.47 H=501.47 L=501.47 CONTINUOUS
 </code></pre></div>
 <p>You see one line, for whichever index published last: <code>TECH2</code> here, <code>EDU100</code>
 just as often (both publish after an MSFT trade, <code>TECH2</code> at most every 2
@@ -9564,9 +9584,9 @@ transition. Before that status reply arrives, its phase is <code>UNKNOWN</code>,
 misleading <code>PRE_OPEN</code>.</p>
 <p>Use <code>pm-index-cli</code> to list both configured indices, and <code>pm-stats-cli</code> to
 confirm <code>pm-stats</code> is capturing ticks for both:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-39-1" name="__codelineno-39-1" href="#__codelineno-39-1"></a>pm-index-cli<span class="w"> </span>--config<span class="w"> </span>engine_config.yaml<span class="w"> </span>indices
-<a id="__codelineno-39-2" name="__codelineno-39-2" href="#__codelineno-39-2"></a>pm-stats-cli<span class="w"> </span>index-ids
-<a id="__codelineno-39-3" name="__codelineno-39-3" href="#__codelineno-39-3"></a>pm-stats-cli<span class="w"> </span>index-daily
+<div class="highlight"><pre><span></span><code><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>pm-index-cli<span class="w"> </span>--config<span class="w"> </span>engine_config.yaml<span class="w"> </span>indices
+<a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a>pm-stats-cli<span class="w"> </span>index-ids
+<a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a>pm-stats-cli<span class="w"> </span>index-daily
 </code></pre></div>
 <p><code>pm-index-cli indices</code> always shows every index in the config. <code>pm-stats-cli
 index-daily</code> with no <code>--index-id</code> filter shows the daily rollup for every
@@ -9578,7 +9598,7 @@ single-index scope keeps the output meaningful).</p>
 <h2 id="exercise-10-history-query-via-the-gateway">Exercise 10: History Query via the Gateway<a class="headerlink" href="#exercise-10-history-query-via-the-gateway" title="Permanent link">&para;</a></h2>
 <p><code>pm-index</code> also accepts history requests directly through the ADMIN gateway.
 These go over the PULL socket (port 5559) and return records inline:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a>[OPS01]&gt; INDEX|HISTORY|INDEX=EDU100
+<div class="highlight"><pre><span></span><code><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a>[OPS01]&gt; INDEX|HISTORY|INDEX=EDU100
 </code></pre></div>
 <p>Run it in a <code>pm-alf-console</code> session (<code>pm-alf-console --id OPS01</code>), not in
 <code>pm-admin</code>, which has no <code>INDEX</code> command. Leave <code>pm-admin --id OPS01</code> first:
@@ -9590,7 +9610,7 @@ so a console you have just started needs the index named:
 <code>CORP_ACTION</code>, <code>ADD_CONSTITUENT</code>, <code>DELIST</code>) for whichever index you last
 saw an <code>INDEX</code> update for (or pass <code>INDEX=&lt;id&gt;</code> explicitly, e.g.
 <code>INDEX|HISTORY|INDEX=EDU100</code>).</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-41-1" name="__codelineno-41-1" href="#__codelineno-41-1"></a>[OPS01]&gt; INDEX|HISTORY|INDEX=EDU100|FROM=2026-06-25|TO=2026-06-26
+<div class="highlight"><pre><span></span><code><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a>[OPS01]&gt; INDEX|HISTORY|INDEX=EDU100|FROM=2026-06-25|TO=2026-06-26
 </code></pre></div>
 <p>Returns structural/audit records within the specified date range, newest
 last. <code>FROM</code> is local midnight at the start of its date; date-only <code>TO</code>
@@ -9641,15 +9661,7 @@ time-series data, neither of those tools applies: use <code>pm-stats-cli</code>.
 <td><code>INDEX\|HISTORY</code>, <code>INDEX\|HISTORY\|FROM=…\|TO=…</code>: INIT/CORP_ACTION/ADD_CONSTITUENT/DELIST only</td>
 </tr>
 <tr>
-<td>Stock split (no gateway command: use <code>pm-index-admin-cli</code>)</td>
-<td><code>pm-index-admin-cli --id ID split --index IDX --sym SYM --ratio N:M</code></td>
-</tr>
-<tr>
-<td>Cash dividend</td>
-<td><code>pm-index-admin-cli --id ID dividend --index IDX --sym SYM --amount …</code></td>
-</tr>
-<tr>
-<td>Shares issuance / buy-back</td>
+<td>Shares issuance / buy-back (no gateway command: use <code>pm-index-admin-cli</code>)</td>
 <td><code>pm-index-admin-cli --id ID shares --index IDX --sym SYM --new-shares …</code> (or <code>--delta …</code>)</td>
 </tr>
 <tr>
@@ -9682,7 +9694,7 @@ time-series data, neither of those tools applies: use <code>pm-stats-cli</code>.
 </tr>
 <tr>
 <td>CSV export (structural events)</td>
-<td><code>pm-index-cli --config … events --format csv &gt; out.csv</code></td>
+<td><code>pm-index-cli --config … --format csv events &gt; out.csv</code></td>
 </tr>
 <tr>
 <td>CSV export (daily OHLC)</td>
@@ -9691,11 +9703,9 @@ time-series data, neither of those tools applies: use <code>pm-stats-cli</code>.
 </tbody>
 </table>
 <h2 id="reflection">Reflection<a class="headerlink" href="#reflection" title="Permanent link">&para;</a></h2>
-<p>Why does a stock split leave the index divisor roughly unchanged while a
-cash dividend or shares issuance actually changes it? What would happen to
-the index's continuity (its "don't jump on non-economic events" property) if
-the divisor were recalculated the same way for all four corporate action
-types?</p>
+<p>Why does a share buy-back change the index divisor, while a stock split
+applied to the whole market leaves it unchanged? And why can an index alone
+not apply a split, however carefully it adjusts its divisor?</p>
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <p><strong>In this book:</strong></p>
 <ul>
@@ -9703,16 +9713,16 @@ types?</p>
 </ul>
 <p><strong>Operator's Guide:</strong></p>
 <ul>
-<li>Market Index, Operator's Guide, full reference for config fields, formulas, and history record types</li>
-<li>Index Admin CLI: full <code>pm-index-admin-cli</code> subcommand reference, <code>--dry-run</code>, and confirmation-prompt behaviour</li>
-<li>pm-index-cli reference: <code>events</code>/<code>indices</code> subcommands, column descriptions, and output-format options</li>
-<li>Statistics and Reporting: <code>pm-stats-cli index-daily</code> / <code>index-snapshots</code> / <code>index-ids</code> reference</li>
-<li>Engine Configuration: <code>indices:</code> YAML field reference</li>
+<li><a href="../../operator-market/part-2-measure-and-close/070-market-index/">Market Index</a>: config fields, formulas and history record types</li>
+<li><a href="../../operator-market/part-2-measure-and-close/080-index-administration/">Index Administration</a>: every <code>pm-index-admin-cli</code> subcommand, <code>--dry-run</code> and the confirmation prompt</li>
+<li><a href="../../operator-market/part-2-measure-and-close/060-statistics-and-reporting/">Statistics and Reporting</a>: <code>pm-stats-cli index-daily</code>, <code>index-snapshots</code> and <code>index-ids</code></li>
 </ul>
 <p><strong>Reference Manual:</strong></p>
 <ul>
-<li>Process Reference, pm-index, socket layout and message types</li>
+<li><a href="../../reference-manual/part-1-command-line/010-processes-environment-and-ports/#pm-index-index-calculation-process"><code>pm-index</code></a>, <a href="../../reference-manual/part-1-command-line/010-processes-environment-and-ports/#pm-index-cli-index-structuralaudit-history-query-tool"><code>pm-index-cli</code></a>: options, sockets and output formats</li>
+<li><a href="../../reference-manual/part-3-configuration/010-schema-and-process-blocks/">Configuration Schema</a>: the <code>indices:</code> fields</li>
 </ul>
+<p><strong>Next:</strong> <a href="../260-alf-gwy/">27 — ALF TCP Gateway</a></p>
 
 
 

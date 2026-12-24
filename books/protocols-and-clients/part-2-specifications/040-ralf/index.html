@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5910,6 +5910,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9001,6 +9029,13 @@ lines. RALF is <strong>read-only</strong>: clients subscribe and receive; they n
 key words <strong>MUST</strong>, <strong>MUST NOT</strong>, <strong>SHOULD</strong>, and <strong>MAY</strong> are used per RFC 2119.
 A conforming client or gateway MUST implement the message set in §6 with the field
 constraints in §6 and §10. Behaviour not stated here is unspecified.</p>
+<p>Within <code>RALF1</code>, later gateways may add message types, fields and values of
+enumerated fields; they never remove or rename one, and never change what
+one means. A client MUST ignore a message type it does not recognise, still
+counting its <code>SEQ</code> on its channel (§8) so the next known message is not
+taken for a gap; MUST ignore a field it does not recognise (§4); and MUST
+treat an unknown value in an enumerated field as "other" rather than as an
+error.</p>
 <h2 id="3-transport-session-model">3. Transport &amp; session model<a class="headerlink" href="#3-transport-session-model" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -9054,7 +9089,7 @@ the line that ends a session, it ignores anything more the client sends.</p>
 <code>printf 'HELLO|…\nSUB|…\n' | nc host 5580</code> does once its input ends) ends the
 session: the gateway disconnects it when it reads the end of input, so it
 receives only what was already sent. A read-only client MUST keep its
-sending side open — the same rule as in <code>pm-md-gwy</code> and <code>pm-dc-gwy</code>.</p>
+sending side open: the same rule as in <code>pm-md-gwy</code> and <code>pm-dc-gwy</code>.</p>
 <h2 id="4-wire-format">4. Wire format<a class="headerlink" href="#4-wire-format" title="Permanent link">&para;</a></h2>
 <p>Every message is one line:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>MSGTYPE|KEY=VALUE|KEY=VALUE|...\n
@@ -9285,7 +9320,7 @@ A missing/empty <code>CH</code> → <code>ERR|CODE=INVALID_CHANNEL</code>; an un
 <p>Baseline emitted after a <code>SUB</code> and on replay-miss recovery. Carries <code>CH</code> (the
 subscribed channels, comma-joined), <code>SYM</code>, <code>SEQ</code> (the highest current sequence over
 the <code>CH</code> set in that <code>SNAP</code>), and <code>TS</code>. RALF <code>SNAP</code> carries <strong>no book/position
-state</strong> — it is a sequence baseline only.</p>
+state</strong>: it is a sequence baseline only.</p>
 <h3 id="exec-gateway-client"><code>EXEC</code> (gateway → client)<a class="headerlink" href="#exec-gateway-client" title="Permanent link">&para;</a></h3>
 <p>One line per executed trade, per subscribed channel.</p>
 <table>
@@ -9306,7 +9341,7 @@ state</strong> — it is a sequence baseline only.</p>
 </tr>
 <tr>
 <td><code>MATCH_ID</code></td>
-<td>match id — <strong>identical to <code>EXEC_ID</code></strong> in <code>RALF1</code></td>
+<td>match id: <strong>identical to <code>EXEC_ID</code></strong> in <code>RALF1</code></td>
 </tr>
 <tr>
 <td><code>BUY_ORDER_ID</code> / <code>SELL_ORDER_ID</code></td>
@@ -9358,7 +9393,7 @@ included), not at a fixed end of the trading day; a killed engine sends none.</p
 </tr>
 <tr>
 <td><code>EXEC_COUNT</code></td>
-<td>execution count — <strong>identical to <code>TRADE_COUNT</code></strong> in <code>RALF1</code></td>
+<td>execution count: <strong>identical to <code>TRADE_COUNT</code></strong> in <code>RALF1</code></td>
 </tr>
 </tbody>
 </table>
@@ -9370,7 +9405,7 @@ MAY send <code>PING</code>; the gateway replies <code>PONG|TS=…</code>. <code>
 gateway-initiated termination (<code>idle_timeout</code>, <code>auth_timeout</code>, or <code>shutdown</code>
 when <code>pm-ralf-gwy</code> is stopped: lines already queued are sent before it, for up
 to 1 s). A client MAY send
-a bare <code>EXIT</code> to end its session; the gateway closes after flushing — as
+a bare <code>EXIT</code> to end its session; the gateway closes after flushing, as
 <code>pm-md-gwy</code> and <code>pm-dc-gwy</code> do.</p>
 <h2 id="7-roles-entitlements">7. Roles &amp; entitlements<a class="headerlink" href="#7-roles-entitlements" title="Permanent link">&para;</a></h2>
 <p>Roles and channels share the same three names. Entitlement rules:</p>
@@ -9430,8 +9465,8 @@ pass, so no event falls between them:</p>
 <li>the <code>SNAP</code>, whose <code>SEQ</code> is the last of them; live events follow it.</li>
 </ol>
 <p>If the checkpoint's <code>EPOCH</code> is not this run's, or <code>LASTSEQ</code> predates the retained
-journal window (<code>replay_retention_sec</code>) for a channel of the <code>SUB</code> — including a
-channel whose journal has aged out entirely — or is ahead of one, the <code>SUB</code> is
+journal window (<code>replay_retention_sec</code>) for a channel of the <code>SUB</code> (including a
+channel whose journal has aged out entirely) or is ahead of one, the <code>SUB</code> is
 answered with <code>ERR|CODE=REPLAY_MISS</code> and then its <code>SNAP</code>; the client MUST reset to
 that baseline. A <code>HELLO</code> with a checkpoint and no <code>SUB</code> receives nothing beyond
 <code>WELCOME</code> (and heartbeats): nothing was subscribed.</p>
@@ -9466,8 +9501,8 @@ from far back is not a slow client while it takes the replay.</p>
 </table>
 <p>The gateway sends <code>HB</code> to every authenticated client every heartbeat interval,
 whether or not other lines were sent in between. The idle timeout counts traffic
-in <strong>both</strong> directions — a line received, or a line the client actually took
-off the socket — so a client that keeps reading is never idle: the heartbeats
+in <strong>both</strong> directions (a line received, or a line the client actually took
+off the socket), so a client that keeps reading is never idle: the heartbeats
 alone keep it alive. In practice the idle timeout fires only when writes to a
 client have stopped succeeding; it then sends <code>EXIT|REASON=idle_timeout</code>. A client whose outbound queue exceeds
 <code>max_client_queue</code> beyond the replayed lines it has still to take (§8) receives
@@ -9586,17 +9621,17 @@ the corresponding engine events become available; they are <strong>not</strong> 
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <p><strong>In this book:</strong></p>
 <ul>
-<li><a href="../../part-4-writing-clients/040-the-spy-tools-ralf/">RALF Protocol Spy (pm-ralf-spy)</a> — read-only CLI for inspecting the live wire format</li>
-<li><a href="../../part-1-choosing-and-connecting/010-protocols-overview/">External Protocols Overview</a> — ALF/BALF/CALF/RALF at a glance</li>
+<li><a href="../../part-4-writing-clients/040-the-spy-tools-ralf/">RALF Protocol Spy (pm-ralf-spy)</a>: read-only CLI for inspecting the live wire format</li>
+<li><a href="../../part-1-choosing-and-connecting/010-protocols-overview/">External Protocols Overview</a>: ALF/BALF/CALF/RALF at a glance</li>
 </ul>
 <p><strong>Operator's Guide:</strong></p>
 <ul>
-<li><a href="../../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway/">Post-Trade Dissemination</a> — operational guide and client examples</li>
+<li><a href="../../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway/">Post-Trade Dissemination</a>: operational guide and client examples</li>
 </ul>
 <p><strong>Reference Manual:</strong></p>
 <ul>
-<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a> — where <code>pm-ralf-gwy</code> sits</li>
-<li><a href="../../../reference-manual/part-3-configuration/030-formal-specification/#64-post_trade_gateway-pm-ralf-gwy-ralf">Engine Config Specification</a> — <code>post_trade_gateway</code> field law</li>
+<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a>: where <code>pm-ralf-gwy</code> sits</li>
+<li><a href="../../../reference-manual/part-3-configuration/030-formal-specification/#64-post_trade_gateway-pm-ralf-gwy-ralf">Engine Config Specification</a>: <code>post_trade_gateway</code> field law</li>
 </ul>
 
 

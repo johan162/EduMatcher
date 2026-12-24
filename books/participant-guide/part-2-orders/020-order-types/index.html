@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -7168,6 +7168,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -11220,6 +11248,15 @@ event in the execution stream.</p>
   then in arrival order), then trailing stops in arrival order. Stops
   triggered by <em>those</em> executions queue behind them and run in turn. The
   same holds for the stops an auction's uncross print triggers.</li>
+<li><strong>Not at the close.</strong> The closing auction's print, and the closing
+  backstop's print for a symbol still halted at the close, set the last
+  trade price but trigger no stop and do not move a trailing stop: a stop
+  triggered then would trade after the market has closed. A <code>DAY</code> stop
+  expires with the day as usual. A <code>GTC</code> stop rests, untriggered, and the
+  next session's trades decide. A BUY STOP at 100.00 with a close at
+  100.50 triggers at the next session's first trade at or above 100.00:
+  the opening print if the market opens there, a later trade if it opens
+  below.</li>
 </ul>
 <p><strong>Why does a BUY STOP trigger at a price <em>higher</em> than the stop?</strong></p>
 <p>It seems backwards: normally you want to buy <em>low</em>. The key is that a BUY
@@ -11367,10 +11404,12 @@ what could not be filled.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>Ask  100.00  qty=10
 <a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>Ask  101.00  qty=10
 </code></pre></div>
-<p>Result:
-- Trade: 10 × 100.00
-- IOC order: FILLED
-- No resting order added to the book</p>
+<p>Result:</p>
+<ul>
+<li>Trade: 10 × 100.00</li>
+<li>IOC order: FILLED</li>
+<li>No resting order added to the book</li>
+</ul>
 <h4 id="example-2-partial-fill-remainder-cancelled">Example 2: Partial fill, remainder cancelled<a class="headerlink" href="#example-2-partial-fill-remainder-cancelled" title="Permanent link">&para;</a></h4>
 <p>Gateway message:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>NEW|SYM=AAPL|SIDE=BUY|TYPE=IOC|QTY=10|PRICE=100.00
@@ -11379,18 +11418,22 @@ what could not be filled.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>Ask  100.00  qty=5   ← only 5 available at limit price
 <a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>Ask  101.00  qty=10  ← above IOC limit, not swept
 </code></pre></div>
-<p>Result:
-- Trade: 5 × 100.00
-- IOC order: remaining 5 units <strong>CANCELLED</strong>
-- 5 asks at 101.00 remain on the book</p>
+<p>Result:</p>
+<ul>
+<li>Trade: 5 × 100.00</li>
+<li>IOC order: remaining 5 units <strong>CANCELLED</strong></li>
+<li>5 asks at 101.00 remain on the book</li>
+</ul>
 <h4 id="example-3-no-fill-entire-order-cancelled">Example 3: No fill, entire order cancelled<a class="headerlink" href="#example-3-no-fill-entire-order-cancelled" title="Permanent link">&para;</a></h4>
 <p>Gateway message:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>NEW|SYM=AAPL|SIDE=BUY|TYPE=IOC|QTY=10|PRICE=100.00
 </code></pre></div>
 <p>Book state (asks): empty (or all asks above limit)</p>
-<p>Result:
-- No trade
-- IOC order: all 10 units <strong>CANCELLED</strong> immediately</p>
+<p>Result:</p>
+<ul>
+<li>No trade</li>
+<li>IOC order: all 10 units <strong>CANCELLED</strong> immediately</li>
+</ul>
 <h4 id="example-4-multi-level-sweep">Example 4: Multi-level sweep<a class="headerlink" href="#example-4-multi-level-sweep" title="Permanent link">&para;</a></h4>
 <p>Gateway message:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>NEW|SYM=AAPL|SIDE=BUY|TYPE=IOC|QTY=9|PRICE=101.00
@@ -11401,10 +11444,12 @@ what could not be filled.</p>
 <a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>Ask  101.00  qty=3
 <a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>Ask  102.00  qty=3
 </code></pre></div>
-<p>Result:
-- Trade: 3 × 99.00, 3 × 100.00, 3 × 101.00
-- IOC order: FILLED
-- 3 asks at 102.00 remain untouched</p>
+<p>Result:</p>
+<ul>
+<li>Trade: 3 × 99.00, 3 × 100.00, 3 × 101.00</li>
+<li>IOC order: FILLED</li>
+<li>3 asks at 102.00 remain untouched</li>
+</ul>
 <h3 id="gateway-syntax_7">Gateway Syntax<a class="headerlink" href="#gateway-syntax_7" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>NEW|SYM=AAPL|SIDE=BUY|TYPE=IOC|QTY=100|PRICE=150.00
 </code></pre></div>
@@ -11602,7 +11647,7 @@ SELL, <code>STOP=</code> at or above it), the order fires on entry rather than w
 </tr>
 <tr>
 <td>Submitted during auction phase</td>
-<td><strong>Accepted</strong>: rests until the auction uncroses, then evaluated on next trade</td>
+<td><strong>Accepted</strong>: rests until the auction uncrosses, then evaluated on next trade</td>
 </tr>
 <tr>
 <td>Large <code>trail_offset</code> relative to price</td>
@@ -11611,6 +11656,10 @@ SELL, <code>STOP=</code> at or above it), the order fires on entry rather than w
 <tr>
 <td>Triggered by the uncross print</td>
 <td>Converted to MARKET and executed after the uncross, not inside it</td>
+</tr>
+<tr>
+<td>The closing auction's or the closing backstop's print</td>
+<td>Neither triggers nor ratchets it; a <code>GTC</code> trailing stop carries its stop price into the next session</td>
 </tr>
 <tr>
 <td>Multiple trailing stops on the same symbol</td>
@@ -11985,9 +12034,11 @@ compete, only one can survive.</p>
 </ol>
 <h3 id="examples_6">Examples<a class="headerlink" href="#examples_6" title="Permanent link">&para;</a></h3>
 <h4 id="example-1-classic-take-profit-stop-loss-bracket-sell-side">Example 1: Classic take-profit + stop-loss bracket (SELL side)<a class="headerlink" href="#example-1-classic-take-profit-stop-loss-bracket-sell-side" title="Permanent link">&para;</a></h4>
-<p>You are long 100 AAPL at $150. You want to:
-- Sell at $160 (take profit) if the stock rallies, <strong>or</strong>
-- Sell at $140 (stop-loss) if the stock drops.</p>
+<p>You are long 100 AAPL at $150. You want to:</p>
+<ul>
+<li>Sell at $160 (take profit) if the stock rallies, <strong>or</strong></li>
+<li>Sell at $140 (stop-loss) if the stock drops.</li>
+</ul>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-38-1" name="__codelineno-38-1" href="#__codelineno-38-1"></a>NEW|TYPE=OCO|OCO_ID=BRACKET1|SYM=AAPL|QTY=100|TIF=GTC|
 <a id="__codelineno-38-2" name="__codelineno-38-2" href="#__codelineno-38-2"></a>    LEG1_SIDE=SELL|LEG1_TYPE=LIMIT|LEG1_PRICE=160|
 <a id="__codelineno-38-3" name="__codelineno-38-3" href="#__codelineno-38-3"></a>    LEG2_SIDE=SELL|LEG2_TYPE=STOP|LEG2_STOP=140

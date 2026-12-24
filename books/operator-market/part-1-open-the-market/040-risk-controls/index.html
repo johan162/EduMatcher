@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6536,6 +6536,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -10002,6 +10030,13 @@ day's reference, and the engine publishes the new band (<code>risk.band.&lt;SYM&
 <code>book_stats.json</code> keeps the day's reference, so a restart on the same
 business day keeps the band where the day began rather than re-centring it on
 the price the symbol has moved to.</p>
+<p>One exception: a symbol that ended the day halted, whose closing backstop
+published a print that nothing traded at (see
+<a href="#end-of-day-the-closing-auction-as-backstop">End of day: the closing auction as backstop</a>).
+Its last trade is the one that tripped the breaker, a price the breaker
+itself rejected. The next day's band centres on the backstop's print
+instead. <code>book_stats.json</code> keeps that print as the collar's <code>close_print</code>
+until the next <code>PRE_OPEN</code>, so a restart overnight centres the band there too.</p>
 <h2 id="order-size-and-notional-limits">Order size and notional limits<a class="headerlink" href="#order-size-and-notional-limits" title="Permanent link">&para;</a></h2>
 <h3 id="motivation_1">Motivation<a class="headerlink" href="#motivation_1" title="Permanent link">&para;</a></h3>
 <p>A collar catches an order whose <em>price</em> is wrong. It cannot catch an order
@@ -10158,10 +10193,10 @@ own rolling trade reference and can halt independently.</p>
 <p><strong>Deviation is tested against levels.</strong>  The absolute shift from reference is
   compared against configured levels (for example <code>L1=7%</code>, <code>L2=13%</code>,
   <code>L3=20%</code>). The highest crossed level fires. Only a continuous trade can
-  fire a level, and never one printed while the session closes: an auction
-  print, the closing auction's stop cascade and the closing backstop's
-  uncross join the window but halt nothing. A halt at the close would have
-  no market left to reopen into.</p>
+  fire a level: an auction print, including the closing auction's and the
+  closing backstop's, joins the window but halts nothing. A halt at the
+  close would have no market left to reopen into. The close's prints also
+  trigger no stops, so no continuous trade follows them.</p>
 </li>
 <li>
 <p><strong>Symbol is halted.</strong>  The engine sets <code>_halted_symbols[symbol] = True</code>,
@@ -10193,6 +10228,18 @@ own rolling trade reference and can halt independently.</p>
 </ul>
 </li>
 </ol>
+<div class="admonition warning">
+<p class="admonition-title">The breaker acts after a matching step, not inside it</p>
+<p>The check runs on each trade as the engine publishes it, after the
+matching step that produced the trade. An order that walks a thin book
+therefore completes its whole sweep, and the stops the sweep triggers
+run, before the halt. When one side of the book is empty for a long
+stretch, a market order or a stop cascade can print far from the market,
+and that print stays the symbol's last trade. In a soak a buy-stop
+cascade took a symbol from 153.55 to 184.77, 24.5 % above the reference,
+and the L3 halt came after those fills. A check before each fill is
+planned for 1.x.</p>
+</div>
 <pre class="mermaid"><code>stateDiagram-v2
     [*] --&gt; ACTIVE
     ACTIVE --&gt; HALTED : trade price shift \u2265 L1/L2/L3 threshold\nMM quotes cancelled
@@ -10292,8 +10339,8 @@ halt into the cause of an erroneous execution.</p>
 nanosecond the uncross runs, the last order in (placed with full sight of the
 book, too late for anyone to react) is strictly advantaged. This is why real
 venues randomise the end of a call phase.</p>
-<p>ACE Is modelled after the Deusche Börse Xetra. The mechanism is publically described 
-in <a href="https://www.cashmarket.deutsche-boerse.com/resource/blob/4942824/7f80f5406aab402eb2e5e2436ce0821a/data/T7_Release_14.1_-_Market_Model%20_Xetra.pdf">Market Model for the Trading Venue Deutsche Börse Xetra</a></p>
+<p>ACE is modelled on Deutsche Börse's Xetra, which describes the mechanism in its
+public <a href="https://www.cashmarket.deutsche-boerse.com/resource/blob/4942824/7f80f5406aab402eb2e5e2436ce0821a/data/T7_Release_14.1_-_Market_Model%20_Xetra.pdf">Market Model for the Trading Venue Deutsche Börse Xetra</a>.</p>
 <p>It has two independent halves.</p>
 <h4 id="the-corridor-and-the-expansion-ladder">The corridor and the expansion ladder<a class="headerlink" href="#the-corridor-and-the-expansion-ladder" title="Permanent link">&para;</a></h4>
 <p>When a halt begins, the engine latches a <strong>corridor reference</strong>: the circuit
@@ -10419,7 +10466,18 @@ and stays halted into the next trading day, breaker or not (it is listed by
 discovered</strong>, and it is deliberate. A clamped print can leave the book
 crossed: bids and asks beyond the boundary do not trade. That is the intended
 outcome: that interest survives to the next session rather than executing at a
-price the corridor was built to reject.</p>
+price the corridor was built to reject. The backstop's print, like the closing
+auction's, triggers no stop orders: a <code>GTC</code> stop it reaches waits for the next
+session's trades.</p>
+<p>A clamped print may also trade nothing: when every bid is below the corridor
+(or every ask above it), nobody accepts the boundary price. The print is
+still published (<code>print_price</code> on the resume), and it becomes the next day's
+static collar reference, where the day's last trade would otherwise be. That
+last trade is the one that tripped the breaker. In the rel17 soak a stop
+cascade printed 241.88 in a thin book, an L3 halt followed, and the backstop
+published 264.75 with no buyer. A band centred on 241.88 refused the next
+day's market. The full sequence is a case study in the design documents
+(<code>EduMatcher-Case-Study-HMC-2026-12-21.md</code>).</p>
 <p>The ordering matters and is load-bearing. The backstop runs <em>after</em> the
 scheduled <code>CLOSING_AUCTION → CLOSED</code> uncross, and <code>_run_uncross()</code> skips
 symbols that are still halted. Were it otherwise, the session sweep would
@@ -11267,8 +11325,8 @@ quantity that SMP would skip or cancel does not count as eligible liquidity:</p>
    have resolved it: <code>CANCEL_RESTING</code>/<code>CANCEL_BOTH</code> cancel the conflicting
    resting orders; <code>CANCEL_AGGRESSOR</code>/<code>CANCEL_BOTH</code> cancel the FOK itself,
 and the FOK is finalised as <code>CANCELLED</code> (<code>SELF_MATCH_PREVENTED</code>) only for
-   <code>CANCEL_AGGRESSOR</code>/<code>CANCEL_BOTH</code> with a same-gateway conflict; otherwise (
-including <code>CANCEL_RESTING</code>, and a genuine shortfall with no same-gateway
+   <code>CANCEL_AGGRESSOR</code>/<code>CANCEL_BOTH</code> with a same-gateway conflict; otherwise
+(including <code>CANCEL_RESTING</code>, and a genuine shortfall with no same-gateway
    liquidity involved) it is <code>REJECTED</code>.</li>
 <li>Only if eligible liquidity is sufficient does the FOK proceed into the
    normal sweep, which then also enforces SMP level by level as above (a

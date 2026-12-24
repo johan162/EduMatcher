@@ -15,7 +15,7 @@
         <link rel="canonical" href="https://github.com/johan162/EduMatcher/books/protocols-and-clients/part-5-message-reference/010-message-reference/">
       
       
-        <link rel="prev" href="../../part-4-writing-clients/040-the-spy-tools-ralf/">
+        <link rel="prev" href="../../part-4-writing-clients/050-the-mcp-server/">
       
       
         <link rel="next" href="../../../architecture-and-development/00-front/010-how-to-use-this-book/">
@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5635,6 +5635,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -5770,12 +5798,12 @@
   <a href="#background-messages-in-a-bus-system" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Background — Messages in a Bus System
+        Background: messages in a bus system
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Background — Messages in a Bus System">
+    <nav class="md-nav" aria-label="Background: messages in a bus system">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -11627,7 +11655,7 @@
   differs from a function call or shared data structure</li>
 <li>How messages are defined in real systems (schema registries, IDL, plain JSON)
   and the pragmatic trade-offs EduMatcher makes</li>
-<li>What ZeroMQ requires of a message — frames, encoding, topic filters</li>
+<li>What ZeroMQ requires of a message: frames, encoding, topic filters</li>
 <li>Why ZeroMQ has no broker, and what that means for reliability and operational
   complexity compared with broker-based systems (Kafka, RabbitMQ, NATS)</li>
 <li>The full catalogue of messages used in EduMatcher, their fields, and which
@@ -11636,15 +11664,15 @@
 </div>
 <div class="admonition info">
 <p class="admonition-title">Where the rest of this page comes from</p>
-<p>Everything below the narrative sections — the topic index, the record types
-and one section per message — is <strong>generated from <code>spec/messages/*.yaml</code></strong>
+<p>Everything below the narrative sections (the topic index, the record types
+and one section per message) is <strong>generated from <code>spec/messages/*.yaml</code></strong>
 by <code>pm-msgen generate</code>, and <code>pm-msgen check</code> fails in CI when the page and
 the spec disagree.</p>
 <p>This file, <code>000-preamble.md</code>, is the hand-written half: bus concepts,
 transports and the CALF protocol, none of which the spec can state. Edit it
 freely. To change anything about a <em>message</em>, edit its spec file.</p>
 </div>
-<h2 id="background-messages-in-a-bus-system">Background — Messages in a Bus System<a class="headerlink" href="#background-messages-in-a-bus-system" title="Permanent link">&para;</a></h2>
+<h2 id="background-messages-in-a-bus-system">Background: messages in a bus system<a class="headerlink" href="#background-messages-in-a-bus-system" title="Permanent link">&para;</a></h2>
 <h3 id="what-is-a-message">What is a message?<a class="headerlink" href="#what-is-a-message" title="Permanent link">&para;</a></h3>
 <p>A function call passes data synchronously inside a process: the caller blocks
 until the callee returns.  A <strong>message</strong> is an asynchronous unit of data sent
@@ -11652,9 +11680,9 @@ between processes.  The sender does not wait for a response; it hands the
 message to the transport layer and moves on.</p>
 <p>Messages carry three things:</p>
 <ol>
-<li><strong>Identity</strong> — what kind of event this is (the topic or message type)</li>
-<li><strong>Payload</strong> — the data describing the event</li>
-<li><strong>Routing metadata</strong> — information the transport needs to deliver it
+<li><strong>Identity</strong>: what kind of event this is (the topic or message type)</li>
+<li><strong>Payload</strong>: the data describing the event</li>
+<li><strong>Routing metadata</strong>: information the transport needs to deliver it
    (addresses, topic filters, sequence numbers)</li>
 </ol>
 <h3 id="how-message-formats-are-defined-in-real-systems">How message formats are defined in real systems<a class="headerlink" href="#how-message-formats-are-defined-in-real-systems" title="Permanent link">&para;</a></h3>
@@ -11673,7 +11701,7 @@ message looks like:</p>
   contract; violations surface only at runtime unless you add a validation
   library.</p>
 <p><strong>Hardcoded structures</strong>
-: The simplest approach — message shape is implicit in the code that creates
+: The simplest approach: message shape is implicit in the code that creates
   and reads it. No IDL, no registry, no generator. Fast to build, but schema
   drift is invisible until something breaks at runtime.</p>
 <p>EduMatcher uses a small, repository-local <strong>IDL and code-generation</strong> workflow.
@@ -11685,10 +11713,10 @@ producers and consumers still exchange ordinary JSON over ZeroMQ, so the
 generated bindings remain readable alongside the wire format they enforce.</p>
 <h3 id="what-zeromq-requires-of-a-message">What ZeroMQ requires of a message<a class="headerlink" href="#what-zeromq-requires-of-a-message" title="Permanent link">&para;</a></h3>
 <p>ZeroMQ does not impose a message format.  It sees messages as one or more
-opaque <strong>frames</strong> — byte arrays that are sent and received atomically as a
+opaque <strong>frames</strong>: byte arrays that are sent and received atomically as a
 group.  It is up to the application to define what those bytes mean.</p>
 <p>Every EduMatcher message starts with these <strong>two frames</strong> (the main bus adds
-a third, the envelope — see <a href="#message-structure">Message structure</a>; the
+a third, the envelope; see <a href="#message-structure">Message structure</a>; the
 drop-copy socket sends the two alone):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>frame[0]  →  topic string, UTF-8 encoded
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>             e.g.  b"order.ack.GW01"
@@ -11698,7 +11726,7 @@ drop-copy socket sends the two alone):</p>
 </code></pre></div>
 <p><code>frame[0]</code> doubles as the <strong>PUB/SUB filter key</strong>.  A subscriber that
 registers for prefix <code>"order.ack.GW01"</code> will receive only messages whose
-first frame starts with that string — all other messages are dropped by the
+first frame starts with that string: all other messages are dropped by the
 ZeroMQ layer before the application even sees them.  This prefix-match filter
 is evaluated in the kernel's socket buffer, not in Python, so it adds almost
 no CPU overhead regardless of how many message types are on the bus.</p>
@@ -11783,12 +11811,12 @@ infinite replay), and the matching engine would use a persisted queue for order
 intake.</p>
 <h2 id="message-structure">Message structure<a class="headerlink" href="#message-structure" title="Permanent link">&para;</a></h2>
 <p>Every inter-process communication in EduMatcher is a ZeroMQ multipart
-message — an ordered list of byte-array frames sent and received atomically.
+message: an ordered list of byte-array frames sent and received atomically.
 ZeroMQ (ZMQ) is a high-performance messaging library; the application, not
 ZMQ, decides what the frames mean.</p>
 <p>The first two frames are the message itself. Behind them rides one more
-frame, the <strong>envelope</strong>: metadata <em>about</em> the message — delivery sequences and
-a causal trace — rather than content of it, as ASCII fields separated by <code>|</code>:</p>
+frame, the <strong>envelope</strong>: metadata <em>about</em> the message (delivery sequences and
+a causal trace) rather than content of it, as ASCII fields separated by <code>|</code>:</p>
 <table>
 <thead>
 <tr>
@@ -11800,7 +11828,7 @@ a causal trace — rather than content of it, as ASCII fields separated by <code
 <tbody>
 <tr>
 <td><code>frame[0]</code></td>
-<td>Topic string (UTF-8) — used for PUB/SUB prefix filtering</td>
+<td>Topic string (UTF-8): used for PUB/SUB prefix filtering</td>
 <td>Topic string</td>
 </tr>
 <tr>
@@ -12018,7 +12046,7 @@ is not connected is ignored. Heartbeats are not re-published on the audit feed.<
 <tr>
 <td><code>tif</code></td>
 <td><code>"DAY"</code> | <code>"GTC"</code> | <code>"ATO"</code> | <code>"ATC"</code></td>
-<td>Time-in-force. <code>FOK</code>/<code>IOC</code> are <code>order_type</code> values, not <code>tif</code> values — there is no <code>FOK</code> time-in-force</td>
+<td>Time-in-force. <code>FOK</code>/<code>IOC</code> are <code>order_type</code> values, not <code>tif</code> values: there is no <code>FOK</code> time-in-force</td>
 </tr>
 <tr>
 <td><code>quantity</code></td>
@@ -12038,7 +12066,7 @@ is not connected is ignored. Heartbeats are not re-published on the audit feed.<
 <tr>
 <td><code>ts_ns</code></td>
 <td>integer</td>
-<td>Client-supplied submission time, Unix epoch <strong>nanoseconds</strong>. <strong>Not</strong> what the book uses for time priority — see <code>arrival_seq</code> — so a back-dated value cannot jump the queue</td>
+<td>Client-supplied submission time, Unix epoch <strong>nanoseconds</strong>. <strong>Not</strong> what the book uses for time priority (see <code>arrival_seq</code>), so a back-dated value cannot jump the queue</td>
 </tr>
 <tr>
 <td><code>arrival_seq</code></td>
@@ -12078,7 +12106,7 @@ is not connected is ignored. Heartbeats are not re-published on the audit feed.<
 <tr>
 <td><code>smp_action</code></td>
 <td>string | null</td>
-<td>Self-match prevention: <code>NONE</code>, <code>CANCEL_AGGRESSOR</code>, <code>CANCEL_RESTING</code>, <code>CANCEL_BOTH</code>. <code>null</code> when the client omitted <code>SMP=</code>, in which case the engine resolves it to the gateway's configured <code>participants[].smp_action</code> default (else <code>"NONE"</code>) before the order reaches the book — see <a href="../../../operator-setup/part-2-configure/010-the-configuration-workflow/#participant-fields">Configuration — Participant Fields</a></td>
+<td>Self-match prevention: <code>NONE</code>, <code>CANCEL_AGGRESSOR</code>, <code>CANCEL_RESTING</code>, <code>CANCEL_BOTH</code>. <code>null</code> when the client omitted <code>SMP=</code>, in which case the engine resolves it to the gateway's configured <code>participants[].smp_action</code> default (else <code>"NONE"</code>) before the order reaches the book; see <a href="../../../operator-setup/part-2-configure/010-the-configuration-workflow/#participant-fields">Configuration: Participant Fields</a></td>
 </tr>
 <tr>
 <td><code>client_tag</code></td>
@@ -12121,8 +12149,8 @@ is not connected is ignored. Heartbeats are not re-published on the audit feed.<
 <p>[!NOTE]
 Prices on <code>order.new</code> and <code>quote.new</code> are <strong>integer ticks</strong>, not display
 money: 1 tick is <code>10^-tick_decimals</code> for the instrument. The replies are the
-other way round — <code>order.ack.price</code>, <code>order.fill.fill_price</code> and
-<code>order.amended.price</code> are display floats — which is why every message field
+other way round (<code>order.ack.price</code>, <code>order.fill.fill_price</code> and
+<code>order.amended.price</code> are display floats), which is why every message field
 carries a <code>unit:</code> declaration in <code>spec/messages/</code>, and why the generated
 tables below are authoritative when this narrative and the spec disagree.</p>
 </blockquote>
@@ -12271,7 +12299,7 @@ tables below are authoritative when this narrative and the spec disagree.</p>
 <li>Quantity decrease only → priority <strong>preserved</strong> (<code>arrival_seq</code> unchanged)</li>
 <li>Price change or quantity increase → priority <strong>lost</strong> (new <code>arrival_seq</code> assigned)</li>
 </ul>
-<p>Priority is keyed on <code>arrival_seq</code>, the engine-assigned monotonic counter —
+<p>Priority is keyed on <code>arrival_seq</code>, the engine-assigned monotonic counter,
 <strong>not</strong> on the order's client-supplied <code>ts_ns</code> field (see the <code>ts_ns</code>
 and <code>arrival_seq</code> rows under <a href="#ordernew"><code>order.new</code></a> above). The <code>ts_ns</code>
 field is never used by the book to determine queue position.</p>
@@ -12334,7 +12362,7 @@ Role requirements and MM obligation controls are documented in
 <tr>
 <td><code>tif</code></td>
 <td>string</td>
-<td>Quote leg time-in-force — same four values as <code>order.new.tif</code> (<code>DAY</code>, <code>GTC</code>, <code>ATO</code>, <code>ATC</code>); defaults to <code>DAY</code></td>
+<td>Quote leg time-in-force: same four values as <code>order.new.tif</code> (<code>DAY</code>, <code>GTC</code>, <code>ATO</code>, <code>ATC</code>); defaults to <code>DAY</code></td>
 </tr>
 </tbody>
 </table>
@@ -12469,7 +12497,7 @@ Role requirements and MM obligation controls are documented in
 <p><code>pm-md-gwy</code> bridges the internal ZMQ bus documented above to a separate,
 external-facing protocol: a newline-delimited UTF-8 text feed on TCP port
 <code>5570</code> (<code>MSGTYPE|KEY=VALUE|KEY=VALUE\n</code> lines), independent of ZMQ topics and
-payload shapes. It is not just a passthrough of the messages above — it
+payload shapes. It is not just a passthrough of the messages above: it
 normalises, re-sequences, and reshapes them into CALF's own message types.</p>
 <table>
 <thead>
@@ -12534,7 +12562,7 @@ normalises, re-sequences, and reshapes them into CALF's own message types.</p>
 </tbody>
 </table>
 <p>Client requests are <code>HELLO</code> (authenticate), <code>SUB</code>/<code>UNSUB</code> (subscribe/cancel),
-<code>RESUME</code> (replay one stream from a known sequence — repeatable, one per
+<code>RESUME</code> (replay one stream from a known sequence: repeatable, one per
 stream), <code>SYMBOLS</code> (ask which instruments exist), <code>PING</code>, and <code>EXIT</code>. Gateway replies include <code>WELCOME</code>, a baseline
 <code>SNAP</code> per new stream on the five channels that have one, the seven message
 types above, periodic <code>HB</code> heartbeats, and <code>ERR</code> on protocol/subscription
@@ -12550,38 +12578,38 @@ violations.</p>
   not a flag on <code>HELLO</code>.</li>
 <li><strong>Ask for the symbol universe; do not wait for it.</strong> <code>WELCOME|SYMBOLS=</code> is
   optional and omitted entirely by a gateway started without a readable engine
-  config. Send <code>SYMBOLS</code> after the handshake, and read its <code>COUNT</code> — an empty
+  config. Send <code>SYMBOLS</code> after the handshake, and read its <code>COUNT</code>: an empty
   universe omits the list rather than sending it empty.</li>
 <li><strong>Read <code>REF=</code> before you format a price.</strong> It carries each symbol's display
   precision as <code>SYM:DEC</code> tuples, on both <code>WELCOME</code> and the <code>SYMBOLS</code> reply, and
   is the only route a market data client has to that value. A gateway that
-  predates the field omits it entirely, in which case assume <code>2</code> decimals —
+  predates the field omits it entirely, in which case assume <code>2</code> decimals:
   knowingly, because getting this wrong rounds every price the client shows.</li>
 </ul>
-<p>The full protocol — every field table, the <code>WELCOME</code>/<code>SNAP</code> handshake,
+<p>The full protocol (every field table, the <code>WELCOME</code>/<code>SNAP</code> handshake,
 sequence-gap detection and <code>RESUME</code> recovery, subscription limits, and the
-complete error-code table — is maintained in one place to avoid drift:
+complete error-code table) is maintained in one place to avoid drift:
 <a href="../../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway/">Market Data Feed (CALF)</a>, with the normative
 wire-format specification in the
 <a href="../../part-2-specifications/030-calf/">CALF Protocol Reference</a>.</p>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <p><strong>In this book:</strong></p>
 <ul>
-<li><a href="../../part-3-session-behaviour/060-drop-copy/">Drop Copy</a> — the separate :5557 socket for fill-only event feeds</li>
-<li><a href="#calf-tcp-protocol-pm-md-gwy">CALF TCP Protocol</a> — external market-data feed message types</li>
+<li><a href="../../part-3-session-behaviour/060-drop-copy/">Drop Copy</a>: the separate :5557 socket for fill-only event feeds</li>
+<li><a href="#calf-tcp-protocol-pm-md-gwy">CALF TCP Protocol</a>: external market-data feed message types</li>
 </ul>
 <p><strong>Participant Guide:</strong></p>
 <ul>
-<li><a href="../../../participant-guide/part-2-orders/010-the-trader-console/">The Trader Console</a> — how participants receive fill, book, and risk events</li>
+<li><a href="../../../participant-guide/part-2-orders/010-the-trader-console/">The Trader Console</a>: how participants receive fill, book, and risk events</li>
 </ul>
 <p><strong>Operator's Guide:</strong></p>
 <ul>
-<li><a href="../../../operator-setup/part-3-run/020-admin-console-and-commands/">The Admin Console and Exchange Commands</a> — <code>ExchangeCommandClient</code> methods and their underlying message topics</li>
-<li><a href="../../../operator-market/part-1-open-the-market/040-risk-controls/">Risk Controls</a> — <code>risk.*</code> message payloads in detail</li>
+<li><a href="../../../operator-setup/part-3-run/020-admin-console-and-commands/">The Admin Console and Exchange Commands</a>: <code>ExchangeCommandClient</code> methods and their underlying message topics</li>
+<li><a href="../../../operator-market/part-1-open-the-market/040-risk-controls/">Risk Controls</a>: <code>risk.*</code> message payloads in detail</li>
 </ul>
 <p><strong>Reference Manual:</strong></p>
 <ul>
-<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a> — which process subscribes to which topic prefix</li>
+<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a>: which process subscribes to which topic prefix</li>
 </ul>
 <h2 id="topic-index">Topic index<a class="headerlink" href="#topic-index" title="Permanent link">&para;</a></h2>
 <p>Every topic in the system, and which process puts it on the wire.</p>
@@ -13289,7 +13317,7 @@ wire-format specification in the
 <h2 id="family-admin">Family <code>admin</code><a class="headerlink" href="#family-admin" title="Permanent link">&para;</a></h2>
 <h3 id="record-types">Record types<a class="headerlink" href="#record-types" title="Permanent link">&para;</a></h3>
 <h4 id="adminactionscope"><code>AdminActionScope</code><a class="headerlink" href="#adminactionscope" title="Permanent link">&para;</a></h4>
-<p>What one admin command acted on, and what it did. Every field is optional because every action uses a different subset -- see the family header on why that is a stated limitation rather than a variant type. The name is inherited from the wire key rather than chosen: three of the seven fields are outcome counts rather than scope, which makes "AdminActionScope" a slightly generous reading of its own contents. It was kept because renaming the key is a wire change for every <code>/admin/monitor</code> client and buys nothing a reader can use.</p>
+<p>What one admin command acted on, and what it did. Every field is optional because every action uses a different subset; see the family header on why that is a stated limitation rather than a variant type. The name is inherited from the wire key rather than chosen: three of the seven fields are outcome counts rather than scope, which makes "AdminActionScope" a slightly generous reading of its own contents. It was kept because renaming the key is a wire change for every <code>/admin/monitor</code> client and buys nothing a reader can use.</p>
 <table>
 <thead>
 <tr>
@@ -13306,7 +13334,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>omitted when unset</td>
 <td>max_len 16</td>
-<td>The instrument, when the command named one. <code>kill_switch.self</code> used to emit this as an explicit <code>null</code> when unscoped while its siblings omitted the key -- two spellings of one absence, and this is now the second.</td>
+<td>The instrument, when the command named one. <code>kill_switch.self</code> used to emit this as an explicit <code>null</code> when unscoped while its siblings omitted the key: two spellings of one absence, and this is now the second.</td>
 </tr>
 <tr>
 <td><code>target_gateway_id</code></td>
@@ -13334,7 +13362,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>omitted when empty</td>
 <td>max_len 256</td>
-<td>The operator's free-text reason, when one was supplied. Regime 4 to match <code>risk.kill_switch</code>'s own <code>note</code>, which is where this value arrives from -- a field that omits on one message and emits <code>""</code> on the next would be two answers to one question.</td>
+<td>The operator's free-text reason, when one was supplied. Regime 4 to match <code>risk.kill_switch</code>'s own <code>note</code>, which is where this value arrives from: a field that omits on one message and emits <code>""</code> on the next would be two answers to one question.</td>
 </tr>
 <tr>
 <td><code>cancelled_orders</code></td>
@@ -13348,7 +13376,7 @@ wire-format specification in the
 <td>list of <code>string</code></td>
 <td>omitted when empty</td>
 <td>—</td>
-<td>AR-0.5: the order ids counted in cancelled_orders, mirroring risk.kill_switch_ack (and friends) — see risk.yaml for why this is the right key even for the quote-cancellation counterpart below.</td>
+<td>AR-0.5: the order ids counted in cancelled_orders, mirroring risk.kill_switch_ack (and friends); see risk.yaml for why this is the right key even for the quote-cancellation counterpart below.</td>
 </tr>
 <tr>
 <td><code>cancelled_quotes</code></td>
@@ -13450,10 +13478,10 @@ wire-format specification in the
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>This is the one topic in the system addressed to a gateway that is <strong>not</strong> for that gateway.</p>
-<p>The suffix names the ADMIN caller so a monitor can filter by operator, but the event must never reach that caller's own private trading stream -- <code>EngineClient._handle_event</code> checks the prefix before the private/market-data split for exactly that reason, and <code>ADMIN_ACTION_PREFIX</code> is deliberately absent from <code>PRIVATE_PREFIXES</code>.</p>
+<p>The suffix names the ADMIN caller so a monitor can filter by operator, but the event must never reach that caller's own private trading stream: <code>EngineClient._handle_event</code> checks the prefix before the private/market-data split for exactly that reason, and <code>ADMIN_ACTION_PREFIX</code> is deliberately absent from <code>PRIVATE_PREFIXES</code>.</p>
 <p><code>initiator_gateway_id</code> repeats the topic suffix in the body.</p>
 <p>That is redundant on the live wire and load-bearing off it: an event stored, forwarded or rendered without its topic still says who ran the command.</p>
-<p>Publishing is a no-op without a <code>command_id</code> — with nothing to correlate against, a monitor record is an entry no client can tie to a request.</p>
+<p>Publishing is a no-op without a <code>command_id</code>: with nothing to correlate against, a monitor record is an entry no client can tie to a request.</p>
 </div>
 <p><strong>See also:</strong> <code>risk.kill_switch</code>, <code>risk.symbol_halt</code>, <code>circuit_breaker.halt.{SYMBOL}</code></p>
 <h2 id="family-auction">Family <code>auction</code><a class="headerlink" href="#family-auction" title="Permanent link">&para;</a></h2>
@@ -13520,7 +13548,7 @@ wire-format specification in the
 <td><code>int</code></td>
 <td>omitted when unset</td>
 <td>ge 0, le 9, unit <code>dimensionless</code></td>
-<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing.</td>
+<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing.</td>
 </tr>
 <tr>
 <td><code>eq_price_ticks</code></td>
@@ -13534,9 +13562,9 @@ wire-format specification in the
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The difference from <code>auction.result</code> is tense.</p>
-<p>That one reports what happened; this one reports what would happen if the phase ended now, and a client must not mistake the second for the first -- which is why <code>md_gateway</code> projects it to a CALF <code>INDIC</code> rather than an <code>AUCTION</code>.</p>
+<p>That one reports what happened; this one reports what would happen if the phase ended now, and a client must not mistake the second for the first, which is why <code>md_gateway</code> projects it to a CALF <code>INDIC</code> rather than an <code>AUCTION</code>.</p>
 <p><code>eq_price</code> is null when the book would not cross at all.</p>
-<p>That is a real and informative state during a call phase -- nothing would trade yet -- and is not the same as a price of zero, so it is a null rather than an omission.</p>
+<p>That is a real and informative state during a call phase (nothing would trade yet) and is not the same as a price of zero, so it is a null rather than an omission.</p>
 <p>Field names are shared with <code>circuit_breaker.extend</code>'s indicative deliberately.</p>
 <p>A reopening auction and a scheduled one are the same mechanism, and a client that learned to read one should not have to learn the other.</p>
 </div>
@@ -13611,7 +13639,7 @@ wire-format specification in the
 <td><code>int</code></td>
 <td>omitted when unset</td>
 <td>ge 0, le 9, unit <code>dimensionless</code></td>
-<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing.</td>
+<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing.</td>
 </tr>
 <tr>
 <td><code>eq_price_ticks</code></td>
@@ -13746,7 +13774,7 @@ wire-format specification in the
 <td><code>int</code></td>
 <td>required</td>
 <td>ge 0, unit <code>epoch_nanos</code></td>
-<td>Epoch nanoseconds, carried through unscaled -- identical to the trade.executed print this row mirrors.</td>
+<td>Epoch nanoseconds, carried through unscaled, identical to the trade.executed print this row mirrors.</td>
 </tr>
 </tbody>
 </table>
@@ -14020,14 +14048,14 @@ wire-format specification in the
 <td>enum: <code>CB</code>, <code>ADMIN</code></td>
 <td>omitted when unset</td>
 <td>—</td>
-<td>What put the symbol into the halt. Mirrors <code>CircuitBreakerState.halt_source</code>, which is <code>None</code> only while no halt is in effect -- so the key is present on every halt event.</td>
+<td>What put the symbol into the halt. Mirrors <code>CircuitBreakerState.halt_source</code>, which is <code>None</code> only while no halt is in effect, so the key is present on every halt event.</td>
 </tr>
 <tr>
 <td><code>level</code></td>
 <td><code>string</code></td>
 <td>omitted when unset</td>
 <td>max_len 32</td>
-<td>Which rung of the ladder fired -- a name from the symbol's <code>circuit_breaker.levels</code> config -- or <code>ADMIN_ALL</code> / <code>ADMIN_SYMBOL</code> for an operator halt. Not an enum: the ladder is configuration, so the value set differs per deployment.</td>
+<td>Which rung of the ladder fired (a name from the symbol's <code>circuit_breaker.levels</code> config) or <code>ADMIN_ALL</code> / <code>ADMIN_SYMBOL</code> for an operator halt. Not an enum: the ladder is configuration, so the value set differs per deployment.</td>
 </tr>
 <tr>
 <td><code>corridor_low</code></td>
@@ -14057,7 +14085,7 @@ wire-format specification in the
 <p><code>halt_source</code> says what caused the halt, not how it will end: every halt ends in a reopening auction call, because LIMIT orders accumulate freely while a symbol is halted and resuming without an uncross would start continuous trading on a crossed book.</p>
 <p><code>trigger_price</code> and <code>reference_price</code> are the price that fired the breaker and the price it was measured against.</p>
 <p>Both are null on an ADMIN halt, which fires on an operator's decision rather than on a price, and both may be null on a price-triggered halt that had no reference to latch.</p>
-<p><code>resume_at_ns</code> is null for an indefinite halt -- <code>halt_all</code> and a per-symbol halt named without a level both produce one, and it lasts until an explicit resume.</p>
+<p><code>resume_at_ns</code> is null for an indefinite halt: <code>halt_all</code> and a per-symbol halt named without a level both produce one, and it lasts until an explicit resume.</p>
 <p>Such an operator halt also outlasts an engine restart: the engine checkpoints it and publishes it again at start-up, with its <code>level</code> (<code>ADMIN_ALL</code>, or <code>ADMIN_SYMBOL</code> when the symbol has no breaker).</p>
 </div>
 <p><strong>See also:</strong> <code>circuit_breaker.extend.{SYMBOL}</code>, <code>circuit_breaker.resume.{SYMBOL}</code></p>
@@ -14131,13 +14159,13 @@ wire-format specification in the
 <td><code>int</code></td>
 <td>required</td>
 <td>gt 0, unit <code>dimensionless</code></td>
-<td>Rungs consumed after this widening -- at least 1, since the event is published by the widening itself.</td>
+<td>Rungs consumed after this widening, at least 1, since the event is published by the widening itself.</td>
 </tr>
 </tbody>
 </table>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The symbol's state does not change here -- an extension is a continuation of the same halt -- so <code>md_gateway</code> deliberately does not re-emit a STATE event for it, only the moved corridor and resume time.</p>
+<p>The symbol's state does not change here (an extension is a continuation of the same halt), so <code>md_gateway</code> deliberately does not re-emit a STATE event for it, only the moved corridor and resume time.</p>
 <p>The corridor fields are the corridor <em>after</em> widening, and unlike on <code>circuit_breaker.halt</code> they are always present: this event can only be produced on a path that has just asserted a corridor exists.</p>
 <p><code>indicative_price</code> and <code>indicative_qty</code> are the imbalance indicator a real venue disseminates during a reopening.</p>
 <p>They are what lets a participant supply the offsetting interest that resolves the halt, which only works while there is still time to act.</p>
@@ -14147,7 +14175,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>engine</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code></p>
 <p><strong>Since:</strong> 1.0</p>
-<p>Engine to all: the symbol is trading again. It rejoins whatever the exchange is currently doing rather than returning to continuous trading -- a halt that expires near the close resumes into CLOSING_AUCTION or CLOSED. It comes before the reopening auction's prints and the stops they trigger; a stop's trade can halt the symbol again, and that halt follows it, so the last halt or resume is always the symbol's state.</p>
+<p>Engine to all: the symbol is trading again. It rejoins whatever the exchange is currently doing rather than returning to continuous trading: a halt that expires near the close resumes into CLOSING_AUCTION or CLOSED. It comes before the reopening auction's prints and the stops they trigger; a stop's trade can halt the symbol again, and that halt follows it, so the last halt or resume is always the symbol's state.</p>
 <table>
 <thead>
 <tr>
@@ -14185,7 +14213,7 @@ wire-format specification in the
 <td><code>bool</code></td>
 <td>omitted when unset</td>
 <td>—</td>
-<td>True when the print price was forced to the corridor boundary instead of the equilibrium. A client showing a clamped price as a discovered one would mislead. Absent on the three ordinary resumes, where no price is imposed at all -- which is a different statement from <code>false</code>, and worth keeping distinct.</td>
+<td>True when the print price was forced to the corridor boundary instead of the equilibrium. A client showing a clamped price as a discovered one would mislead. Absent on the three ordinary resumes, where no price is imposed at all, which is a different statement from <code>false</code>, and worth keeping distinct.</td>
 </tr>
 <tr>
 <td><code>print_price</code></td>
@@ -14199,7 +14227,7 @@ wire-format specification in the
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Five producers, two shapes.</p>
-<p>Four of them -- ACE expiry, ADMIN resume-all, ADMIN per-symbol resume, and an engine start that ended a breaker-level halt its checkpoint held (its timer does not survive the restart) -- send <code>symbol</code> and <code>halt_source</code> alone.</p>
+<p>Four of them send <code>symbol</code> and <code>halt_source</code> alone: ACE expiry, ADMIN resume-all, ADMIN per-symbol resume, and an engine start that ended a breaker-level halt its checkpoint held (its timer does not survive the restart).</p>
 <p>The closing backstop sends three fields more, because it is the one resume where the reopening price was imposed rather than discovered: it prints <em>at</em> the corridor boundary for a symbol that could not reopen inside it, which can leave the book crossed by design.</p>
 <p>The three extra fields are regime 3 and 4 rather than always-present nulls, so the four ordinary producers keep the two-key payload they have always sent.</p>
 <p><code>normalise_cb_resume</code> reads each through a falsy guard, so an absent key and an empty one are the same event to it.</p>
@@ -14248,7 +14276,7 @@ wire-format specification in the
 <td>enum: <code>order.fill</code></td>
 <td>required</td>
 <td>—</td>
-<td>One value today. An enum rather than a free string so that a second event type is a spec change with a regenerated binding, rather than a new dict key no reader knows about -- <code>DropCopyPublisher</code>'s own docstring promised "every fill and cancel" while only fills existed, which is how the gap went unnoticed. Section 27.3.</td>
+<td>One value today. An enum rather than a free string so that a second event type is a spec change with a regenerated binding, rather than a new dict key no reader knows about: <code>DropCopyPublisher</code>'s own docstring promised "every fill and cancel" while only fills existed, which is how the gap went unnoticed. Section 27.3.</td>
 </tr>
 <tr>
 <td><code>order_id</code></td>
@@ -14283,7 +14311,7 @@ wire-format specification in the
 <td><code>float</code></td>
 <td>required</td>
 <td>gt 0, unit <code>display_price</code></td>
-<td>Display money, not ticks -- converted once in <code>_publish_trade</code>.</td>
+<td>Display money, not ticks, converted once in <code>_publish_trade</code>.</td>
 </tr>
 <tr>
 <td><code>liquidity_flag</code></td>
@@ -14296,7 +14324,7 @@ wire-format specification in the
 </table>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Fed from the engine's single trade-publication path, so it covers every fill-producing flow -- new orders, quotes, combo legs, OCO legs, auction uncrosses, stop cascades and amend-rematches.</p>
+<p>Fed from the engine's single trade-publication path, so it covers every fill-producing flow: new orders, quotes, combo legs, OCO legs, auction uncrosses, stop cascades and amend-rematches.</p>
 <p>It was once wired only into the new-order loop, and quote and auction fills were invisible to clearing as a result.</p>
 <p>This is a <em>derived copy</em> of <code>order.fill.{GW_ID}</code>, not the same message: it is sequenced, buffered for replay, carries the liquidity flag, and travels on a socket the trading gateway does not subscribe to.</p>
 <p>The two are deliberately allowed to differ.</p>
@@ -14324,7 +14352,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>required</td>
 <td>max_len 32</td>
-<td>Who asked for the replay. Topic-only — deliberately not in the body, which is byte-identical to the live event.</td>
+<td>Who asked for the replay. Topic-only, deliberately not in the body, which is byte-identical to the live event.</td>
 </tr>
 <tr>
 <td><code>seq</code></td>
@@ -14345,7 +14373,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>required</td>
 <td>max_len 32</td>
-<td>Whose fill this was — not the recipient the topic names.</td>
+<td>Whose fill this was, not the recipient the topic names.</td>
 </tr>
 <tr>
 <td><code>event_type</code></td>
@@ -14400,12 +14428,12 @@ wire-format specification in the
 </table>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The body is byte-identical to the live event, including the original <code>seq</code> and <code>timestamp</code> -- a replayed fill is the same fill, not a new one.</p>
+<p>The body is byte-identical to the live event, including the original <code>seq</code> and <code>timestamp</code>; a replayed fill is the same fill, not a new one.</p>
 <p>Only the topic differs, and it names the <em>recipient</em> rather than the gateway, so two simultaneous replays do not interleave.</p>
 <p><code>recipient_id</code> is therefore not the same thing as <code>gateway_id</code>, which is why the body keeps carrying the latter.</p>
 <p>The in-process replay method takes <code>gateway_id</code> as a required argument and replays only that gateway's events.</p>
 <p>There is no request message.</p>
-<p><code>DropCopyPublisher.replay()</code> is in-process only, callable from the engine and reachable by no protocol -- the module docstring described a <code>drop_copy.replay_request</code> that was never built.</p>
+<p><code>DropCopyPublisher.replay()</code> is in-process only, callable from the engine and reachable by no protocol: the module docstring described a <code>drop_copy.replay_request</code> that was never built.</p>
 <p>Section 27.3.</p>
 </div>
 <p><strong>See also:</strong> <code>drop_copy.event.{GW_ID}</code></p>
@@ -14798,7 +14826,7 @@ wire-format specification in the
 <td>list of <a href="#metricsample"><code>MetricSample</code></a></td>
 <td>required</td>
 <td>—</td>
-<td>The application metrics of the latest beacon, as sent -- except pm-engine's labelled samples (one per participant or symbol, thousands at 300 symbols): the trading, participants and books blocks carry those derived, and metrics.db keeps them. Its unlabelled samples and engine.diagnostics are kept.</td>
+<td>The application metrics of the latest beacon, as sent, except pm-engine's labelled samples (one per participant or symbol, thousands at 300 symbols): the trading, participants and books blocks carry those derived, and metrics.db keeps them. Its unlabelled samples and engine.diagnostics are kept.</td>
 </tr>
 </tbody>
 </table>
@@ -14962,7 +14990,7 @@ wire-format specification in the
 <td><code>float</code></td>
 <td>required</td>
 <td>ge 0, unit <code>duration_micros</code></td>
-<td>engine.other_us_p99: every message but order entry -- heartbeats, connects, queries, admin.</td>
+<td>engine.other_us_p99: every message but order entry, that is heartbeats, connects, queries, admin.</td>
 </tr>
 <tr>
 <td><code>gc_pause_max_us</code></td>
@@ -16443,7 +16471,7 @@ wire-format specification in the
 <td><code>float</code></td>
 <td>omitted when unset</td>
 <td>unit <code>dimensionless</code></td>
-<td>The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed — the wire event is self-contained. Present only alongside divisor, i.e. on acceptance.</td>
+<td>The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed: the wire event is self-contained. Present only alongside divisor, i.e. on acceptance.</td>
 </tr>
 <tr>
 <td><code>shares_outstanding</code></td>
@@ -16536,7 +16564,7 @@ wire-format specification in the
 <td><code>float</code></td>
 <td>omitted when unset</td>
 <td>unit <code>dimensionless</code></td>
-<td>The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed — the wire event is self-contained. Present only alongside divisor, i.e. on acceptance.</td>
+<td>The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed: the wire event is self-contained. Present only alongside divisor, i.e. on acceptance.</td>
 </tr>
 <tr>
 <td><code>command_id</code></td>
@@ -16629,7 +16657,7 @@ wire-format specification in the
 <td><code>float</code></td>
 <td>omitted when unset</td>
 <td>unit <code>dimensionless</code></td>
-<td>The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed — the wire event is self-contained. Present only alongside divisor, i.e. on acceptance.</td>
+<td>The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed: the wire event is self-contained. Present only alongside divisor, i.e. on acceptance.</td>
 </tr>
 <tr>
 <td><code>command_id</code></td>
@@ -18347,7 +18375,7 @@ wire-format specification in the
 <td><code>bool</code></td>
 <td>defaults to <code>False</code></td>
 <td>—</td>
-<td>True when this order was created by config-driven startup seeding (market_maker_quotes / market_maker_combos in the engine config) rather than a live gateway submission. Purely observational — nothing in the engine branches on it; origin still governs routing. Lets a post-mortem tell a config bootstrap apart from real participant activity without depending on id-naming conventions. Absent on records written before this field existed.</td>
+<td>True when this order was created by config-driven startup seeding (market_maker_quotes / market_maker_combos in the engine config) rather than a live gateway submission. Purely observational: nothing in the engine branches on it; origin still governs routing. Lets a post-mortem tell a config bootstrap apart from real participant activity without depending on id-naming conventions. Absent on records written before this field existed.</td>
 </tr>
 <tr>
 <td><code>quote_id</code></td>
@@ -18373,7 +18401,7 @@ wire-format specification in the
 </tbody>
 </table>
 <h4 id="pricelevelorder"><code>PriceLevelOrder</code><a class="headerlink" href="#pricelevelorder" title="Permanent link">&para;</a></h4>
-<p>One resting order as reported by order.price_level_orders — the same projection as OrderDisplay (order_to_display_dict, including its ts_ns field — see OrderDisplay's doc for why that one is not converted to display units the way price/stop_price/trail_offset are), with one field added: gateway_id. OrderDisplay can leave gateway_id topic-only because an order.orders reply is always about a single, already-known gateway; a price_level_orders reply spans every gateway resting at a symbol/price, so each record must say whose order it is. The generator has no type-extension mechanism, so this duplicates OrderDisplay's field list rather than referencing it — keep the two in sync by hand if OrderDisplay's fields change.</p>
+<p>One resting order as reported by order.price_level_orders: the same projection as OrderDisplay (order_to_display_dict, including its ts_ns field; see OrderDisplay's doc for why that one is not converted to display units the way price/stop_price/trail_offset are), with one field added: gateway_id. OrderDisplay can leave gateway_id topic-only because an order.orders reply is always about a single, already-known gateway; a price_level_orders reply spans every gateway resting at a symbol/price, so each record must say whose order it is. The generator has no type-extension mechanism, so this duplicates OrderDisplay's field list rather than referencing it: keep the two in sync by hand if OrderDisplay's fields change.</p>
 <table>
 <thead>
 <tr>
@@ -18390,7 +18418,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>required</td>
 <td>max_len 32</td>
-<td>Owning gateway — the one piece of information OrderDisplay omits because its own topic already says it.</td>
+<td>Owning gateway: the one piece of information OrderDisplay omits because its own topic already says it.</td>
 </tr>
 <tr>
 <td><code>id</code></td>
@@ -18530,7 +18558,7 @@ wire-format specification in the
 <td><code>bool</code></td>
 <td>defaults to <code>False</code></td>
 <td>—</td>
-<td>True when this order was created by config-driven startup seeding (market_maker_quotes / market_maker_combos in the engine config) rather than a live gateway submission. Purely observational — nothing in the engine branches on it; origin still governs routing. Lets a post-mortem tell a config bootstrap apart from real participant activity without depending on id-naming conventions. Absent on records written before this field existed.</td>
+<td>True when this order was created by config-driven startup seeding (market_maker_quotes / market_maker_combos in the engine config) rather than a live gateway submission. Purely observational: nothing in the engine branches on it; origin still governs routing. Lets a post-mortem tell a config bootstrap apart from real participant activity without depending on id-naming conventions. Absent on records written before this field existed.</td>
 </tr>
 <tr>
 <td><code>quote_id</code></td>
@@ -18646,7 +18674,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>gateway</code></p>
 <p><strong>Transport:</strong> <code>balf</code></p>
 <p><strong>Since:</strong> 1.3</p>
-<p>A stop, stop-limit or trailing stop of this session has fired. Sent before the order's own execution reports, so a client knows why its stop traded -- the FIX analogue is ExecType=L.</p>
+<p>A stop, stop-limit or trailing stop of this session has fired. Sent before the order's own execution reports, so a client knows why its stop traded: the FIX analogue is ExecType=L.</p>
 <table>
 <thead>
 <tr>
@@ -18899,7 +18927,7 @@ wire-format specification in the
 <td><code>int</code></td>
 <td>omitted when unset</td>
 <td>ge 0, le 9, unit <code>dimensionless</code></td>
-<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.</td>
+<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.</td>
 </tr>
 <tr>
 <td><code>price_ticks</code></td>
@@ -19208,7 +19236,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>omitted when unset</td>
 <td>max_len 64</td>
-<td>The admin/kill-switch command_id (see system.admin_action) that caused this cancel, when one exists — lets a post-mortem join this event back to the exact command that triggered it. Null for a client-requested cancel and for engine-initiated cancels with no originating command (e.g. self-match prevention, insufficient liquidity, a quote leg cancelled because its sibling filled).</td>
+<td>The admin/kill-switch command_id (see system.admin_action) that caused this cancel, when one exists; lets a post-mortem join this event back to the exact command that triggered it. Null for a client-requested cancel and for engine-initiated cancels with no originating command (e.g. self-match prevention, insufficient liquidity, a quote leg cancelled because its sibling filled).</td>
 </tr>
 <tr>
 <td><code>remaining_qty</code></td>
@@ -19325,7 +19353,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>engine</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code></p>
 <p><strong>Since:</strong> 1.3</p>
-<p>A stop, stop-limit or trailing stop has fired: the trade that reached its trigger, and what the order became. Published before the order's own fills, so a client knows why its stop traded -- the FIX analogue is ExecType=L.</p>
+<p>A stop, stop-limit or trailing stop has fired: the trade that reached its trigger, and what the order became. Published before the order's own fills, so a client knows why its stop traded: the FIX analogue is ExecType=L.</p>
 <table>
 <thead>
 <tr>
@@ -19370,7 +19398,7 @@ wire-format specification in the
 <td><code>int</code></td>
 <td>omitted when unset</td>
 <td>ge 0, le 9, unit <code>dimensionless</code></td>
-<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.</td>
+<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.</td>
 </tr>
 <tr>
 <td><code>stop_price_ticks</code></td>
@@ -19466,7 +19494,7 @@ wire-format specification in the
 <td><code>int</code></td>
 <td>omitted when unset</td>
 <td>ge 0, le 9, unit <code>dimensionless</code></td>
-<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.</td>
+<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.</td>
 </tr>
 <tr>
 <td><code>stop_price_ticks</code></td>
@@ -19515,7 +19543,7 @@ wire-format specification in the
 <td>enum: <code>VOLUME</code>, <code>SURPLUS</code>, <code>LOWEST_PRICE</code>, <code>OVERRIDE</code></td>
 <td>omitted when unset</td>
 <td>—</td>
-<td>UNCROSS_PRICE: what decided -- the most volume (one price had it), then the least surplus among those, then the lowest price; OVERRIDE when the price was imposed (closing backstop, ADMIN_MANUAL).</td>
+<td>UNCROSS_PRICE: what decided; the most volume (one price had it), then the least surplus among those, then the lowest price; OVERRIDE when the price was imposed (closing backstop, ADMIN_MANUAL).</td>
 </tr>
 <tr>
 <td><code>tied_prices_ticks</code></td>
@@ -19564,7 +19592,7 @@ wire-format specification in the
 <td>enum: <code>MATCH</code>, <code>REST</code>, <code>REJECT</code></td>
 <td>omitted when unset</td>
 <td>—</td>
-<td>AON_PREFLIGHT: the combo's outcome, the same on every leg -- every leg fills in full and the legs match; a leg is short and the legs rest unmatched; or a leg is short and one would trade now, so the combo fails at its first leg (INSUFFICIENT_LIQUIDITY). Halted symbols and phases without matching rest.</td>
+<td>AON_PREFLIGHT: the combo's outcome, the same on every leg; every leg fills in full and the legs match; a leg is short and the legs rest unmatched; or a leg is short and one would trade now, so the combo fails at its first leg (INSUFFICIENT_LIQUIDITY). Halted symbols and phases without matching rest.</td>
 </tr>
 <tr>
 <td><code>other_order_id</code></td>
@@ -19687,7 +19715,7 @@ wire-format specification in the
 <td><code>int</code></td>
 <td>omitted when unset</td>
 <td>ge 0, le 9, unit <code>dimensionless</code></td>
-<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.</td>
+<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.</td>
 </tr>
 <tr>
 <td><code>price_ticks</code></td>
@@ -20337,7 +20365,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>required</td>
 <td>max_len 32</td>
-<td>The ADMIN participant asking, and the reply's correlation key — not a filter on whose orders come back.</td>
+<td>The ADMIN participant asking, and the reply's correlation key, not a filter on whose orders come back.</td>
 </tr>
 <tr>
 <td><code>symbol</code></td>
@@ -20360,7 +20388,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>engine</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code></p>
 <p><strong>Since:</strong> 1.0</p>
-<p>Engine to ADMIN caller: per-order detail (not just the aggregate {price, qty, count} book.* already carries) for every resting order matching the request — every gateway, ordered by price then by arrival_seq within a price level so time priority is visible. Empty, with rejected=true and a reason, when the requester is not an ADMIN participant, the symbol is unknown, or the price filter is not a number on the symbol's tick grid.</p>
+<p>Engine to ADMIN caller: per-order detail (not just the aggregate {price, qty, count} book.* already carries) for every resting order matching the request: every gateway, ordered by price then by arrival_seq within a price level so time priority is visible. Empty, with rejected=true and a reason, when the requester is not an ADMIN participant, the symbol is unknown, or the price filter is not a number on the symbol's tick grid.</p>
 <table>
 <thead>
 <tr>
@@ -20412,7 +20440,7 @@ wire-format specification in the
 <td>list of <a href="#pricelevelorder"><code>PriceLevelOrder</code></a></td>
 <td>required</td>
 <td>—</td>
-<td>Matching resting orders, ordered by price then arrival_seq — empty when rejected, or when nothing rests at the requested level.</td>
+<td>Matching resting orders, ordered by price then arrival_seq; empty when rejected, or when nothing rests at the requested level.</td>
 </tr>
 </tbody>
 </table>
@@ -20594,7 +20622,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>defaults to <code>''</code></td>
 <td>max_len 16</td>
-<td>Instrument the quote was for. <code>order.ack</code> has always carried this; <code>quote.ack</code> did not, which left every market-making client to work out for itself which symbol an ack belonged to -- the topic is per-gateway, not per-symbol. Empty only on a rejection raised before the symbol was known (a malformed payload, or a missing SYM).</td>
+<td>Instrument the quote was for. <code>order.ack</code> has always carried this; <code>quote.ack</code> did not, which left every market-making client to work out for itself which symbol an ack belonged to: the topic is per-gateway, not per-symbol. Empty only on a rejection raised before the symbol was known (a malformed payload, or a missing SYM).</td>
 </tr>
 <tr>
 <td><code>reason</code></td>
@@ -20673,7 +20701,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>omitted when unset</td>
 <td>max_len 64</td>
-<td>The admin/kill-switch command_id (see system.admin_action) that caused this quote to leave the book, when one exists — same correlation purpose as order.cancelled.command_id. Null when the quote left for a reason with no originating command (participant cancel, replacement by a new quote, a leg fill).</td>
+<td>The admin/kill-switch command_id (see system.admin_action) that caused this quote to leave the book, when one exists; same correlation purpose as order.cancelled.command_id. Null when the quote left for a reason with no originating command (participant cancel, replacement by a new quote, a leg fill).</td>
 </tr>
 </tbody>
 </table>
@@ -20880,7 +20908,7 @@ wire-format specification in the
 <td>list of <code>string</code></td>
 <td>defaults to <code>[]</code></td>
 <td>—</td>
-<td>AR-0.5: the order ids counted in cancelled_quotes. Named "<em>_order_ids" rather than "</em>_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present.</td>
+<td>AR-0.5: the order ids counted in cancelled_quotes. Named "<em>_order_ids" rather than "</em>_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present.</td>
 </tr>
 <tr>
 <td><code>command_id</code></td>
@@ -20938,7 +20966,7 @@ wire-format specification in the
 <td><code>bool</code></td>
 <td>defaults to <code>False</code></td>
 <td>—</td>
-<td>Cancel only the target's quotes, leaving its other resting orders. With <code>symbol</code>, this is an admin pulling one market maker's quote on one instrument -- through this ADMIN message rather than by sending the participant's own quote.cancel, which would put the target's name on the audit trail and fail while it is disconnected.</td>
+<td>Cancel only the target's quotes, leaving its other resting orders. With <code>symbol</code>, this is an admin pulling one market maker's quote on one instrument, through this ADMIN message rather than by sending the participant's own quote.cancel, which would put the target's name on the audit trail and fail while it is disconnected.</td>
 </tr>
 <tr>
 <td><code>note</code></td>
@@ -21047,7 +21075,7 @@ wire-format specification in the
 <td>list of <code>string</code></td>
 <td>defaults to <code>[]</code></td>
 <td>—</td>
-<td>AR-0.5: the order ids counted in cancelled_quotes. Named "<em>_order_ids" rather than "</em>_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present.</td>
+<td>AR-0.5: the order ids counted in cancelled_quotes. Named "<em>_order_ids" rather than "</em>_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present.</td>
 </tr>
 <tr>
 <td><code>command_id</code></td>
@@ -21112,7 +21140,7 @@ wire-format specification in the
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The ADMIN counterpart of system.gateway_disconnect, which names only the gateway it ends and so cannot say who asked: sent on another participant's behalf it reached the audit trail as that participant's own logout, and an unknown id was ignored without an answer (L044).</p>
-<p>Here <code>gateway_id</code> is the ADMIN making the request -- role and connection are checked against it, and the ack is addressed to it -- and <code>target_gateway_id</code> is the session that is ended.</p>
+<p>Here <code>gateway_id</code> is the ADMIN making the request (role and connection are checked against it, and the ack is addressed to it) and <code>target_gateway_id</code> is the session that is ended.</p>
 <p>The broadcast system.gateway_bye names the ADMIN in its <code>reason</code>.</p>
 </div>
 <p><strong>See also:</strong> <code>system.gateway_disconnect</code>, <code>risk.kill_switch_gateway</code></p>
@@ -21282,7 +21310,7 @@ wire-format specification in the
 <td>list of <code>string</code></td>
 <td>defaults to <code>[]</code></td>
 <td>—</td>
-<td>AR-0.5: the order ids counted in cancelled_quotes. Named "<em>_order_ids" rather than "</em>_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present.</td>
+<td>AR-0.5: the order ids counted in cancelled_quotes. Named "<em>_order_ids" rather than "</em>_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present.</td>
 </tr>
 <tr>
 <td><code>affected_gateways</code></td>
@@ -21296,7 +21324,7 @@ wire-format specification in the
 <td>list of <code>string</code></td>
 <td>defaults to <code>[]</code></td>
 <td>—</td>
-<td>AR-0.5: the gateway ids counted in affected_gateways — every gateway that had at least one order or quote leg cancelled by this sweep.</td>
+<td>AR-0.5: the gateway ids counted in affected_gateways: every gateway that had at least one order or quote leg cancelled by this sweep.</td>
 </tr>
 <tr>
 <td><code>command_id</code></td>
@@ -21346,7 +21374,7 @@ wire-format specification in the
 <td><code>int</code></td>
 <td>omitted when unset</td>
 <td>ge 0, le 9, unit <code>dimensionless</code></td>
-<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing.</td>
+<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing.</td>
 </tr>
 <tr>
 <td><code>reference_price_ticks</code></td>
@@ -21495,7 +21523,7 @@ wire-format specification in the
 <td>list of <code>string</code></td>
 <td>defaults to <code>[]</code></td>
 <td>—</td>
-<td>AR-0.5: the order ids counted in cancelled_quotes. Named "<em>_order_ids" rather than "</em>_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present.</td>
+<td>AR-0.5: the order ids counted in cancelled_quotes. Named "<em>_order_ids" rather than "</em>_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present.</td>
 </tr>
 <tr>
 <td><code>command_id</code></td>
@@ -21738,7 +21766,7 @@ wire-format specification in the
 <td>list of <code>string</code></td>
 <td>defaults to <code>[]</code></td>
 <td>—</td>
-<td>AR-0.5: the order ids counted in cancelled_quotes. Named "<em>_order_ids" rather than "</em>_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present.</td>
+<td>AR-0.5: the order ids counted in cancelled_quotes. Named "<em>_order_ids" rather than "</em>_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present.</td>
 </tr>
 <tr>
 <td><code>command_id</code></td>
@@ -22021,7 +22049,7 @@ wire-format specification in the
 <td>list of <code>string</code></td>
 <td>defaults to <code>[]</code></td>
 <td>—</td>
-<td>AR-0.5: the order ids counted in cancelled_quotes. Named "<em>_order_ids" rather than "</em>_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present.</td>
+<td>AR-0.5: the order ids counted in cancelled_quotes. Named "<em>_order_ids" rather than "</em>_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote's own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list's key even when present.</td>
 </tr>
 </tbody>
 </table>
@@ -22218,7 +22246,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>omitted when empty</td>
 <td>max_len 64</td>
-<td>AR-0.6: echoes the session.transition.reply_to.command_id that caused this broadcast, when the requester supplied one. Absent for a schedule-driven transition (pm-scheduler sends no reply_to at all) and for a rejected request (no broadcast happens at all in that case). Converts the engine's own STRONG session.transition -&gt; session.state link (adjacency in the stream) into a CERTAIN one (a shared id), the same way the risk family's acks already do for kill-switch/circuit-breaker commands. Deliberately just the command_id, not the full reply_to: gateway_id is not repeated here -- session_transition_ack (addressed to that one gateway) is still the only place accepted, reason and to_state travel, since those are meaningless broadcast to every subscriber. A bare command_id is a much smaller disclosure than the full reply-to record, and it is what the audit tooling needs to link the two topics -- not who is allowed to see the outcome.</td>
+<td>AR-0.6: echoes the session.transition.reply_to.command_id that caused this broadcast, when the requester supplied one. Absent for a schedule-driven transition (pm-scheduler sends no reply_to at all) and for a rejected request (no broadcast happens at all in that case). Converts the engine's own STRONG session.transition -&gt; session.state link (adjacency in the stream) into a CERTAIN one (a shared id), the same way the risk family's acks already do for kill-switch/circuit-breaker commands. Deliberately just the command_id, not the full reply_to: gateway_id is not repeated here; session_transition_ack (addressed to that one gateway) is still the only place accepted, reason and to_state travel, since those are meaningless broadcast to every subscriber. A bare command_id is a much smaller disclosure than the full reply-to record, and it is what the audit tooling needs to link the two topics, not who is allowed to see the outcome.</td>
 </tr>
 </tbody>
 </table>
@@ -22279,7 +22307,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>scheduler</code></p>
 <p><strong>Transport:</strong> <code>engine_push</code></p>
 <p><strong>Since:</strong> 1.2</p>
-<p>Scheduler to engine: announce the next transition without performing one. A <code>session.transition</code> can only describe the transition after itself, so a scheduler that starts while the exchange is closed, or before the day's first transition, would otherwise leave the engine with no countdown target until that transition fires -- possibly many hours away.</p>
+<p>Scheduler to engine: announce the next transition without performing one. A <code>session.transition</code> can only describe the transition after itself, so a scheduler that starts while the exchange is closed, or before the day's first transition, would otherwise leave the engine with no countdown target until that transition fires, possibly many hours away.</p>
 <table>
 <thead>
 <tr>
@@ -23103,7 +23131,7 @@ wire-format specification in the
 <td><code>bool</code></td>
 <td>omitted when unset</td>
 <td>—</td>
-<td>Whether this caller carries a market-making obligation on this instrument. Absent when the caller is not a configured gateway -- regime 3 rather than <code>false</code>, because "no obligation configured" and "obligation explicitly disabled" are different answers and the console renders them differently.</td>
+<td>Whether this caller carries a market-making obligation on this instrument. Absent when the caller is not a configured gateway: regime 3 rather than <code>false</code>, because "no obligation configured" and "obligation explicitly disabled" are different answers and the console renders them differently.</td>
 </tr>
 <tr>
 <td><code>mm_max_spread_ticks</code></td>
@@ -23125,6 +23153,41 @@ wire-format specification in the
 <td>omitted when unset</td>
 <td>unit <code>display_price</code></td>
 <td>Previous session's closing reference price, from persisted book stats. Absent on an instrument that has never closed, which is a real state on the first day of a deployment.</td>
+</tr>
+<tr>
+<td><code>collar_reference_price_ticks</code></td>
+<td><code>ticks</code></td>
+<td>omitted when unset</td>
+<td>unit <code>ticks</code></td>
+<td>The collar's static reference now, as in <code>risk.band</code>. The engine publishes <code>risk.band</code> at its start, before a client has subscribed, and again at each close; a client that starts after the engine reads the band here (X89). It is not always <code>prev_close</code>: after a halted close whose backstop printed nothing it is that print. Absent on an instrument without a collar.</td>
+</tr>
+<tr>
+<td><code>collar_static_low_ticks</code></td>
+<td><code>ticks</code></td>
+<td>omitted when unset</td>
+<td>unit <code>ticks</code></td>
+<td>The static band's low end, as in <code>risk.band</code>. Absent with the reference.</td>
+</tr>
+<tr>
+<td><code>collar_static_high_ticks</code></td>
+<td><code>ticks</code></td>
+<td>omitted when unset</td>
+<td>unit <code>ticks</code></td>
+<td>The static band's high end, as in <code>risk.band</code>. Absent with the reference.</td>
+</tr>
+<tr>
+<td><code>collar_dynamic_band_pct</code></td>
+<td><code>float</code></td>
+<td>omitted when unset</td>
+<td>ge 0, unit <code>dimensionless</code></td>
+<td>The dynamic band's half-width as a fraction of the last trade price (0.03 = 3 %), as in <code>risk.band</code>. Absent with the reference.</td>
+</tr>
+<tr>
+<td><code>last_trade_price_ticks</code></td>
+<td><code>ticks</code></td>
+<td>omitted when unset</td>
+<td>unit <code>ticks</code></td>
+<td>The last trade the engine holds for the instrument, the centre of the dynamic band. Absent before the instrument's first trade.</td>
 </tr>
 </tbody>
 </table>
@@ -23182,7 +23245,7 @@ wire-format specification in the
 <td><code>float</code></td>
 <td>omitted when unset</td>
 <td>gt 0, unit <code>money</code></td>
-<td>Largest notional (<code>quantity * price</code>) a single order may carry. Absent when no cap is configured, and never evaluated for an order that carries no price on the wire -- MARKET and IOC -- which the collar's price bands already skip for the same reason.</td>
+<td>Largest notional (<code>quantity * price</code>) a single order may carry. Absent when no cap is configured, and never evaluated for an order that carries no price on the wire (MARKET and stops), which the collar's price bands already skip for the same reason.</td>
 </tr>
 </tbody>
 </table>
@@ -23218,7 +23281,7 @@ wire-format specification in the
 <td><code>int</code></td>
 <td>required</td>
 <td>ge 0, unit <code>duration_nanos</code></td>
-<td>How long a halt at this rung lasts; null for a rung that halts for the rest of the day. A duration, not an instant -- the distinction <code>epoch_nanos</code> could not make, and the reason the unit registry gained <code>duration_nanos</code> in this phase. See design section 28.7.</td>
+<td>How long a halt at this rung lasts; null for a rung that halts for the rest of the day. A duration, not an instant: the distinction <code>epoch_nanos</code> could not make, and the reason the unit registry gained <code>duration_nanos</code> in this phase. See design section 28.7.</td>
 </tr>
 </tbody>
 </table>
@@ -23252,7 +23315,7 @@ wire-format specification in the
 </tbody>
 </table>
 <h4 id="checkpointorder"><code>CheckpointOrder</code><a class="headerlink" href="#checkpointorder" title="Permanent link">&para;</a></h4>
-<p>One order as a book checkpoint holds it: enough to rebuild the book exactly -- its place in the queue, hidden iceberg quantity, its stop and trailing triggers, and the links to its quote, OCO pair or combo.</p>
+<p>One order as a book checkpoint holds it: enough to rebuild the book exactly, with its place in the queue, hidden iceberg quantity, its stop and trailing triggers, and the links to its quote, OCO pair or combo.</p>
 <table>
 <thead>
 <tr>
@@ -23460,14 +23523,14 @@ wire-format specification in the
 <td><a href="#collar"><code>Collar</code></a></td>
 <td>omitted when unset</td>
 <td>—</td>
-<td>Both bands or neither -- section 16.2's combination.</td>
+<td>Both bands or neither, section 16.2's combination.</td>
 </tr>
 <tr>
 <td><code>order_limits</code></td>
 <td><a href="#orderlimits"><code>OrderLimits</code></a></td>
 <td>omitted when unset</td>
 <td>—</td>
-<td>The symbol's order-size and notional caps. Configured per symbol and nowhere else -- there is no level or global default -- so an absent cap is one that is not enforced.</td>
+<td>The symbol's order-size and notional caps. Configured per symbol and nowhere else (there is no level or global default), so an absent cap is one that is not enforced.</td>
 </tr>
 <tr>
 <td><code>circuit_breaker</code></td>
@@ -23503,7 +23566,7 @@ wire-format specification in the
 <td><a href="#collar"><code>Collar</code></a></td>
 <td>omitted when unset</td>
 <td>—</td>
-<td>The level's default bands, which a symbol may override. Absent when the level configures none -- previously an empty <code>collar</code> object, which said the same thing in more bytes.</td>
+<td>The level's default bands, which a symbol may override. Absent when the level configures none: previously an empty <code>collar</code> object, which said the same thing in more bytes.</td>
 </tr>
 </tbody>
 </table>
@@ -23537,7 +23600,7 @@ wire-format specification in the
 </tbody>
 </table>
 <h4 id="sessiontimes"><code>SessionTimes</code><a class="headerlink" href="#sessiontimes" title="Permanent link">&para;</a></h4>
-<p>The trading day's clock, as five wall-clock times. Carried by <code>system.session_schedule</code> and, nested inside <code>ReferenceSchedule</code>, by <code>system.reference</code> -- one shape declared once rather than two declarations that can drift apart. The values are strings because that is what the config file holds and what every consumer renders. Individually nullable at the wire level for structural uniformity, though in practice all five are always populated together: <code>config_loader</code> rejects a <code>schedule:</code> day block that defines some of the five keys but not all.</p>
+<p>The trading day's clock, as five wall-clock times. Carried by <code>system.session_schedule</code> and, nested inside <code>ReferenceSchedule</code>, by <code>system.reference</code>: one shape declared once rather than two declarations that can drift apart. The values are strings because that is what the config file holds and what every consumer renders. Individually nullable at the wire level for structural uniformity, though in practice all five are always populated together: <code>config_loader</code> rejects a <code>schedule:</code> day block that defines some of the five keys but not all.</p>
 <table>
 <thead>
 <tr>
@@ -23645,7 +23708,7 @@ wire-format specification in the
 </tbody>
 </table>
 <h4 id="weeklyschedule"><code>WeeklySchedule</code><a class="headerlink" href="#weeklyschedule" title="Permanent link">&para;</a></h4>
-<p>A fully-resolved weekly session schedule: one <code>SessionTimes</code> per weekday (mon..sun, any of which may be null for CLOSED) plus a separate holidays entry, mirroring <code>edumatcher.engine.config_loader.ScheduleConfig</code>. The <code>weekdays</code>/ <code>weekend</code> shortcuts and per-day overrides in the YAML are already resolved by the time this is built -- every field here is one concrete day, never a shortcut. <code>today</code>/<code>today_is_holiday</code> are a server-computed convenience: the engine already runs the same <code>python-holidays</code> lookup for pm-scheduler, so it resolves "which entry applies right now" once and publishes the answer, rather than making every client (in particular a browser) carry its own holiday calendar just to answer that one question. <code>today</code> is still <code>SessionTimes \| null</code> -- null means CLOSED today, exactly like any other day slot. "Today" is the business date in the session timezone (<code>locale.session_timezone</code>), resolved for each reply, so a long run never reports yesterday. <code>upcoming_holidays</code> answers the next question, "when is the exchange next on its holiday schedule", the same way. It is computed when the record is built and covers a year, so a client picks the first entry on or after its own today rather than trusting the list to start there.</p>
+<p>A fully-resolved weekly session schedule: one <code>SessionTimes</code> per weekday (mon..sun, any of which may be null for CLOSED) plus a separate holidays entry, mirroring <code>edumatcher.engine.config_loader.ScheduleConfig</code>. The <code>weekdays</code>/ <code>weekend</code> shortcuts and per-day overrides in the YAML are already resolved by the time this is built: every field here is one concrete day, never a shortcut. <code>today</code>/<code>today_is_holiday</code> are a server-computed convenience: the engine already runs the same <code>python-holidays</code> lookup for pm-scheduler, so it resolves "which entry applies right now" once and publishes the answer, rather than making every client (in particular a browser) carry its own holiday calendar just to answer that one question. <code>today</code> is still <code>SessionTimes \| null</code>: null means CLOSED today, exactly like any other day slot. "Today" is the business date in the session timezone (<code>locale.session_timezone</code>), resolved for each reply, so a long run never reports yesterday. <code>upcoming_holidays</code> answers the next question, "when is the exchange next on its holiday schedule", the same way. It is computed when the record is built and covers a year, so a client picks the first entry on or after its own today rather than trusting the list to start there.</p>
 <table>
 <thead>
 <tr>
@@ -23773,7 +23836,7 @@ wire-format specification in the
 </tbody>
 </table>
 <h4 id="indexdefinition"><code>IndexDefinition</code><a class="headerlink" href="#indexdefinition" title="Permanent link">&para;</a></h4>
-<p>One index as configured -- its membership and its starting level, not its current one. <code>GET /history/index-daily</code> serves the live value; see <code>index.rebalance</code>.</p>
+<p>One index as configured, its membership and its starting level, not its current one. <code>GET /history/index-daily</code> serves the live value; see <code>index.rebalance</code>.</p>
 <table>
 <thead>
 <tr>
@@ -23816,7 +23879,7 @@ wire-format specification in the
 </tbody>
 </table>
 <h4 id="eodbooklevel"><code>EodBookLevel</code><a class="headerlink" href="#eodbooklevel" title="Permanent link">&para;</a></h4>
-<p>One aggregated price level of a closing book. The same three fields as <code>book.BookLevel</code>, redeclared because records are family-scoped and the IDL has no cross-family reference -- see design section 28.5 on why that stays a known duplication rather than becoming a shared-types construct on the strength of one instance. <code>price</code> is required here. <code>BookLevelPayload</code>, the hand-written dataclass this replaces, made it optional; the only producer is <code>OrderBook.snapshot()</code>, which has never emitted a level without one.</p>
+<p>One aggregated price level of a closing book. The same three fields as <code>book.BookLevel</code>, redeclared because records are family-scoped and the IDL has no cross-family reference; see design section 28.5 on why that stays a known duplication rather than becoming a shared-types construct on the strength of one instance. <code>price</code> is required here. <code>BookLevelPayload</code>, the hand-written dataclass this replaces, made it optional; the only producer is <code>OrderBook.snapshot()</code>, which has never emitted a level without one.</p>
 <table>
 <thead>
 <tr>
@@ -23902,7 +23965,7 @@ wire-format specification in the
 </tbody>
 </table>
 <h4 id="haltedsymbol"><code>HaltedSymbol</code><a class="headerlink" href="#haltedsymbol" title="Permanent link">&para;</a></h4>
-<p>One currently-halted instrument. The circuit-breaker detail is present only when a circuit breaker is what halted it: an ADMIN halt sets the flag without a breaker behind it, so the three fields travel together or not at all -- section 16.2's combination, expressed as three regime-3 fields rather than a record because they are three independent CALF-side values and no reader holds them as a unit (section 26.2's reasoning, second application).</p>
+<p>One currently-halted instrument. The circuit-breaker detail is present only when a circuit breaker is what halted it: an ADMIN halt sets the flag without a breaker behind it, so the three fields travel together or not at all, section 16.2's combination, expressed as three regime-3 fields rather than a record because they are three independent CALF-side values and no reader holds them as a unit (section 26.2's reasoning, second application).</p>
 <table>
 <thead>
 <tr>
@@ -24179,7 +24242,7 @@ wire-format specification in the
 </tbody>
 </table>
 <h4 id="quotelegsnapshot"><code>QuoteLegSnapshot</code><a class="headerlink" href="#quotelegsnapshot" title="Permanent link">&para;</a></h4>
-<p>A leg as it stood when its quote left the book. No live qty/remaining here in the sense the name suggests -- these are the final values, recorded at removal, because once an order leaves the book its state is not available anywhere in the engine.</p>
+<p>A leg as it stood when its quote left the book. No live qty/remaining here in the sense the name suggests: these are the final values, recorded at removal, because once an order leaves the book its state is not available anywhere in the engine.</p>
 <table>
 <thead>
 <tr>
@@ -24366,7 +24429,7 @@ wire-format specification in the
 <td><code>float</code></td>
 <td><code>null</code> when unset</td>
 <td>unit <code>display_price</code></td>
-<td>Flat, and named without the <code>corridor.</code> box it used to sit in. <code>_corridor_payload</code> returns <code>{corridor_low, corridor_high, expansion}</code> and <code>risk_state</code> nested that under a key called <code>corridor</code>, so the wire read <code>corridor.corridor_low</code> -- the prefix and the box saying the same thing twice. The same helper is splatted <em>flat</em> into <code>circuit_breaker.halt</code>, so one producer was emitting two shapes of one value. Flat here matches the event. See design 29.2.</td>
+<td>Flat, and named without the <code>corridor.</code> box it used to sit in. <code>_corridor_payload</code> returns <code>{corridor_low, corridor_high, expansion}</code> and <code>risk_state</code> nested that under a key called <code>corridor</code>, so the wire read <code>corridor.corridor_low</code>: the prefix and the box saying the same thing twice. The same helper is splatted <em>flat</em> into <code>circuit_breaker.halt</code>, so one producer was emitting two shapes of one value. Flat here matches the event. See design 29.2.</td>
 </tr>
 <tr>
 <td><code>corridor_high</code></td>
@@ -24392,7 +24455,7 @@ wire-format specification in the
 </tbody>
 </table>
 <h4 id="symbolriskstate"><code>SymbolRiskState</code><a class="headerlink" href="#symbolriskstate" title="Permanent link">&para;</a></h4>
-<p>One symbol's live risk state. Was a map entry keyed by symbol -- section 19.2's shape for the twelfth time.</p>
+<p>One symbol's live risk state. Was a map entry keyed by symbol: section 19.2's shape for the twelfth time.</p>
 <table>
 <thead>
 <tr>
@@ -24541,7 +24604,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>required</td>
 <td>max_len 32</td>
-<td>Who is connecting. The engine's PULL socket is a boundary of its own -- section 22.3 -- so this is clamped on arrival.</td>
+<td>Who is connecting. The engine's PULL socket is a boundary of its own (section 22.3), so this is clamped on arrival.</td>
 </tr>
 </tbody>
 </table>
@@ -24550,7 +24613,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>engine</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code></p>
 <p><strong>Since:</strong> 1.0</p>
-<p>Engine to all subscribers: a participant's connection was accepted or rejected. The PUB-side answer to <code>system.gateway_connect</code>, and the widest-read message in this half -- five consumers structurally, and it is in <code>PRIVATE_PREFIXES</code>.</p>
+<p>Engine to all subscribers: a participant's connection was accepted or rejected. The PUB-side answer to <code>system.gateway_connect</code>, and the widest-read message in this half: five consumers structurally, and it is in <code>PRIVATE_PREFIXES</code>.</p>
 <table>
 <thead>
 <tr>
@@ -24594,7 +24657,7 @@ wire-format specification in the
 </table>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><code>gateway_id</code> is in the topic AND the body, and every consumer reads it from the body -- <code>balf_gwy</code> dispatches on the topic suffix and then reads the payload's copy.</p>
+<p><code>gateway_id</code> is in the topic AND the body, and every consumer reads it from the body; <code>balf_gwy</code> dispatches on the topic suffix and then reads the payload's copy.</p>
 <p>So the field is listed in <code>include:</code> explicitly.</p>
 <p>Section 26.4: <code>include: all</code> means "every field except the topic parameters", and taking the default here would have dropped the key from the wire with <code>pm-msgen check</code> still passing.</p>
 </div>
@@ -24708,7 +24771,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>api_gateway</code>, <code>gateway</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code>, <code>engine_push</code></p>
 <p><strong>Since:</strong> 1.0</p>
-<p>Gateway to engine: this participant's process is still alive. A process that dies without sending <code>gateway_disconnect</code> (kill -9, a crashed host, a dropped network) would otherwise keep its ID marked connected for ever, and the engine refuses a second connect for an ID that is already connected. The engine counts the beats it expects -- one per <code>interval_sec</code> -- and disconnects the session, applying its <code>disconnect_behaviour</code>, after three consecutive misses. The clock starts at connect, at the default 60-second interval until the first beat carries the sender's own, so a session that never sends one is timed out too.</p>
+<p>Gateway to engine: this participant's process is still alive. A process that dies without sending <code>gateway_disconnect</code> (kill -9, a crashed host, a dropped network) would otherwise keep its ID marked connected for ever, and the engine refuses a second connect for an ID that is already connected. The engine counts the beats it expects, one per <code>interval_sec</code>, and disconnects the session, applying its <code>disconnect_behaviour</code>, after three consecutive misses. The clock starts at connect, at the default 60-second interval until the first beat carries the sender's own, so a session that never sends one is timed out too.</p>
 <table>
 <thead>
 <tr>
@@ -24771,7 +24834,7 @@ wire-format specification in the
 </table>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><code>gateway_id</code> is in the topic and the body, and <code>clearing</code> -- the only structural reader -- takes it from the body.</p>
+<p><code>gateway_id</code> is in the topic and the body, and <code>clearing</code> (the only structural reader) takes it from the body.</p>
 <p>Enumerated for the same reason as <code>gateway_auth</code>.</p>
 </div>
 <p><strong>See also:</strong> <code>system.gateway_disconnect</code>, <code>system.gateway_auth.{GW_ID}</code></p>
@@ -24779,7 +24842,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>engine</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code></p>
 <p><strong>Since:</strong> 1.0</p>
-<p>Engine to all subscribers, once, before shutdown: the closing book of every instrument. Four consumers -- clearing, index, stats and the RALF gateway -- which is the widest fan-out in this half, and the reason the record is declared rather than left to a <code>from_dict</code>.</p>
+<p>Engine to all subscribers, once, before shutdown: the closing book of every instrument. Four consumers (clearing, index, stats and the RALF gateway), which is the widest fan-out in this half, and the reason the record is declared rather than left to a <code>from_dict</code>.</p>
 <table>
 <thead>
 <tr>
@@ -24817,7 +24880,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>engine</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code></p>
 <p><strong>Since:</strong> 1.3</p>
-<p>One symbol's whole book, for the audit: every resting order in priority order with its hidden quantity, every armed stop with its current trigger, the last prices. Published for every symbol after startup (what the restore and the seeds made), after each session transition, and at shutdown. A replay can start from any of them -- an audit that begins mid-day, or continues after an engine restart -- and, where it already holds the book, compare order by order.</p>
+<p>One symbol's whole book, for the audit: every resting order in priority order with its hidden quantity, every armed stop with its current trigger, the last prices. Published for every symbol after startup (what the restore and the seeds made), after each session transition, and at shutdown. A replay can start from any of them (an audit that begins mid-day, or continues after an engine restart) and, where it already holds the book, compare order by order.</p>
 <table>
 <thead>
 <tr>
@@ -24918,7 +24981,7 @@ wire-format specification in the
 <td><code>int</code></td>
 <td>omitted when unset</td>
 <td>ge 0, le 9, unit <code>dimensionless</code></td>
-<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.</td>
+<td>Decimal scale of the <code>*_ticks</code> prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.</td>
 </tr>
 </tbody>
 </table>
@@ -24931,7 +24994,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>engine</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code></p>
 <p><strong>Since:</strong> 1.3</p>
-<p>Engine to all subscribers, the first message of every start, before the restore: which engine, which configuration and which persisted state this run began from. Makes an audit trail self-describing -- a replay rebuilds the engine from this message alone, years later, without the data dir's <code>ref_data/</code> (which the next deploy overwrites) or a guess at the engine version. Also the marker of an engine start: every per-topic <code>seq</code> begins again after it.</p>
+<p>Engine to all subscribers, the first message of every start, before the restore: which engine, which configuration and which persisted state this run began from. Makes an audit trail self-describing: a replay rebuilds the engine from this message alone, years later, without the data dir's <code>ref_data/</code> (which the next deploy overwrites) or a guess at the engine version. Also the marker of an engine start: every per-topic <code>seq</code> begins again after it.</p>
 <table>
 <thead>
 <tr>
@@ -25010,7 +25073,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>engine</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code></p>
 <p><strong>Since:</strong> 1.1</p>
-<p>Engine to all subscribers, once, right after <code>_restore_gtc()</code> and before the config-seed step runs: how much of the previous session's resting state came back. Every one of these counts previously only reached <code>log.info</code>/<code>log.error</code> — invisible to <code>pm-audit</code>, which is a bare PUB subscriber and sees nothing that is not published (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md). A post-mortem investigating "why does the book look different after a restart" needs this the same way it needs <code>order.cancelled</code> for a live cancel.</p>
+<p>Engine to all subscribers, once, right after <code>_restore_gtc()</code> and before the config-seed step runs: how much of the previous session's resting state came back. Every one of these counts previously only reached <code>log.info</code>/<code>log.error</code>, invisible to <code>pm-audit</code>, which is a bare PUB subscriber and sees nothing that is not published (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md). A post-mortem investigating "why does the book look different after a restart" needs this the same way it needs <code>order.cancelled</code> for a live cancel.</p>
 <table>
 <thead>
 <tr>
@@ -25082,14 +25145,14 @@ wire-format specification in the
 </table>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>A broadcast with no request, like <code>system.eod</code> — nothing asks for a recovery summary, the engine announces it once at startup.</p>
+<p>A broadcast with no request, like <code>system.eod</code>: nothing asks for a recovery summary, the engine announces it once at startup.</p>
 </div>
 <p><strong>See also:</strong> <code>book.{SYMBOL}</code>, <code>auction.result</code></p>
 <h3 id="systemrecovery_item"><code>system.recovery_item</code><a class="headerlink" href="#systemrecovery_item" title="Permanent link">&para;</a></h3>
 <p><strong>Published by:</strong> <code>engine</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code></p>
 <p><strong>Since:</strong> 1.2</p>
-<p>Engine to all subscribers: one restored, discarded or failed entity from <code>_restore_gtc()</code> (AR-0.5). <code>startup_recovery</code>'s order and combo counts say <em>how many</em>; this says <em>which ones</em> — "which order failed to restore?" was unanswerable from either the counts alone or the process log, since a post-mortem investigating a startup only sees what was published (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md). Published once per entity, before the single summary <code>startup_recovery</code> broadcast, so the counts there are the cross-check: <code>restored_orders + discarded_stale_day_orders + discarded_unconfigured_orders + failed_orders</code> must equal the number of ORDER-kind recovery_item lines whose outcome is RESTORED, DISCARDED_STALE_DAY, DISCARDED_UNCONFIGURED or FAILED respectively, and <code>restored_combos</code> must equal the number of COMBO-kind lines.</p>
+<p>Engine to all subscribers: one restored, discarded or failed entity from <code>_restore_gtc()</code> (AR-0.5). <code>startup_recovery</code>'s order and combo counts say <em>how many</em>; this says <em>which ones</em>: "which order failed to restore?" was unanswerable from either the counts alone or the process log, since a post-mortem investigating a startup only sees what was published (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md). Published once per entity, before the single summary <code>startup_recovery</code> broadcast, so the counts there are the cross-check: <code>restored_orders + discarded_stale_day_orders + discarded_unconfigured_orders + failed_orders</code> must equal the number of ORDER-kind recovery_item lines whose outcome is RESTORED, DISCARDED_STALE_DAY, DISCARDED_UNCONFIGURED or FAILED respectively, and <code>restored_combos</code> must equal the number of COMBO-kind lines.</p>
 <table>
 <thead>
 <tr>
@@ -25120,7 +25183,7 @@ wire-format specification in the
 <td>enum: <code>RESTORED</code>, <code>DISCARDED_STALE_DAY</code>, <code>DISCARDED_UNCONFIGURED</code>, <code>FAILED</code>, <code>QUOTE_REMNANT</code></td>
 <td>required</td>
 <td>—</td>
-<td>RESTORED/DISCARDED_STALE_DAY/DISCARDED_UNCONFIGURED/FAILED come from the main GTC-order (or GTC-combo) restore pass and are mutually exclusive per entity. DISCARDED_UNCONFIGURED is an order the deployed configuration no longer allows (see <code>startup_recovery.discarded_unconfigured_orders</code>). QUOTE_REMNANT is a second, additional line for a RESTORED quote-origin order whose sibling leg did not come back — see the example_note above. COMBO-kind lines are always RESTORED today: <code>load_gtc_combos()</code> has no per-combo guard, so there is no combo failure path to report yet.</td>
+<td>RESTORED/DISCARDED_STALE_DAY/DISCARDED_UNCONFIGURED/FAILED come from the main GTC-order (or GTC-combo) restore pass and are mutually exclusive per entity. DISCARDED_UNCONFIGURED is an order the deployed configuration no longer allows (see <code>startup_recovery.discarded_unconfigured_orders</code>). QUOTE_REMNANT is a second, additional line for a RESTORED quote-origin order whose sibling leg did not come back; see the example_note above. COMBO-kind lines are always RESTORED today: <code>load_gtc_combos()</code> has no per-combo guard, so there is no combo failure path to report yet.</td>
 </tr>
 <tr>
 <td><code>symbol</code></td>
@@ -25134,14 +25197,15 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>omitted when empty</td>
 <td>max_len 512</td>
-<td>Free text, when there is something worth saying beyond kind and outcome — the exception message for a FAILED order, in particular.</td>
+<td>Free text, when there is something worth saying beyond kind and outcome: the exception message for a FAILED order, in particular.</td>
 </tr>
 </tbody>
 </table>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><code>QUOTE_REMNANT</code> is deliberately not exclusive with <code>RESTORED</code>: a quote-origin order whose sibling leg did not survive is <em>both</em> one of <code>restored_orders</code> (it rests on the book, ordinarily) <em>and</em> one of <code>quote_remnants_restored</code> (it is not quote-managed going forward) — <code>_restore_gtc()</code> has always counted it in both totals, so it gets two recovery_item lines with the same entity_id, not one that overwrites the other.</p>
-<p><code>rebuilt_quotes</code> — an active QuoteIndex entry rebuilt once <em>both</em> legs of a quote survive — is deliberately not an entity here.</p>
+<p><code>QUOTE_REMNANT</code> is deliberately not exclusive with <code>RESTORED</code>: a quote-origin order whose sibling leg did not survive is <em>both</em> one of <code>restored_orders</code> (it rests on the book, ordinarily) <em>and</em> one of <code>quote_remnants_restored</code> (it is not quote-managed going forward).</p>
+<p><code>_restore_gtc()</code> has always counted it in both totals, so it gets two recovery_item lines with the same entity_id, not one that overwrites the other.</p>
+<p><code>rebuilt_quotes</code> (an active QuoteIndex entry rebuilt once <em>both</em> legs of a quote survive) is deliberately not an entity here.</p>
 <p>It is a pairing of two already-reported order ids, not a persisted thing with an id of its own to fail or be discarded; the summary count on <code>startup_recovery</code> is the whole story for it, same as it always was.</p>
 </div>
 <p><strong>See also:</strong> <code>system.startup_recovery</code></p>
@@ -25196,7 +25260,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>engine</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code></p>
 <p><strong>Since:</strong> 1.1</p>
-<p>Engine to all subscribers: an internal failure or anomaly that the engine absorbed and kept running past, so trading was not interrupted but the event still happened and a post-mortem needs to see it. Before this existed, a maintenance-flush exception, a handler crash, an undecodable inbound message, or a message on an unhandled topic reached only the process log — <code>pm-audit</code>'s bare PUB subscription on the engine's :5556 socket (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) never saw any of them, so a bug that only ever showed up as "the book snapshot stopped updating" or "an order silently never got a reply" had no trail to replay. This does not replace logging (the process log keeps the full traceback); it is the wire-visible marker that something in <code>component</code> happened, with enough detail to go find the log line.</p>
+<p>Engine to all subscribers: an internal failure or anomaly that the engine absorbed and kept running past, so trading was not interrupted but the event still happened and a post-mortem needs to see it. Before this existed, a maintenance-flush exception, a handler crash, an undecodable inbound message, or a message on an unhandled topic reached only the process log: <code>pm-audit</code>'s bare PUB subscription on the engine's :5556 socket (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) never saw any of them, so a bug that only ever showed up as "the book snapshot stopped updating" or "an order silently never got a reply" had no trail to replay. This does not replace logging (the process log keeps the full traceback); it is the wire-visible marker that something in <code>component</code> happened, with enough detail to go find the log line.</p>
 <table>
 <thead>
 <tr>
@@ -25220,7 +25284,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>required</td>
 <td>max_len 256</td>
-<td>What within component — the flush function name, the message topic, or empty when there is no finer-grained name (an undecodable message has no topic to report).</td>
+<td>What within component: the flush function name, the message topic, or empty when there is no finer-grained name (an undecodable message has no topic to report).</td>
 </tr>
 <tr>
 <td><code>error</code></td>
@@ -25234,13 +25298,13 @@ wire-format specification in the
 <td><code>int</code></td>
 <td>required</td>
 <td>ge 0, unit <code>dimensionless</code></td>
-<td>This component's running occurrence count for the process lifetime — the same counter the log line already reports, carried onto the wire so a subscriber can tell a first occurrence from a recurring one without correlating timestamps against the log.</td>
+<td>This component's running occurrence count for the process lifetime: the same counter the log line already reports, carried onto the wire so a subscriber can tell a first occurrence from a recurring one without correlating timestamps against the log.</td>
 </tr>
 </tbody>
 </table>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Deliberately generic — a <code>component</code>/<code>detail</code>/<code>error</code> triple rather than one message type per failure mode, because the failure modes (a maintenance flush, a dispatch-handler crash, an undecodable pull message, an unrouted topic) share nothing structural beyond "engine kept running, something still needs recording.".</p>
+<p>Deliberately generic: a <code>component</code>/<code>detail</code>/<code>error</code> triple rather than one message type per failure mode, because the failure modes (a maintenance flush, a dispatch-handler crash, an undecodable pull message, an unrouted topic) share nothing structural beyond "engine kept running, something still needs recording.".</p>
 </div>
 <p><strong>See also:</strong> <code>order.ack.{GW_ID}</code></p>
 <h3 id="systemsymbols_request"><code>system.symbols_request</code><a class="headerlink" href="#systemsymbols_request" title="Permanent link">&para;</a></h3>
@@ -25304,7 +25368,7 @@ wire-format specification in the
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The default projection is right here: <code>gateway_id</code> names the caller in the topic and has never been in the body.</p>
-<p>Verified against the producer rather than assumed -- section 26.4 is the case where assuming cost five wires a field.</p>
+<p>Verified against the producer rather than assumed: section 26.4 is the case where assuming cost five wires a field.</p>
 <p>One collection, not two.</p>
 <p>The old payload carried <code>symbols</code> as a list of strings beside <code>symbol_meta</code> as a map from those same strings to their metadata, built in the same loop; nine readers joined them back together.</p>
 <p>The join is gone.</p>
@@ -25314,7 +25378,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>api_gateway</code></p>
 <p><strong>Transport:</strong> <code>engine_push</code></p>
 <p><strong>Since:</strong> 1.0</p>
-<p>Any caller to engine: the compiled reference-data bundle. Static configuration only -- nothing that changes during a session.</p>
+<p>Any caller to engine: the compiled reference-data bundle. Static configuration only: nothing that changes during a session.</p>
 <table>
 <thead>
 <tr>
@@ -25340,7 +25404,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>engine</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code></p>
 <p><strong>Since:</strong> 1.0</p>
-<p>Engine to caller: every piece of static venue configuration in one round trip -- tick scales, risk levels, circuit-breaker ladders, index definitions and the calendar -- with a hash that changes when any of it does.</p>
+<p>Engine to caller: every piece of static venue configuration in one round trip (tick scales, risk levels, circuit-breaker ladders, index definitions and the calendar) with a hash that changes when any of it does.</p>
 <table>
 <thead>
 <tr>
@@ -25399,13 +25463,13 @@ wire-format specification in the
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The whole payload was a <code>dict[str, Any]</code> passed to <code>encode</code> unread.</p>
-<p>One producer builds it -- <code>_rebuild_reference_cache</code> -- with five fixed top-level keys, so it was a record nobody had written down.</p>
+<p>One producer builds it, <code>_rebuild_reference_cache</code>, with five fixed top-level keys, so it was a record nobody had written down.</p>
 <p>ONE SHAPE, ALWAYS.</p>
 <p>Before an engine config is loaded the reply used to be <code>{"config_version": null}</code> and nothing else: a second payload shape for the same topic, which every slicing endpoint compensated for with a <code>.get(key, {})</code> default.</p>
 <p>The bundle is now always complete, with empty collections and a null version, and the compensating defaults go with it.</p>
 <p>REST-VISIBLE.</p>
 <p><code>api_gateway/routers/reference.py</code> returns slices of this bundle verbatim, so <code>reference.symbols</code> becoming a list of records and <code>reference.schedule</code> gaining a level of nesting change <code>GET /reference/symbols</code> and <code>GET /reference/schedule</code>.</p>
-<p>Sanctioned, and the better JSON in both cases -- a list of objects each carrying its own <code>symbol</code> is what a client can iterate without knowing the keys.</p>
+<p>Sanctioned, and the better JSON in both cases: a list of objects each carrying its own <code>symbol</code> is what a client can iterate without knowing the keys.</p>
 <p><code>../../docs/books/operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md</code> moves with it.</p>
 </div>
 <p><strong>See also:</strong> <code>system.reference_request</code>, <code>system.reference_reload_ack.{GW_ID}</code>, <code>system.symbols.{GW_ID}</code></p>
@@ -25413,7 +25477,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>api_gateway</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code>, <code>engine_push</code></p>
 <p><strong>Since:</strong> 1.0</p>
-<p>ADMIN to engine: re-read static reference data from disk. Deliberately narrower than a startup load -- it never re-seeds quotes, creates or removes books, or touches session and halt state, so a reload that changed the symbol set is rejected rather than partially applied. The engine also rejects reloads when the active config cannot be reconstructed from the audit trail: compiled artifacts have no reloadable source file, and YAML fallback config is not recorded in system.startup. Deploy a compiled artifact and restart to apply config changes without making the audit trail ambiguous.</p>
+<p>ADMIN to engine: re-read static reference data from disk. Deliberately narrower than a startup load: it never re-seeds quotes, creates or removes books, or touches session and halt state, so a reload that changed the symbol set is rejected rather than partially applied. The engine also rejects reloads when the active config cannot be reconstructed from the audit trail: compiled artifacts have no reloadable source file, and YAML fallback config is not recorded in system.startup. Deploy a compiled artifact and restart to apply config changes without making the audit trail ambiguous.</p>
 <table>
 <thead>
 <tr>
@@ -25437,7 +25501,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>required</td>
 <td>max_len 64</td>
-<td>Correlated by the ack. Read off the wire unclamped before this phase, and quoted straight into a bounded ack field -- section 22.3's silent non-answer, four reply paths.</td>
+<td>Correlated by the ack. Read off the wire unclamped before this phase, and quoted straight into a bounded ack field: section 22.3's silent non-answer, four reply paths.</td>
 </tr>
 </tbody>
 </table>
@@ -25498,14 +25562,14 @@ wire-format specification in the
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The default projection is right: <code>gateway_id</code> is topic-only and has never been in the body.</p>
-<p><code>config_version</code> and <code>reason</code> are the two halves of the verdict and never travel together -- an accepted reload carries the version, a rejected one carries the reason.</p>
+<p><code>config_version</code> and <code>reason</code> are the two halves of the verdict and never travel together: an accepted reload carries the version, a rejected one carries the reason.</p>
 </div>
 <p><strong>See also:</strong> <code>system.reference_reload</code></p>
 <h3 id="systemsession_state_request"><code>system.session_state_request</code><a class="headerlink" href="#systemsession_state_request" title="Permanent link">&para;</a></h3>
 <p><strong>Published by:</strong> <code>admin</code>, <code>api_gateway</code>, <code>gateway</code>, <code>scheduler</code></p>
 <p><strong>Transport:</strong> <code>engine_push</code></p>
 <p><strong>Since:</strong> 1.0</p>
-<p>Caller to engine: what session are we in, without advancing it. The scheduler is the dominant producer -- it asks rather than assuming, because it is not the only thing that can move the session.</p>
+<p>Caller to engine: what session are we in, without advancing it. The scheduler is the dominant producer: it asks rather than assuming, because it is not the only thing that can move the session.</p>
 <table>
 <thead>
 <tr>
@@ -25562,7 +25626,7 @@ wire-format specification in the
 <td><code>string</code></td>
 <td>required</td>
 <td>max_len 32</td>
-<td>UTC instant the engine entered <code>state</code> -- its last accepted transition, else its start -- as <code>YYYY-MM-DDTHH:MM:SS.mmmZ</code>. Lets a caller tell a state left over from an earlier day, such as a <code>CONTINUOUS</code> whose close never came, from the same state entered today.</td>
+<td>UTC instant the engine entered <code>state</code> (its last accepted transition, else its start) as <code>YYYY-MM-DDTHH:MM:SS.mmmZ</code>. Lets a caller tell a state left over from an earlier day, such as a <code>CONTINUOUS</code> whose close never came, from the same state entered today.</td>
 </tr>
 <tr>
 <td><code>sessions_enabled</code></td>
@@ -25597,7 +25661,7 @@ wire-format specification in the
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Default projection: <code>gateway_id</code> is topic-only.</p>
-<p><code>state</code> is a plain bounded string rather than an enum, matching <code>session.state.state</code> -- the value set lives in the session machine, and enumerating it in two specs would be two places to update.</p>
+<p><code>state</code> is a plain bounded string rather than an enum, matching <code>session.state.state</code>: the value set lives in the session machine, and enumerating it in two specs would be two places to update.</p>
 </div>
 <p><strong>See also:</strong> <code>session.state</code>, <code>system.session_state_request</code></p>
 <h3 id="systemsession_schedule_request"><code>system.session_schedule_request</code><a class="headerlink" href="#systemsession_schedule_request" title="Permanent link">&para;</a></h3>
@@ -25668,7 +25732,7 @@ wire-format specification in the
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Default projection: <code>gateway_id</code> is topic-only.</p>
-<p>Both readers -- <code>commands/client.py</code> and <code>GET /admin/schedule</code> -- pass the payload through to a caller without touching a key, so nothing structural constrains the presence regime here; <code>schedule</code> is regime 2 to match the copy inside <code>ReferenceSchedule</code> rather than because a reader needs it.</p>
+<p>Both readers, <code>commands/client.py</code> and <code>GET /admin/schedule</code>, pass the payload through to a caller without touching a key, so nothing structural constrains the presence regime here; <code>schedule</code> is regime 2 to match the copy inside <code>ReferenceSchedule</code> rather than because a reader needs it.</p>
 <p>It was <code>schedule or {}</code> before, so an unconfigured venue sent an empty object where it now sends null.</p>
 </div>
 <p><strong>See also:</strong> <code>system.session_schedule_request</code>, <code>system.reference.{GW_ID}</code></p>
@@ -25909,7 +25973,7 @@ wire-format specification in the
 <td>enum: <code>ACTIVE</code>, <code>RECENT</code>, <code>ALL</code></td>
 <td>defaults to <code>'ALL'</code></td>
 <td>—</td>
-<td>Which half to return. <code>ACTIVE</code> is live legs, <code>RECENT</code> is the removal history, <code>ALL</code> is both. Enumerated rather than a free string because the handler branches on exactly these three and treats anything else as <code>ACTIVE</code> -- a typo currently answers, quietly, with the wrong half.</td>
+<td>Which half to return. <code>ACTIVE</code> is live legs, <code>RECENT</code> is the removal history, <code>ALL</code> is both. Enumerated rather than a free string because the handler branches on exactly these three and treats anything else as <code>ACTIVE</code>: a typo currently answers, quietly, with the wrong half.</td>
 </tr>
 </tbody>
 </table>
@@ -25970,7 +26034,7 @@ wire-format specification in the
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><code>legs</code> and <code>recent</code> are both always present, empty when the requested half does not include them.</p>
-<p>Regime 4 would be the IDL's default instinct -- absent and <code>[]</code> are the same value to <code>alf_gwy</code>, the only structural reader -- but <code>GET /quotes/legs</code> returns this payload verbatim, and a REST client should not have to guess whether a key exists.</p>
+<p>Regime 4 would be the IDL's default instinct (absent and <code>[]</code> are the same value to <code>alf_gwy</code>, the only structural reader), but <code>GET /quotes/legs</code> returns this payload verbatim, and a REST client should not have to guess whether a key exists.</p>
 <p><code>[]</code> is a true statement here rather than an invented one: both halves always mean something on this message.</p>
 <p><code>show_requested</code> echoes what was asked, so a caller that pipelined two requests can tell the replies apart.</p>
 </div>
@@ -26036,7 +26100,7 @@ wire-format specification in the
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The fourth <code>symbols</code> field in this family and the fourth different thing: a list of <code>SymbolInfo</code> on <code>system.symbols</code>, of <code>ReferenceSymbol</code> on <code>reference</code>, of <code>SymbolRiskState</code> here and of <code>SymbolVolume</code> on <code>volume</code>.</p>
-<p>Same name, four types, no relationship -- which is why a find-and-replace across them would be the worst available mistake.</p>
+<p>Same name, four types, no relationship, which is why a find-and-replace across them would be the worst available mistake.</p>
 </div>
 <p><strong>See also:</strong> <code>system.risk_state_request</code>, <code>system.halt_status.{GW_ID}</code></p>
 <h3 id="systemgateways_request"><code>system.gateways_request</code><a class="headerlink" href="#systemgateways_request" title="Permanent link">&para;</a></h3>
@@ -26275,7 +26339,7 @@ wire-format specification in the
 <td><code>int</code></td>
 <td>required</td>
 <td>ge 0, unit <code>epoch_nanos</code></td>
-<td>Match time in Unix epoch nanoseconds, exactly as the engine's clock read it -- no scaling at publish time. The whole match batch shares one clock read, so trades printed in the same batch carry an identical value; <code>id</code> (run_seq + dense counter) is what orders them. Named <code>ts_ns</code> rather than <code>timestamp</code> so the unit travels with the field, as it does for <code>resume_at_ns</code> and <code>halt_duration_ns</code>: a bare float <code>timestamp</code> was indistinguishable by type from millis or nanos, which is what forced clearing's magnitude-guessing guard (finding CL-M6) and cost ~238ns of the engine's own precision.</td>
+<td>Match time in Unix epoch nanoseconds, exactly as the engine's clock read it, no scaling at publish time. The whole match batch shares one clock read, so trades printed in the same batch carry an identical value; <code>id</code> (run_seq + dense counter) is what orders them. Named <code>ts_ns</code> rather than <code>timestamp</code> so the unit travels with the field, as it does for <code>resume_at_ns</code> and <code>halt_duration_ns</code>: a bare float <code>timestamp</code> was indistinguishable by type from millis or nanos, which is what forced clearing's magnitude-guessing guard (finding CL-M6) and cost ~238ns of the engine's own precision.</td>
 </tr>
 <tr>
 <td><code>tick_decimals</code></td>
@@ -26296,7 +26360,7 @@ wire-format specification in the
 <td>enum: <code>CONTINUOUS</code>, <code>OPENING_AUCTION</code>, <code>CLOSING_AUCTION</code>, <code>REOPEN_AUCTION</code>, <code>RECOVERY_AUCTION</code>, <code>BACKSTOP</code>, <code>FORCE_UNCROSS</code></td>
 <td>omitted when unset</td>
 <td>—</td>
-<td>How the trade came about; the engine sets it on every trade (absent only on prints from before it existed). CONTINUOUS for every match with an aggressor (a stop an uncross triggers included); an uncross print (aggressor_side AUCTION) names its uncross: the scheduled opening or closing auction, a halted symbol's reopening, the restore of a crossed book on an engine without sessions, the closing backstop, or an operator's forced uncross.</td>
+<td>How the trade came about; the engine sets it on every trade (absent only on prints from before it existed). CONTINUOUS for every match with an aggressor (a stop an uncross triggers included; the close's uncrosses trigger none); an uncross print (aggressor_side AUCTION) names its uncross: the scheduled opening or closing auction, a halted symbol's reopening, the restore of a crossed book on an engine without sessions, the closing backstop, or an operator's forced uncross.</td>
 </tr>
 <tr>
 <td><code>auction_id</code></td>

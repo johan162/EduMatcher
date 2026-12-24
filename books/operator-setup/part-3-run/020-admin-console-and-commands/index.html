@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6400,6 +6400,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -10597,7 +10625,7 @@ pm-stats' SQLite database. See
 <p><strong>Corporate actions and constituent changes in the last 30 days:</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a>pm-index-cli<span class="w"> </span>--config<span class="w"> </span>engine_config.yaml<span class="w"> </span>events<span class="w"> </span>--days<span class="w"> </span><span class="m">30</span>
 </code></pre></div>
-<p><strong>Only stock-split/dividend/issuance events, all time:</strong></p>
+<p><strong>Only corporate-action records (share issuances, and splits and dividends from 1.1.0), all time:</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-57-1" name="__codelineno-57-1" href="#__codelineno-57-1"></a>pm-index-cli<span class="w"> </span>--config<span class="w"> </span>engine_config.yaml<span class="w"> </span>events<span class="w"> </span>--type<span class="w"> </span>CORP_ACTION<span class="w"> </span>--index<span class="w"> </span>EDU100
 </code></pre></div>
 <p><strong>Events as CSV for spreadsheet import:</strong></p>
@@ -10770,9 +10798,11 @@ instead:</p>
 <a id="__codelineno-67-20" name="__codelineno-67-20" href="#__codelineno-67-20"></a><span class="n">plt</span><span class="o">.</span><span class="n">savefig</span><span class="p">(</span><span class="s2">"edu100_history.png"</span><span class="p">,</span> <span class="n">dpi</span><span class="o">=</span><span class="mi">150</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="pm-index-admin-cli-index-corporate-action-constituent-change-cli"><code>pm-index-admin-cli</code>: Index Corporate Action / Constituent Change CLI<a class="headerlink" href="#pm-index-admin-cli-index-corporate-action-constituent-change-cli" title="Permanent link">&para;</a></h2>
-<p><code>pm-index-admin-cli</code> is a one-shot command-line tool for applying corporate
-actions (splits, cash dividends, share issuance/buy-backs) and constituent
-changes (add/delist) to a running <code>pm-index</code> process. It talks directly to
+<p><code>pm-index-admin-cli</code> is a one-shot command-line tool for applying share
+issuances and buy-backs and constituent changes (add/delist) to a running
+<code>pm-index</code> process. It has no <code>split</code> or <code>dividend</code>: an index-only
+adjustment is undone by the symbol's next trade, and 1.1.0 adds an
+exchange-wide corporate action instead. It talks directly to
 <code>pm-index</code>'s PUSH/SUB sockets (default <code>tcp://127.0.0.1:5559</code> /
 <code>tcp://127.0.0.1:5558</code>): no <code>pm-engine</code> connection or <code>connect()</code>/auth
 handshake is involved, since <code>pm-index</code>'s socket has no authentication.</p>
@@ -10787,14 +10817,6 @@ handshake is involved, since <code>pm-index</code>'s socket has no authenticatio
 </tr>
 </thead>
 <tbody>
-<tr>
-<td><code>split</code></td>
-<td>Apply a stock split (<code>--index</code>, <code>--sym</code>, <code>--ratio N:M</code>)</td>
-</tr>
-<tr>
-<td><code>dividend</code></td>
-<td>Apply a cash dividend (<code>--index</code>, <code>--sym</code>, <code>--amount</code>)</td>
-</tr>
 <tr>
 <td><code>shares</code></td>
 <td>Set shares outstanding: issuance or buy-back (<code>--index</code>, <code>--sym</code>, then <code>--new-shares</code> or <code>--delta</code>)</td>
@@ -10813,11 +10835,11 @@ handshake is involved, since <code>pm-index</code>'s socket has no authenticatio
 </tr>
 </tbody>
 </table>
-<p>Every mutating subcommand (<code>split</code>, <code>dividend</code>, <code>shares</code>, <code>add</code>, <code>delist</code>)
+<p>Every mutating subcommand (<code>shares</code>, <code>add</code>, <code>delist</code>)
 takes <code>--index</code> and <code>--sym</code>; <code>history</code> takes <code>--index</code> but no <code>--sym</code> (it has
 its own <code>--from</code>/<code>--to</code>/<code>--types</code>/<code>--limit</code>). The global options below (<code>--id</code>, <code>--format</code>, <code>--dry-run</code>, <code>--yes</code>, <code>--push</code>, <code>--sub</code>, <code>--timeout</code>) belong to <code>pm-index-admin-cli</code> itself and must be given <strong>before</strong> the
 subcommand name:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-69-1" name="__codelineno-69-1" href="#__codelineno-69-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--yes<span class="w"> </span>split<span class="w"> </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--ratio<span class="w"> </span><span class="m">2</span>:1
+<div class="highlight"><pre><span></span><code><a id="__codelineno-69-1" name="__codelineno-69-1" href="#__codelineno-69-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--yes<span class="w"> </span>shares<span class="w"> </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--delta<span class="w"> </span>-200000000
 </code></pre></div>
 <h3 id="global-options_1">Global options<a class="headerlink" href="#global-options_1" title="Permanent link">&para;</a></h3>
 <table>
@@ -11053,7 +11075,7 @@ sockets are closed on exit.</p>
 </tr>
 <tr>
 <td><code>symbol_list()</code> / <code>tick_decimals(symbol)</code></td>
-<td>: / symbol</td>
+<td>— / symbol</td>
 <td>Any connected GW</td>
 <td><code>system.symbols_request</code></td>
 <td><code>system.symbols.{GW}</code></td>
@@ -11159,7 +11181,7 @@ sockets are closed on exit.</p>
 <tr>
 <td><code>index_history(index, from, to, types?)</code></td>
 <td>index ID, time range, optional type filter</td>
-<td>: (no auth on <code>pm-index</code>'s socket)</td>
+<td>— (no auth on <code>pm-index</code>'s socket)</td>
 <td><code>index.history_request</code></td>
 <td><code>index.history.{GW}</code></td>
 </tr>

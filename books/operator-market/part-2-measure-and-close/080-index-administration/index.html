@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3312,28 +3312,6 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#split-apply-a-stock-split" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        split: Apply a stock split
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#dividend-apply-a-cash-dividend" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        dividend: Apply a cash dividend
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#shares-set-shares-outstanding-issuance-or-buy-back" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5847,6 +5825,34 @@
     
   
     RALF Protocol Spy (`pm-ralf-spy`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
   
 
     
@@ -8936,8 +8942,8 @@
 <ul>
 <li>Why corporate actions and constituent changes need a dedicated CLI
   instead of a hand-written script</li>
-<li>The full set of subcommands: <code>split</code>, <code>dividend</code>, <code>shares</code>, <code>add</code>,
-  <code>delist</code>, <code>history</code></li>
+<li>The full set of subcommands: <code>shares</code>, <code>add</code>, <code>delist</code>, <code>history</code></li>
+<li>Why there is no <code>split</code> or <code>dividend</code> subcommand in 1.0.0</li>
 <li>How <code>--dry-run</code>, confirmation prompts, and <code>--yes</code> work together to make
   mutations safe</li>
 <li>How the <code>shares</code> subcommand models buy-backs using <code>--delta</code></li>
@@ -8946,14 +8952,20 @@
 </ul>
 </div>
 <h2 id="what-this-tool-is">What this tool is<a class="headerlink" href="#what-this-tool-is" title="Permanent link">&para;</a></h2>
-<p><code>pm-index-admin-cli</code> is a one-shot command-line tool for applying corporate
-actions (splits, cash dividends, share issuances and buy-backs) and
-constituent changes (add / delist) to a running <code>pm-index</code> process. It
-replaces the "write a short script" workaround described in
-<a href="../070-market-index/#applying-corporate-actions">Market Index — Applying corporate actions</a>:
-every action that script could perform is now a documented subcommand with
+<p><code>pm-index-admin-cli</code> is a one-shot command-line tool for changing a running
+<code>pm-index</code> process's constituents: share issuances and buy-backs, and
+constituents added or delisted. Each change is a documented subcommand with
 <code>--help</code> text, client-side validation, a confirmation prompt, and a
 <code>--dry-run</code> preview mode.</p>
+<div class="admonition note">
+<p class="admonition-title">No <code>split</code> or <code>dividend</code> in 1.0.0</p>
+<p>A split or a cash dividend changes the price the market trades at, not
+only the index. An index-only adjustment was undone by the symbol's next
+trade, which moved the index by the split factor, so 1.0.0 has no
+<code>split</code> or <code>dividend</code> subcommand. EduMatcher 1.1.0 adds an exchange-wide
+corporate action that adjusts the market and drives <code>pm-index</code> with it.
+See <a href="../070-market-index/#corporate-actions">Market Index — Corporate actions</a>.</p>
+</div>
 <pre class="mermaid"><code>flowchart LR
     CLI["pm-index-admin-cli\n(one-shot, write)"] --&gt;|"index.corp_action\nindex.constituent_change\n(PUSH :5559)"| I["pm-index\nPUB :5558\nPULL :5559"]
     I --&gt;|"index.corp_action_ack\nindex.constituent_change_ack\n(PUB :5558)"| CLI
@@ -8968,7 +8980,7 @@ client addition.</p>
 <h2 id="why-not-pm-index-cli">Why not <code>pm-index-cli</code>?<a class="headerlink" href="#why-not-pm-index-cli" title="Permanent link">&para;</a></h2>
 <p><a href="../../../operator-setup/part-3-run/020-admin-console-and-commands/"><code>pm-index-cli</code></a> already exists as a <strong>read-only</strong> query
 tool over <code>pm-index</code>'s history/state JSONL files: it never touches the live
-ZMQ bus. Corporate actions are a live, mutating operation against a running
+ZMQ bus. Constituent changes are a live, mutating operation against a running
 process, which is a different responsibility, so it lives in a separate
 binary rather than a write mode bolted onto <code>pm-index-cli</code>. This mirrors the
 existing split between <code>pm-admin</code>/<code>pm-admin-cli</code> (mutating engine commands)
@@ -8992,7 +9004,7 @@ have the engine's payload-level <code>role: ADMIN</code> check.</p>
 not a credential: any non-empty value is accepted by <code>pm-index</code>, though
 using a real gateway ID makes acks easier to correlate in logs. Any process
 that can reach <code>tcp://127.0.0.1:5559</code> (localhost-only by default) can already
-apply corporate actions, whether through this CLI or a hand-written script;
+change constituents, whether through this CLI or a hand-written script;
 this tool does not change that exposure. The confirmation-prompt-by-default
 behaviour described below is a safeguard against accidental or scripted
 mistakes, not against malicious use: appropriate for a learning system
@@ -9083,12 +9095,12 @@ for the command (<code>index.corp_action_ack.&lt;gateway_id&gt;</code> /
 <code>ExchangeCommandClient</code> recognizes this side-channel reply for every index
 method and raises immediately instead of waiting out the full <code>--timeout</code>
 for an ack that will never arrive:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--yes<span class="w"> </span>split<span class="w"> </span>--index<span class="w"> </span>NOPE<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--ratio<span class="w"> </span><span class="m">2</span>:1
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--yes<span class="w"> </span>delist<span class="w"> </span>--index<span class="w"> </span>NOPE<span class="w"> </span>--sym<span class="w"> </span>AAPL
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>REJECTED<span class="w">  </span>Unknown<span class="w"> </span>index_id<span class="w"> </span><span class="s1">'NOPE'</span>
 </code></pre></div>
 <p><code>--format json</code> prints the raw error payload instead of the summary line,
 consistent with every other rejection:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--format<span class="w"> </span>json<span class="w"> </span>--yes<span class="w"> </span>split<span class="w"> </span>--index<span class="w"> </span>NOPE<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--ratio<span class="w"> </span><span class="m">2</span>:1
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--format<span class="w"> </span>json<span class="w"> </span>--yes<span class="w"> </span>delist<span class="w"> </span>--index<span class="w"> </span>NOPE<span class="w"> </span>--sym<span class="w"> </span>AAPL
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="o">{</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="s2">"accepted"</span>:<span class="w"> </span>false,
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="s2">"reason"</span>:<span class="w"> </span><span class="s2">"Unknown index_id 'NOPE'"</span>,
@@ -9106,7 +9118,7 @@ to any caller of <code>index_corp_action()</code>, <code>index_delist()</code>,
 <code>index_add_constituent()</code>, or <code>index_history()</code>, not just this CLI.</p>
 <p>A genuine unreachable-<code>pm-index</code> timeout (no reply of any kind) is
 unaffected and still produces the original timeout message:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--push<span class="w"> </span>tcp://127.0.0.1:59999<span class="w"> </span>--yes<span class="w"> </span>split<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--ratio<span class="w"> </span><span class="m">4</span>:1
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--push<span class="w"> </span>tcp://127.0.0.1:59999<span class="w"> </span>--yes<span class="w"> </span>shares<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--delta<span class="w"> </span>-800000000
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>Timed<span class="w"> </span>out<span class="w"> </span>waiting<span class="w"> </span><span class="k">for</span><span class="w"> </span>pm-index:<span class="w"> </span>No<span class="w"> </span>ack<span class="w"> </span>on<span class="w"> </span><span class="s1">'index.corp_action_ack.OPS01'</span><span class="w"> </span>within<span class="w"> </span><span class="m">3000</span><span class="w"> </span>ms
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>Is<span class="w"> </span>pm-index<span class="w"> </span>running<span class="w"> </span>and<span class="w"> </span>reachable<span class="w"> </span>at<span class="w"> </span>tcp://127.0.0.1:59999?
 </code></pre></div>
@@ -9118,7 +9130,7 @@ reason and nothing changes, so sending it again later applies it once. After
 a timeout, check with <code>history</code> whether the command landed before sending it
 again.</p>
 <h2 id="confirmation-prompts-and-dry-run">Confirmation prompts and <code>--dry-run</code><a class="headerlink" href="#confirmation-prompts-and-dry-run" title="Permanent link">&para;</a></h2>
-<p>Every mutating subcommand (<code>split</code>, <code>dividend</code>, <code>shares</code>, <code>add</code>, <code>delist</code>)
+<p>Every mutating subcommand (<code>shares</code>, <code>add</code>, <code>delist</code>)
 prints a description of the action and asks <code>Continue? [y/N]</code> before sending
 anything. <code>-y</code>/<code>--yes</code> skips the prompt for scripted use. If stdin is not a
 TTY and <code>--yes</code> was not passed, the tool prints the prompt followed by
@@ -9126,88 +9138,23 @@ TTY and <code>--yes</code> was not passed, the tool prints the prompt followed b
 stderr and exits <code>1</code> rather than hanging: this matters for CI/cron use.</p>
 <p><code>--dry-run</code> prints the exact outbound topic and JSON payload and exits <code>0</code>
 without sending the command or prompting (the payload carries no <code>command_id</code>;
-that is added only when a command is really sent). Use it to check a <code>--ratio</code>
-parse or the payload of a <code>shares</code> command before committing:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>split<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--ratio<span class="w"> </span><span class="m">4</span>:1<span class="w"> </span>--dry-run
+that is added only when a command is really sent). It is a global option, so
+it goes before the subcommand. Use it to check the payload of a <code>shares</code>
+command before committing:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--dry-run<span class="w"> </span>shares<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--delta<span class="w"> </span>-800000000
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>DRY<span class="w"> </span>RUN<span class="w"> </span>—<span class="w"> </span>would<span class="w"> </span>send<span class="w"> </span><span class="nv">topic</span><span class="o">=</span><span class="s1">'index.corp_action'</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="o">{</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="s2">"action"</span>:<span class="w"> </span><span class="s2">"SPLIT"</span>,
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="s2">"action"</span>:<span class="w"> </span><span class="s2">"SHARES_ISSUANCE"</span>,
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="s2">"gateway_id"</span>:<span class="w"> </span><span class="s2">"OPS01"</span>,
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="s2">"index_id"</span>:<span class="w"> </span><span class="s2">"TECH10"</span>,
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="s2">"ratio_denominator"</span>:<span class="w"> </span><span class="m">1</span>,
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="s2">"ratio_numerator"</span>:<span class="w"> </span><span class="m">4</span>,
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span><span class="s2">"symbol"</span>:<span class="w"> </span><span class="s2">"AAPL"</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="o">}</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="s2">"shares_delta"</span>:<span class="w"> </span>-800000000,
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="s2">"symbol"</span>:<span class="w"> </span><span class="s2">"AAPL"</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="o">}</span>
 </code></pre></div>
 <p><code>history</code> is read-only and never prompts, regardless of <code>--yes</code>.</p>
 <h2 id="subcommand-reference">Subcommand reference<a class="headerlink" href="#subcommand-reference" title="Permanent link">&para;</a></h2>
-<h3 id="split-apply-a-stock-split"><code>split</code>: Apply a stock split<a class="headerlink" href="#split-apply-a-stock-split" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>split<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--ratio<span class="w"> </span><span class="m">4</span>:1
-</code></pre></div>
-<table>
-<thead>
-<tr>
-<th>Flag</th>
-<th>Required</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>--index</code></td>
-<td>Yes</td>
-<td>Index ID</td>
-</tr>
-<tr>
-<td><code>--sym</code></td>
-<td>Yes</td>
-<td>Constituent symbol</td>
-</tr>
-<tr>
-<td><code>--ratio</code></td>
-<td>Yes</td>
-<td><code>N:M</code> split ratio, e.g. <code>4:1</code> for a 4-for-1 split, <code>1:10</code> for a 1-for-10 reverse split. Both components must be positive integers: validated locally before anything is sent.</td>
-</tr>
-</tbody>
-</table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>split<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--ratio<span class="w"> </span><span class="m">4</span>:1
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>This<span class="w"> </span>will<span class="w"> </span>apply<span class="w"> </span>a<span class="w"> </span>SPLIT<span class="w"> </span><span class="o">(</span><span class="m">4</span>:1<span class="o">)</span><span class="w"> </span>to<span class="w"> </span>AAPL<span class="w"> </span><span class="k">in</span><span class="w"> </span>index<span class="w"> </span>TECH10.<span class="w"> </span>Continue?<span class="w"> </span><span class="o">[</span>y/N<span class="o">]</span><span class="w"> </span>y
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>SPLIT<span class="w"> </span>OK<span class="w">   </span>TECH10<span class="w">  </span>AAPL<span class="w">  </span><span class="nv">ratio</span><span class="o">=</span><span class="m">4</span>:1<span class="w">  </span><span class="nv">new_level</span><span class="o">=</span><span class="m">8452</span>.17<span class="w">  </span><span class="nv">new_divisor</span><span class="o">=</span><span class="m">118</span>.3352
-</code></pre></div>
-<h3 id="dividend-apply-a-cash-dividend"><code>dividend</code>: Apply a cash dividend<a class="headerlink" href="#dividend-apply-a-cash-dividend" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>dividend<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>MSFT<span class="w"> </span>--amount<span class="w"> </span><span class="m">0</span>.75
-</code></pre></div>
-<table>
-<thead>
-<tr>
-<th>Flag</th>
-<th>Required</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>--index</code></td>
-<td>Yes</td>
-<td>Index ID</td>
-</tr>
-<tr>
-<td><code>--sym</code></td>
-<td>Yes</td>
-<td>Constituent symbol</td>
-</tr>
-<tr>
-<td><code>--amount</code></td>
-<td>Yes</td>
-<td>Dividend per share, in price units. Must be <code>&gt; 0</code> (checked locally; <code>pm-index</code> separately rejects if the resulting price would be non-positive).</td>
-</tr>
-</tbody>
-</table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--yes<span class="w"> </span>dividend<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>MSFT<span class="w"> </span>--amount<span class="w"> </span><span class="m">500</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>REJECTED<span class="w">  </span>Dividend<span class="w"> </span>would<span class="w"> </span>make<span class="w"> </span>price<span class="w"> </span>non-positive
-</code></pre></div>
 <h3 id="shares-set-shares-outstanding-issuance-or-buy-back"><code>shares</code>: Set shares outstanding (issuance or buy-back)<a class="headerlink" href="#shares-set-shares-outstanding-issuance-or-buy-back" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>shares<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--new-shares<span class="w"> </span><span class="m">15200000000</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>shares<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--new-shares<span class="w"> </span><span class="m">15200000000</span>
 </code></pre></div>
 <table>
 <thead>
@@ -9244,15 +9191,15 @@ parse or the payload of a <code>shares</code> command before committing:</p>
 takes either an absolute share count or a signed delta (see
 <a href="../070-market-index/#supported-corporate-actions">Market Index — Supported corporate actions</a>).
 With <code>--delta</code>, <code>pm-index</code> applies the change to the share count it holds at
-that moment (after any split, rebalance or earlier issuance) and the reply
+that moment (after any rebalance or earlier issuance) and the reply
 reports the resulting count. A delta that would leave zero or fewer shares is
 rejected and changes nothing.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>shares<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--delta<span class="w"> </span>-800000000
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>This<span class="w"> </span>will<span class="w"> </span>change<span class="w"> </span>shares_outstanding<span class="w"> </span>of<span class="w"> </span>AAPL<span class="w"> </span><span class="k">in</span><span class="w"> </span>index<span class="w"> </span>TECH10<span class="w"> </span>by<span class="w"> </span>-800,000,000<span class="w"> </span><span class="o">(</span>a<span class="w"> </span>buy-back<span class="o">)</span>.<span class="w"> </span>Continue?<span class="w"> </span><span class="o">[</span>y/N<span class="o">]</span><span class="w"> </span>y
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>SHARES_ISSUANCE<span class="w"> </span>OK<span class="w">   </span>TECH10<span class="w">  </span>AAPL<span class="w">  </span><span class="nv">shares_outstanding</span><span class="o">=</span><span class="m">15</span>,200,000,000<span class="w">  </span><span class="nv">new_level</span><span class="o">=</span><span class="m">8401</span>.09<span class="w">  </span><span class="nv">new_divisor</span><span class="o">=</span><span class="m">118</span>.1187
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>shares<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--delta<span class="w"> </span>-800000000
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>This<span class="w"> </span>will<span class="w"> </span>change<span class="w"> </span>shares_outstanding<span class="w"> </span>of<span class="w"> </span>AAPL<span class="w"> </span><span class="k">in</span><span class="w"> </span>index<span class="w"> </span>TECH10<span class="w"> </span>by<span class="w"> </span>-800,000,000<span class="w"> </span><span class="o">(</span>a<span class="w"> </span>buy-back<span class="o">)</span>.<span class="w"> </span>Continue?<span class="w"> </span><span class="o">[</span>y/N<span class="o">]</span><span class="w"> </span>y
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>SHARES_ISSUANCE<span class="w"> </span>OK<span class="w">   </span>TECH10<span class="w">  </span>AAPL<span class="w">  </span><span class="nv">shares_outstanding</span><span class="o">=</span><span class="m">15</span>,200,000,000<span class="w">  </span><span class="nv">new_level</span><span class="o">=</span><span class="m">8401</span>.09<span class="w">  </span><span class="nv">new_divisor</span><span class="o">=</span><span class="m">118</span>.1187
 </code></pre></div>
 <h3 id="add-add-a-constituent"><code>add</code>: Add a constituent<a class="headerlink" href="#add-add-a-constituent" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>add<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>NVDA<span class="w"> </span>--shares<span class="w"> </span><span class="m">2470000000</span><span class="w"> </span>--price<span class="w"> </span><span class="m">118</span>.50
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>add<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>NVDA<span class="w"> </span>--shares<span class="w"> </span><span class="m">2470000000</span><span class="w"> </span>--price<span class="w"> </span><span class="m">118</span>.50
 </code></pre></div>
 <table>
 <thead>
@@ -9295,7 +9242,7 @@ become a constituent that never moves. A change made this way lives in
 the config in step.</p>
 </div>
 <h3 id="delist-remove-a-constituent"><code>delist</code>: Remove a constituent<a class="headerlink" href="#delist-remove-a-constituent" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>delist<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>XYZ
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>delist<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>XYZ
 </code></pre></div>
 <table>
 <thead>
@@ -9320,14 +9267,14 @@ the config in step.</p>
 </table>
 <p>Delisting the last remaining constituent of an index is rejected by
 <code>pm-index</code> (it would zero out the index's aggregate market cap):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--yes<span class="w"> </span>delist<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>REJECTED<span class="w">  </span>Delisting<span class="w"> </span>last<span class="w"> </span>constituent<span class="w"> </span>would<span class="w"> </span>make<span class="w"> </span>aggregate<span class="w"> </span>cap<span class="w"> </span>zero
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--yes<span class="w"> </span>delist<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>REJECTED<span class="w">  </span>Delisting<span class="w"> </span>last<span class="w"> </span>constituent<span class="w"> </span>would<span class="w"> </span>make<span class="w"> </span>aggregate<span class="w"> </span>cap<span class="w"> </span>zero
 </code></pre></div>
 <p><code>delist</code> has no undo. Re-adding a delisted symbol requires supplying
 <code>--shares</code>/<code>--price</code> again via <code>add</code>: the confirmation prompt calls this
 out explicitly.</p>
 <h3 id="history-show-recent-structuralcorp-action-history"><code>history</code>: Show recent structural/corp-action history<a class="headerlink" href="#history-show-recent-structuralcorp-action-history" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span><span class="nb">history</span><span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--limit<span class="w"> </span><span class="m">20</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span><span class="nb">history</span><span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--limit<span class="w"> </span><span class="m">20</span>
 </code></pre></div>
 <table>
 <thead>
@@ -9378,16 +9325,16 @@ wrapped here so you can confirm an action landed without switching tools.
 Unlike <code>pm-index-cli events</code>, which reads the JSONL file directly from disk
 and needs no running process, <code>history</code> here round-trips through the live
 <code>pm-index</code> process.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span><span class="nb">history</span><span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--from<span class="w"> </span><span class="m">1784000000</span><span class="w"> </span>--limit<span class="w"> </span><span class="m">3</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="m">2026</span>-07-15T09:00:00+00:00<span class="w">  </span>ADD_CONSTITUENT<span class="w"> </span>NVDA<span class="w">     </span><span class="nv">shares</span><span class="o">=</span><span class="m">2</span>,470,000,000<span class="w"> </span><span class="nv">price</span><span class="o">=</span><span class="m">118</span>.5
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="w">  </span><span class="m">2026</span>-07-18T09:00:00+00:00<span class="w">  </span>CORP_ACTION<span class="w">     </span>AAPL<span class="w">     </span>SHARES_ISSUANCE<span class="w"> </span><span class="nv">shares</span><span class="o">=</span><span class="m">16000000000</span><span class="w"> </span>-&gt;<span class="w"> </span><span class="nv">level</span><span class="o">=</span><span class="m">8390</span>.02
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="w">  </span><span class="m">2026</span>-07-19T08:55:02+00:00<span class="w">  </span>CORP_ACTION<span class="w">     </span>AAPL<span class="w">     </span>SPLIT<span class="w"> </span><span class="m">4</span>:1<span class="w"> </span>-&gt;<span class="w"> </span><span class="nv">level</span><span class="o">=</span><span class="m">8452</span>.17
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span><span class="nb">history</span><span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--from<span class="w"> </span><span class="m">1784000000</span><span class="w"> </span>--limit<span class="w"> </span><span class="m">3</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span><span class="m">2026</span>-07-15T09:00:00+00:00<span class="w">  </span>ADD_CONSTITUENT<span class="w"> </span>NVDA<span class="w">     </span><span class="nv">shares</span><span class="o">=</span><span class="m">2</span>,470,000,000<span class="w"> </span><span class="nv">price</span><span class="o">=</span><span class="m">118</span>.5
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="m">2026</span>-07-18T09:00:00+00:00<span class="w">  </span>CORP_ACTION<span class="w">     </span>AAPL<span class="w">     </span>SHARES_ISSUANCE<span class="w"> </span><span class="nv">shares</span><span class="o">=</span><span class="m">16000000000</span><span class="w"> </span>-&gt;<span class="w"> </span><span class="nv">level</span><span class="o">=</span><span class="m">8390</span>.02
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span><span class="m">2026</span>-07-19T08:55:02+00:00<span class="w">  </span>CORP_ACTION<span class="w">     </span>AAPL<span class="w">     </span>SHARES_ISSUANCE<span class="w"> </span><span class="nv">shares</span><span class="o">=</span><span class="m">15200000000</span><span class="w"> </span>-&gt;<span class="w"> </span><span class="nv">level</span><span class="o">=</span><span class="m">8401</span>.09
 </code></pre></div>
 <p>The first column is the record's time in UTC, and records are listed oldest
 first. A <code>REBALANCE</code> row lists each symbol's new share count, for example
 <code>AAPL=9,000,000,000,MSFT=7,400,000,000 -&gt; level=8460.40</code>. An empty result prints <code>No history records found.</code>
 <code>--format json</code> prints the raw record list instead:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--format<span class="w"> </span>json<span class="w"> </span><span class="nb">history</span><span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--limit<span class="w"> </span><span class="m">3</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--format<span class="w"> </span>json<span class="w"> </span><span class="nb">history</span><span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--limit<span class="w"> </span><span class="m">3</span>
 </code></pre></div>
 <h2 id="output-formats">Output formats<a class="headerlink" href="#output-formats" title="Permanent link">&para;</a></h2>
 <p>Default (<code>--format table</code>) output is a single-line
@@ -9396,50 +9343,47 @@ on failure: the same convention <code>pm-admin-cli</code> uses. <code>new_level<
 <code>new_divisor</code> are printed exactly as <code>pm-index</code> computed them (unrounded
 floats). <code>--format json</code> prints the raw ack payload (or, for <code>history</code>, a JSON
 array of records) instead, for scripting:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--format<span class="w"> </span>json<span class="w"> </span>--yes<span class="w"> </span>split<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--ratio<span class="w"> </span><span class="m">4</span>:1
-<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="o">{</span>
-<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="w">  </span><span class="s2">"accepted"</span>:<span class="w"> </span>true,
-<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="w">  </span><span class="s2">"command_id"</span>:<span class="w"> </span><span class="s2">"cmd-3f9a1c0b7d2e4a65b81e0c94d7a2f356"</span>,
-<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="w">  </span><span class="s2">"divisor"</span>:<span class="w"> </span><span class="m">118</span>.3352,
-<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="w">  </span><span class="s2">"index_id"</span>:<span class="w"> </span><span class="s2">"TECH10"</span>,
-<a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a><span class="w">  </span><span class="s2">"level"</span>:<span class="w"> </span><span class="m">8452</span>.17,
-<a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a><span class="w">  </span><span class="s2">"old_divisor"</span>:<span class="w"> </span><span class="m">118</span>.3352,
-<a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a><span class="w">  </span><span class="s2">"reason"</span>:<span class="w"> </span><span class="s2">""</span>,
-<a id="__codelineno-17-10" name="__codelineno-17-10" href="#__codelineno-17-10"></a><span class="w">  </span><span class="s2">"ts_ns"</span>:<span class="w"> </span><span class="m">1784451302000000000</span>
-<a id="__codelineno-17-11" name="__codelineno-17-11" href="#__codelineno-17-11"></a><span class="o">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>$<span class="w"> </span>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--format<span class="w"> </span>json<span class="w"> </span>--yes<span class="w"> </span>shares<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--delta<span class="w"> </span>-800000000
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="o">{</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="s2">"accepted"</span>:<span class="w"> </span>true,
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span><span class="s2">"command_id"</span>:<span class="w"> </span><span class="s2">"cmd-3f9a1c0b7d2e4a65b81e0c94d7a2f356"</span>,
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="w">  </span><span class="s2">"divisor"</span>:<span class="w"> </span><span class="m">118</span>.1187,
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="w">  </span><span class="s2">"index_id"</span>:<span class="w"> </span><span class="s2">"TECH10"</span>,
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="w">  </span><span class="s2">"level"</span>:<span class="w"> </span><span class="m">8401</span>.09,
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="w">  </span><span class="s2">"old_divisor"</span>:<span class="w"> </span><span class="m">118</span>.3352,
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="w">  </span><span class="s2">"shares_outstanding"</span>:<span class="w"> </span><span class="m">15200000000</span>,
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a><span class="w">  </span><span class="s2">"reason"</span>:<span class="w"> </span><span class="s2">""</span>,
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="w">  </span><span class="s2">"ts_ns"</span>:<span class="w"> </span><span class="m">1784451302000000000</span>
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a><span class="o">}</span>
 </code></pre></div>
 <h2 id="typical-operator-workflow">Typical operator workflow<a class="headerlink" href="#typical-operator-workflow" title="Permanent link">&para;</a></h2>
-<p>A full pre-market corporate-action sequence, applied before <code>PRE_OPEN</code> ends
-(see <a href="../070-market-index/#applying-corporate-actions">Market Index — Apply corporate actions before the market opens</a>):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="c1"># Preview first</span>
-<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>split<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--ratio<span class="w"> </span><span class="m">4</span>:1<span class="w"> </span>--dry-run
-<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>
-<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="c1"># Apply the split</span>
-<a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>split<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--ratio<span class="w"> </span><span class="m">4</span>:1
-<a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>
-<a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="c1"># Apply a cash dividend to a different constituent</span>
-<a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>dividend<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>MSFT<span class="w"> </span>--amount<span class="w"> </span><span class="m">0</span>.75
-<a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a>
-<a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a><span class="c1"># Retire a delisted constituent</span>
-<a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>delist<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>XYZ
-<a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a>
-<a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a><span class="c1"># Add its replacement</span>
-<a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>add<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>NVDA<span class="w"> </span>--shares<span class="w"> </span><span class="m">2470000000</span><span class="w"> </span>--price<span class="w"> </span><span class="m">118</span>.50
-<a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a>
-<a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a><span class="c1"># Confirm everything landed</span>
-<a id="__codelineno-18-17" name="__codelineno-18-17" href="#__codelineno-18-17"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span><span class="nb">history</span><span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--limit<span class="w"> </span><span class="m">10</span>
+<p>A full pre-market sequence, applied before <code>PRE_OPEN</code> ends:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="c1"># Preview first</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>--dry-run<span class="w"> </span>shares<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--delta<span class="w"> </span>-800000000
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="c1"># Apply the buy-back</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>shares<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--delta<span class="w"> </span>-800000000
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="c1"># Retire a delisted constituent</span>
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>delist<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>XYZ
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="c1"># Add its replacement</span>
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>add<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>NVDA<span class="w"> </span>--shares<span class="w"> </span><span class="m">2470000000</span><span class="w"> </span>--price<span class="w"> </span><span class="m">118</span>.50
+<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>
+<a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a><span class="c1"># Confirm everything landed</span>
+<a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span><span class="nb">history</span><span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--limit<span class="w"> </span><span class="m">10</span>
 </code></pre></div>
 <p>For scripted/CI use (a nightly batch job applying pre-approved actions from
 another system), pass <code>--yes</code> on every mutating call and check the process
 exit code:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="ch">#!/usr/bin/env bash</span>
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="nb">set</span><span class="w"> </span>-e
-<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>BATCH01<span class="w"> </span>--yes<span class="w"> </span>shares<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--delta<span class="w"> </span>-800000000
-<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>BATCH01<span class="w"> </span>--yes<span class="w"> </span>dividend<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>MSFT<span class="w"> </span>--amount<span class="w"> </span><span class="m">0</span>.75
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="ch">#!/usr/bin/env bash</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="nb">set</span><span class="w"> </span>-e
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>BATCH01<span class="w"> </span>--yes<span class="w"> </span>shares<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--delta<span class="w"> </span>-800000000
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>BATCH01<span class="w"> </span>--yes<span class="w"> </span>delist<span class="w"> </span>--index<span class="w"> </span>TECH10<span class="w"> </span>--sym<span class="w"> </span>XYZ
 </code></pre></div>
 <h2 id="further-reading">Further Reading<a class="headerlink" href="#further-reading" title="Permanent link">&para;</a></h2>
 <ul>
-<li><a href="../070-market-index/">Market Index</a>: <code>pm-index</code> process, corporate-action
+<li><a href="../070-market-index/">Market Index</a>: <code>pm-index</code> process, share-change
   semantics, divisor math, and the state/history file formats this tool
   writes to</li>
 <li><a href="../../../operator-setup/part-3-run/020-admin-console-and-commands/">The Admin Console and Exchange Commands</a>: <code>pm-admin-cli</code>, <code>ExchangeCommandClient</code>,

@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6139,6 +6139,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9217,7 +9245,8 @@
 <li>How to start <code>pm-index</code> and which CLI options are available</li>
 <li>How to configure one or more indices in the engine config (<code>engine_config.yaml</code>)</li>
 <li>How cap-weighted index calculation and divisor normalisation work</li>
-<li>How to apply corporate actions without disrupting the index level</li>
+<li>How share changes keep the index level, and why 1.0.0 has no split or
+  dividend</li>
 <li>How to query the current index value, structural/audit records, and
   level/EOD time-series history</li>
 <li>Where state and history files are stored and how recovery works</li>
@@ -9608,13 +9637,13 @@ action</strong>. Future price movements then reflect real value changes.</p>
 <td>Stock split</td>
 <td><code>SPLIT</code></td>
 <td><code>ratio_numerator</code>, <code>ratio_denominator</code></td>
-<td>Increases shares, reduces price by the same factor; divisor corrected for integer-rounding drift</td>
+<td>Increases shares, reduces price by the same factor; divisor corrected for integer-rounding drift. Sent by the exchange-wide corporate action from 1.1.0 (see below)</td>
 </tr>
 <tr>
 <td>Cash dividend</td>
 <td><code>CASH_DIVIDEND</code></td>
 <td><code>dividend_per_share</code></td>
-<td>Reduces price by the dividend amount; divisor adjusted to preserve index level</td>
+<td>Reduces price by the dividend amount; divisor adjusted to preserve index level. Sent by the exchange-wide corporate action from 1.1.0</td>
 </tr>
 <tr>
 <td>Shares issuance</td>
@@ -9625,12 +9654,10 @@ action</strong>. Future price movements then reflect real value changes.</p>
 </tbody>
 </table>
 <h3 id="applying-corporate-actions">Applying corporate actions<a class="headerlink" href="#applying-corporate-actions" title="Permanent link">&para;</a></h3>
-<p>Use <a href="../080-index-administration/"><code>pm-index-admin-cli</code></a> to apply corporate actions
-to a running <code>pm-index</code> process:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>split<span class="w">    </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>AAPL<span class="w"> </span>--ratio<span class="w"> </span><span class="m">2</span>:1
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>dividend<span class="w"> </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>MSFT<span class="w"> </span>--amount<span class="w"> </span><span class="m">2</span>.50
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>shares<span class="w">   </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>TSLA<span class="w"> </span>--new-shares<span class="w"> </span><span class="m">3500000000</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>shares<span class="w">   </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>TSLA<span class="w"> </span>--delta<span class="w"> </span>-200000000<span class="w">   </span><span class="c1"># buy-back</span>
+<p>Use <a href="../080-index-administration/"><code>pm-index-admin-cli</code></a> to apply a share
+issuance or buy-back to a running <code>pm-index</code> process:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>shares<span class="w">   </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>TSLA<span class="w"> </span>--new-shares<span class="w"> </span><span class="m">3500000000</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>pm-index-admin-cli<span class="w"> </span>--id<span class="w"> </span>OPS01<span class="w"> </span>shares<span class="w">   </span>--index<span class="w"> </span>EDU100<span class="w"> </span>--sym<span class="w"> </span>TSLA<span class="w"> </span>--delta<span class="w"> </span>-200000000<span class="w">   </span><span class="c1"># buy-back</span>
 </code></pre></div>
 <p>Each mutating subcommand prints a confirmation prompt before sending (skip it with
 <code>-y</code>/<code>--yes</code>), supports <code>--dry-run</code> to preview the outbound payload without
@@ -9640,18 +9667,18 @@ index value live, and writes a <code>CORP_ACTION</code> record to the structural
 history file. See <a href="../080-index-administration/">Index Administration (<code>pm-index-admin-cli</code>)</a> for the full
 subcommand reference, <code>--dry-run</code> output, and exit codes.</p>
 <div class="admonition important">
-<p class="admonition-title">Apply corporate actions before the market opens</p>
-<p>A split or dividend lowers the constituent's price <em>in the index</em> and
-adjusts the divisor so the level does not move. Nothing in EduMatcher
-lowers the price in the market: the engine, the market makers and
-<code>pm-market-sim</code> keep trading the symbol where it was. The next trade at
-the unchanged price therefore replaces the adjusted price and moves the
+<p class="admonition-title">No split or dividend in 1.0.0</p>
+<p>A split or dividend lowers the constituent's price, and the market has
+to trade at the lowered price too. In 1.0.0 nothing lowers the price in
+the market: the engine, the market makers and <code>pm-market-sim</code> keep
+trading the symbol where it was. An adjustment made in the index alone
+is replaced by the next trade at the unchanged price, which moves the
 index: after a 2:1 split of one of two equal constituents, a level of
-1000 becomes 1500. Apply a split or dividend only when the symbol will
-trade at the adjusted price from then on (for a simulation, change its
-reference price or the bots' anchor to match), ideally during
-<code>PRE_OPEN</code>. A shares issuance or a constituent change has no such
-effect.</p>
+1000 becomes 1500. So <code>pm-index-admin-cli</code> has no <code>split</code> or <code>dividend</code>
+subcommand. EduMatcher 1.1.0 adds an exchange-wide corporate action: the
+engine adjusts the symbol's prices between two sessions and sends
+<code>pm-index</code> the <code>SPLIT</code> or <code>CASH_DIVIDEND</code> above. A share issuance or a
+constituent change has no such effect and works now.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Under the hood: <code>ExchangeCommandClient</code></p>
@@ -9664,19 +9691,11 @@ internally for its engine commands. The CLI calls its
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">client</span> <span class="o">=</span> <span class="n">ExchangeCommandClient</span><span class="p">(</span><span class="s2">"GW_ADMIN"</span><span class="p">)</span>
 <a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>
 <a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="n">client</span><span class="o">.</span><span class="n">index_corp_action</span><span class="p">(</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="s2">"EDU100"</span><span class="p">,</span> <span class="s2">"SPLIT"</span><span class="p">,</span> <span class="s2">"AAPL"</span><span class="p">,</span>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="n">ratio_numerator</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">ratio_denominator</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="s2">"EDU100"</span><span class="p">,</span> <span class="s2">"SHARES_ISSUANCE"</span><span class="p">,</span> <span class="s2">"TSLA"</span><span class="p">,</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="n">new_shares_outstanding</span><span class="o">=</span><span class="mi">3500000000</span><span class="p">,</span>
 <a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="p">)</span>
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="n">client</span><span class="o">.</span><span class="n">index_corp_action</span><span class="p">(</span>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    <span class="s2">"EDU100"</span><span class="p">,</span> <span class="s2">"CASH_DIVIDEND"</span><span class="p">,</span> <span class="s2">"MSFT"</span><span class="p">,</span>
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>    <span class="n">dividend_per_share</span><span class="o">=</span><span class="mf">2.50</span><span class="p">,</span>
-<a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="p">)</span>
-<a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="n">client</span><span class="o">.</span><span class="n">index_corp_action</span><span class="p">(</span>
-<a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>    <span class="s2">"EDU100"</span><span class="p">,</span> <span class="s2">"SHARES_ISSUANCE"</span><span class="p">,</span> <span class="s2">"TSLA"</span><span class="p">,</span>
-<a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>    <span class="n">new_shares_outstanding</span><span class="o">=</span><span class="mi">3500000000</span><span class="p">,</span>
-<a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="p">)</span>
-<a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>
-<a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a><span class="n">client</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="n">client</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </code></pre></div>
 <p>Unlike the engine's PUSH socket, <code>pm-index</code>'s PULL socket has no
 <code>connect()</code>/auth handshake: see
@@ -10126,7 +10145,7 @@ midpoint, as explained in the <a href="#generating-with-pm-config-gen">note abov
    reconnect if the order is reversed but may miss the first few trades.</li>
 <li>Use <code>--reset</code> only when deliberately changing the constituent list or
    <code>base_value</code>. This discards the divisor history for all indices.</li>
-<li>Apply corporate actions during <code>PRE_OPEN</code> to avoid mid-session index jumps,
+<li>Apply share changes during <code>PRE_OPEN</code> to avoid mid-session index jumps,
    using <a href="../080-index-administration/"><code>pm-index-admin-cli</code></a>.</li>
 <li>Check <code>data/indexes/&lt;ID&gt;_state.json</code> after a crash to confirm the divisor
    was persisted. If the file is missing or truncated, use <code>--reset</code>.</li>

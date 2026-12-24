@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -55,7 +55,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5612,6 +5612,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8689,7 +8717,7 @@
   differs from a function call or shared data structure</li>
 <li>How messages are defined in real systems (schema registries, IDL, plain JSON)
   and the pragmatic trade-offs EduMatcher makes</li>
-<li>What ZeroMQ requires of a message — frames, encoding, topic filters</li>
+<li>What ZeroMQ requires of a message: frames, encoding, topic filters</li>
 <li>Why ZeroMQ has no broker, and what that means for reliability and operational
   complexity compared with broker-based systems (Kafka, RabbitMQ, NATS)</li>
 <li>The full catalogue of messages used in EduMatcher, their fields, and which
@@ -8698,15 +8726,15 @@
 </div>
 <div class="admonition info">
 <p class="admonition-title">Where the rest of this page comes from</p>
-<p>Everything below the narrative sections — the topic index, the record types
-and one section per message — is <strong>generated from <code>spec/messages/*.yaml</code></strong>
+<p>Everything below the narrative sections (the topic index, the record types
+and one section per message) is <strong>generated from <code>spec/messages/*.yaml</code></strong>
 by <code>pm-msgen generate</code>, and <code>pm-msgen check</code> fails in CI when the page and
 the spec disagree.</p>
 <p>This file, <code>000-preamble.md</code>, is the hand-written half: bus concepts,
 transports and the CALF protocol, none of which the spec can state. Edit it
 freely. To change anything about a <em>message</em>, edit its spec file.</p>
 </div>
-<h2 id="background-messages-in-a-bus-system">Background — Messages in a Bus System<a class="headerlink" href="#background-messages-in-a-bus-system" title="Permanent link">&para;</a></h2>
+<h2 id="background-messages-in-a-bus-system">Background: messages in a bus system<a class="headerlink" href="#background-messages-in-a-bus-system" title="Permanent link">&para;</a></h2>
 <h3 id="what-is-a-message">What is a message?<a class="headerlink" href="#what-is-a-message" title="Permanent link">&para;</a></h3>
 <p>A function call passes data synchronously inside a process: the caller blocks
 until the callee returns.  A <strong>message</strong> is an asynchronous unit of data sent
@@ -8714,9 +8742,9 @@ between processes.  The sender does not wait for a response; it hands the
 message to the transport layer and moves on.</p>
 <p>Messages carry three things:</p>
 <ol>
-<li><strong>Identity</strong> — what kind of event this is (the topic or message type)</li>
-<li><strong>Payload</strong> — the data describing the event</li>
-<li><strong>Routing metadata</strong> — information the transport needs to deliver it
+<li><strong>Identity</strong>: what kind of event this is (the topic or message type)</li>
+<li><strong>Payload</strong>: the data describing the event</li>
+<li><strong>Routing metadata</strong>: information the transport needs to deliver it
    (addresses, topic filters, sequence numbers)</li>
 </ol>
 <h3 id="how-message-formats-are-defined-in-real-systems">How message formats are defined in real systems<a class="headerlink" href="#how-message-formats-are-defined-in-real-systems" title="Permanent link">&para;</a></h3>
@@ -8735,7 +8763,7 @@ message looks like:</p>
   contract; violations surface only at runtime unless you add a validation
   library.</p>
 <p><strong>Hardcoded structures</strong>
-: The simplest approach — message shape is implicit in the code that creates
+: The simplest approach: message shape is implicit in the code that creates
   and reads it. No IDL, no registry, no generator. Fast to build, but schema
   drift is invisible until something breaks at runtime.</p>
 <p>EduMatcher uses a small, repository-local <strong>IDL and code-generation</strong> workflow.
@@ -8747,10 +8775,10 @@ producers and consumers still exchange ordinary JSON over ZeroMQ, so the
 generated bindings remain readable alongside the wire format they enforce.</p>
 <h3 id="what-zeromq-requires-of-a-message">What ZeroMQ requires of a message<a class="headerlink" href="#what-zeromq-requires-of-a-message" title="Permanent link">&para;</a></h3>
 <p>ZeroMQ does not impose a message format.  It sees messages as one or more
-opaque <strong>frames</strong> — byte arrays that are sent and received atomically as a
+opaque <strong>frames</strong>: byte arrays that are sent and received atomically as a
 group.  It is up to the application to define what those bytes mean.</p>
 <p>Every EduMatcher message starts with these <strong>two frames</strong> (the main bus adds
-a third, the envelope — see <a href="#message-structure">Message structure</a>; the
+a third, the envelope; see <a href="#message-structure">Message structure</a>; the
 drop-copy socket sends the two alone):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>frame[0]  →  topic string, UTF-8 encoded
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>             e.g.  b"order.ack.GW01"
@@ -8760,7 +8788,7 @@ drop-copy socket sends the two alone):</p>
 </code></pre></div>
 <p><code>frame[0]</code> doubles as the <strong>PUB/SUB filter key</strong>.  A subscriber that
 registers for prefix <code>"order.ack.GW01"</code> will receive only messages whose
-first frame starts with that string — all other messages are dropped by the
+first frame starts with that string: all other messages are dropped by the
 ZeroMQ layer before the application even sees them.  This prefix-match filter
 is evaluated in the kernel's socket buffer, not in Python, so it adds almost
 no CPU overhead regardless of how many message types are on the bus.</p>
@@ -8845,12 +8873,12 @@ infinite replay), and the matching engine would use a persisted queue for order
 intake.</p>
 <h2 id="message-structure">Message structure<a class="headerlink" href="#message-structure" title="Permanent link">&para;</a></h2>
 <p>Every inter-process communication in EduMatcher is a ZeroMQ multipart
-message — an ordered list of byte-array frames sent and received atomically.
+message: an ordered list of byte-array frames sent and received atomically.
 ZeroMQ (ZMQ) is a high-performance messaging library; the application, not
 ZMQ, decides what the frames mean.</p>
 <p>The first two frames are the message itself. Behind them rides one more
-frame, the <strong>envelope</strong>: metadata <em>about</em> the message — delivery sequences and
-a causal trace — rather than content of it, as ASCII fields separated by <code>|</code>:</p>
+frame, the <strong>envelope</strong>: metadata <em>about</em> the message (delivery sequences and
+a causal trace) rather than content of it, as ASCII fields separated by <code>|</code>:</p>
 <table>
 <thead>
 <tr>
@@ -8862,7 +8890,7 @@ a causal trace — rather than content of it, as ASCII fields separated by <code
 <tbody>
 <tr>
 <td><code>frame[0]</code></td>
-<td>Topic string (UTF-8) — used for PUB/SUB prefix filtering</td>
+<td>Topic string (UTF-8): used for PUB/SUB prefix filtering</td>
 <td>Topic string</td>
 </tr>
 <tr>
@@ -9080,7 +9108,7 @@ is not connected is ignored. Heartbeats are not re-published on the audit feed.<
 <tr>
 <td><code>tif</code></td>
 <td><code>"DAY"</code> | <code>"GTC"</code> | <code>"ATO"</code> | <code>"ATC"</code></td>
-<td>Time-in-force. <code>FOK</code>/<code>IOC</code> are <code>order_type</code> values, not <code>tif</code> values — there is no <code>FOK</code> time-in-force</td>
+<td>Time-in-force. <code>FOK</code>/<code>IOC</code> are <code>order_type</code> values, not <code>tif</code> values: there is no <code>FOK</code> time-in-force</td>
 </tr>
 <tr>
 <td><code>quantity</code></td>
@@ -9100,7 +9128,7 @@ is not connected is ignored. Heartbeats are not re-published on the audit feed.<
 <tr>
 <td><code>ts_ns</code></td>
 <td>integer</td>
-<td>Client-supplied submission time, Unix epoch <strong>nanoseconds</strong>. <strong>Not</strong> what the book uses for time priority — see <code>arrival_seq</code> — so a back-dated value cannot jump the queue</td>
+<td>Client-supplied submission time, Unix epoch <strong>nanoseconds</strong>. <strong>Not</strong> what the book uses for time priority (see <code>arrival_seq</code>), so a back-dated value cannot jump the queue</td>
 </tr>
 <tr>
 <td><code>arrival_seq</code></td>
@@ -9140,7 +9168,7 @@ is not connected is ignored. Heartbeats are not re-published on the audit feed.<
 <tr>
 <td><code>smp_action</code></td>
 <td>string | null</td>
-<td>Self-match prevention: <code>NONE</code>, <code>CANCEL_AGGRESSOR</code>, <code>CANCEL_RESTING</code>, <code>CANCEL_BOTH</code>. <code>null</code> when the client omitted <code>SMP=</code>, in which case the engine resolves it to the gateway's configured <code>participants[].smp_action</code> default (else <code>"NONE"</code>) before the order reaches the book — see <a href="../../../operator-setup/part-2-configure/010-the-configuration-workflow/#participant-fields">Configuration — Participant Fields</a></td>
+<td>Self-match prevention: <code>NONE</code>, <code>CANCEL_AGGRESSOR</code>, <code>CANCEL_RESTING</code>, <code>CANCEL_BOTH</code>. <code>null</code> when the client omitted <code>SMP=</code>, in which case the engine resolves it to the gateway's configured <code>participants[].smp_action</code> default (else <code>"NONE"</code>) before the order reaches the book; see <a href="../../../operator-setup/part-2-configure/010-the-configuration-workflow/#participant-fields">Configuration: Participant Fields</a></td>
 </tr>
 <tr>
 <td><code>client_tag</code></td>
@@ -9183,8 +9211,8 @@ is not connected is ignored. Heartbeats are not re-published on the audit feed.<
 <p>[!NOTE]
 Prices on <code>order.new</code> and <code>quote.new</code> are <strong>integer ticks</strong>, not display
 money: 1 tick is <code>10^-tick_decimals</code> for the instrument. The replies are the
-other way round — <code>order.ack.price</code>, <code>order.fill.fill_price</code> and
-<code>order.amended.price</code> are display floats — which is why every message field
+other way round (<code>order.ack.price</code>, <code>order.fill.fill_price</code> and
+<code>order.amended.price</code> are display floats), which is why every message field
 carries a <code>unit:</code> declaration in <code>spec/messages/</code>, and why the generated
 tables below are authoritative when this narrative and the spec disagree.</p>
 </blockquote>
@@ -9333,7 +9361,7 @@ tables below are authoritative when this narrative and the spec disagree.</p>
 <li>Quantity decrease only → priority <strong>preserved</strong> (<code>arrival_seq</code> unchanged)</li>
 <li>Price change or quantity increase → priority <strong>lost</strong> (new <code>arrival_seq</code> assigned)</li>
 </ul>
-<p>Priority is keyed on <code>arrival_seq</code>, the engine-assigned monotonic counter —
+<p>Priority is keyed on <code>arrival_seq</code>, the engine-assigned monotonic counter,
 <strong>not</strong> on the order's client-supplied <code>ts_ns</code> field (see the <code>ts_ns</code>
 and <code>arrival_seq</code> rows under <a href="#ordernew"><code>order.new</code></a> above). The <code>ts_ns</code>
 field is never used by the book to determine queue position.</p>
@@ -9396,7 +9424,7 @@ Role requirements and MM obligation controls are documented in
 <tr>
 <td><code>tif</code></td>
 <td>string</td>
-<td>Quote leg time-in-force — same four values as <code>order.new.tif</code> (<code>DAY</code>, <code>GTC</code>, <code>ATO</code>, <code>ATC</code>); defaults to <code>DAY</code></td>
+<td>Quote leg time-in-force: same four values as <code>order.new.tif</code> (<code>DAY</code>, <code>GTC</code>, <code>ATO</code>, <code>ATC</code>); defaults to <code>DAY</code></td>
 </tr>
 </tbody>
 </table>
@@ -9531,7 +9559,7 @@ Role requirements and MM obligation controls are documented in
 <p><code>pm-md-gwy</code> bridges the internal ZMQ bus documented above to a separate,
 external-facing protocol: a newline-delimited UTF-8 text feed on TCP port
 <code>5570</code> (<code>MSGTYPE|KEY=VALUE|KEY=VALUE\n</code> lines), independent of ZMQ topics and
-payload shapes. It is not just a passthrough of the messages above — it
+payload shapes. It is not just a passthrough of the messages above: it
 normalises, re-sequences, and reshapes them into CALF's own message types.</p>
 <table>
 <thead>
@@ -9596,7 +9624,7 @@ normalises, re-sequences, and reshapes them into CALF's own message types.</p>
 </tbody>
 </table>
 <p>Client requests are <code>HELLO</code> (authenticate), <code>SUB</code>/<code>UNSUB</code> (subscribe/cancel),
-<code>RESUME</code> (replay one stream from a known sequence — repeatable, one per
+<code>RESUME</code> (replay one stream from a known sequence: repeatable, one per
 stream), <code>SYMBOLS</code> (ask which instruments exist), <code>PING</code>, and <code>EXIT</code>. Gateway replies include <code>WELCOME</code>, a baseline
 <code>SNAP</code> per new stream on the five channels that have one, the seven message
 types above, periodic <code>HB</code> heartbeats, and <code>ERR</code> on protocol/subscription
@@ -9612,38 +9640,38 @@ violations.</p>
   not a flag on <code>HELLO</code>.</li>
 <li><strong>Ask for the symbol universe; do not wait for it.</strong> <code>WELCOME|SYMBOLS=</code> is
   optional and omitted entirely by a gateway started without a readable engine
-  config. Send <code>SYMBOLS</code> after the handshake, and read its <code>COUNT</code> — an empty
+  config. Send <code>SYMBOLS</code> after the handshake, and read its <code>COUNT</code>: an empty
   universe omits the list rather than sending it empty.</li>
 <li><strong>Read <code>REF=</code> before you format a price.</strong> It carries each symbol's display
   precision as <code>SYM:DEC</code> tuples, on both <code>WELCOME</code> and the <code>SYMBOLS</code> reply, and
   is the only route a market data client has to that value. A gateway that
-  predates the field omits it entirely, in which case assume <code>2</code> decimals —
+  predates the field omits it entirely, in which case assume <code>2</code> decimals:
   knowingly, because getting this wrong rounds every price the client shows.</li>
 </ul>
-<p>The full protocol — every field table, the <code>WELCOME</code>/<code>SNAP</code> handshake,
+<p>The full protocol (every field table, the <code>WELCOME</code>/<code>SNAP</code> handshake,
 sequence-gap detection and <code>RESUME</code> recovery, subscription limits, and the
-complete error-code table — is maintained in one place to avoid drift:
+complete error-code table) is maintained in one place to avoid drift:
 <a href="../../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway/">Market Data Feed (CALF)</a>, with the normative
 wire-format specification in the
 <a href="../../part-2-specifications/030-calf/">CALF Protocol Reference</a>.</p>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <p><strong>In this book:</strong></p>
 <ul>
-<li><a href="../../part-3-session-behaviour/060-drop-copy/">Drop Copy</a> — the separate :5557 socket for fill-only event feeds</li>
-<li><a href="#calf-tcp-protocol-pm-md-gwy">CALF TCP Protocol</a> — external market-data feed message types</li>
+<li><a href="../../part-3-session-behaviour/060-drop-copy/">Drop Copy</a>: the separate :5557 socket for fill-only event feeds</li>
+<li><a href="#calf-tcp-protocol-pm-md-gwy">CALF TCP Protocol</a>: external market-data feed message types</li>
 </ul>
 <p><strong>Participant Guide:</strong></p>
 <ul>
-<li><a href="../../../participant-guide/part-2-orders/010-the-trader-console/">The Trader Console</a> — how participants receive fill, book, and risk events</li>
+<li><a href="../../../participant-guide/part-2-orders/010-the-trader-console/">The Trader Console</a>: how participants receive fill, book, and risk events</li>
 </ul>
 <p><strong>Operator's Guide:</strong></p>
 <ul>
-<li><a href="../../../operator-setup/part-3-run/020-admin-console-and-commands/">The Admin Console and Exchange Commands</a> — <code>ExchangeCommandClient</code> methods and their underlying message topics</li>
-<li><a href="../../../operator-market/part-1-open-the-market/040-risk-controls/">Risk Controls</a> — <code>risk.*</code> message payloads in detail</li>
+<li><a href="../../../operator-setup/part-3-run/020-admin-console-and-commands/">The Admin Console and Exchange Commands</a>: <code>ExchangeCommandClient</code> methods and their underlying message topics</li>
+<li><a href="../../../operator-market/part-1-open-the-market/040-risk-controls/">Risk Controls</a>: <code>risk.*</code> message payloads in detail</li>
 </ul>
 <p><strong>Reference Manual:</strong></p>
 <ul>
-<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a> — which process subscribes to which topic prefix</li>
+<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a>: which process subscribes to which topic prefix</li>
 </ul>
 
 

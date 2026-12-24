@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5733,6 +5733,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8882,9 +8910,10 @@ in one, or in a <code>pm-alf-console</code>, shows up in the others within a sec
 </tr>
 </tbody>
 </table>
-<p>The read-only displays need no login, except the Clearing GUI, which shows
-each participant only its own records and so asks for the gateway's key. The
-Trading GUI needs one because it can change things.</p>
+<p>Three applications ask for an API key: the Trading GUI, because it can change
+things; the Clearing GUI, because it shows each participant only its own
+records; and the Audit GUI, because it shows everybody's, so it takes the
+operator's (<code>ADMIN</code>) key only. The other five need no login.</p>
 <div class="admonition note">
 <p class="admonition-title">What you will see depends on the previous chapter</p>
 <p>If you followed <a href="../030-your-first-trade/">Your First Trade</a>, the exchange
@@ -8923,9 +8952,9 @@ Viewer) use behind the scenes; it cannot log in to the Trading GUI.</p>
    can be connected only once at a time, and the Trading GUI counts. Then open
    <a href="http://localhost:8093">http://localhost:8093</a>, paste <code>TRADER01</code>'s key and click <strong>Connect</strong>. If
    the key is wrong or from an older configuration, you stay on the login
-   screen; look it up again as above. You land in the <strong>Trading Workspace</strong>: a price chart, a depth
-   ladder (the order book, best prices in the middle), an order ticket and a
-   blotter of your working orders.</li>
+   screen; look it up again as above. You land in the <strong>Trading Workspace</strong>:
+   a price chart, a depth ladder (the order book, best prices in the middle), an order ticket
+   and a blotter of your working orders.</li>
 <li>Open the Order Book Viewer at <a href="http://localhost:8094">http://localhost:8094</a> in a second window,
    on the same symbol.</li>
 <li>In the ticket, choose <strong>Limit</strong>, enter a quantity and a price below the
@@ -8957,12 +8986,14 @@ switch. Log in as <code>MM01</code> for the market maker's quote management.</p>
   exchange is stopped or restarting. Check <code>./edumatcher.sh status</code>.</li>
 </ul>
 <h2 id="where-to-go-next">Where to go next<a class="headerlink" href="#where-to-go-next" title="Permanent link">&para;</a></h2>
-<p>Each application has its own chapter in the Participant Guide (<a href="../../../participant-guide/part-6-front-ends/010-trading-info-terminal/">TapeDeck</a>,
-the <a href="../../../participant-guide/part-6-front-ends/020-trading-platform-gui/">Trading GUI</a>
+<p>Each application has its own chapter. The Participant Guide covers
+<a href="../../../participant-guide/part-6-front-ends/010-trading-info-terminal/">TapeDeck</a>,
+the <a href="../../../participant-guide/part-6-front-ends/020-trading-platform-gui/">Trading GUI</a>,
 the <a href="../../../participant-guide/part-6-front-ends/030-order-book-gui/">Order Book Viewer</a>
-and the <a href="../../../participant-guide/part-6-front-ends/040-clearing-gui/">Clearing GUI</a>) and the Operator's Guide covers the
+and the <a href="../../../participant-guide/part-6-front-ends/040-clearing-gui/">Clearing GUI</a>; the Operator's Guide covers the
 <a href="../../../operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console/">Log Operator Console</a>,
-the <a href="../../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard/">Operator Dashboard</a>
+the <a href="../../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard/">Operator Dashboard</a>,
+the <a href="../../../operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui/">Audit GUI</a>
 and the <a href="../../../operator-setup/part-2-configure/030-config-gui/">Configuration GUI</a>.
 Part II of this guide continues with
 <a href="../../part-2-next-steps/010-run-a-trading-session/">Run a Trading Session</a>.</p>

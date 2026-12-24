@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8995,12 +9023,14 @@
 <h1 id="configuring-starting-up">Configuring &amp; Starting Up<a class="headerlink" href="#configuring-starting-up" title="Permanent link">&para;</a></h1>
 <h2 id="objective">Objective<a class="headerlink" href="#objective" title="Permanent link">&para;</a></h2>
 <p>By the end of this chapter you will have a working exchange with at least one
-gateway and three tradeable symbols, ready to accept orders.
-In addition you have become familiar with the three tools:</p>
+gateway and three tradeable symbols, ready to accept orders. You will also know
+the three configuration tools:</p>
 <ul>
-<li><strong><code>pm-config-gen</code></strong> used to automatically generate configuration file based on options and flags. </li>
-<li><strong><code>pm-cverifier</code></strong>  used to verify an existing (possibly hand-crafterd) configuration file for errors or missing settings</li>
-<li><strong><code>pm-config-deploy</code></strong> used to compile a verified configuration file and install it as the artifact <code>pm-engine</code>/<code>pm-scheduler</code> actually read</li>
+<li><strong><code>pm-config-gen</code></strong> generates a configuration file from command-line options.</li>
+<li><strong><code>pm-cverifier</code></strong> checks a configuration file, generated or hand-written,
+  for errors and missing settings.</li>
+<li><strong><code>pm-config-deploy</code></strong> compiles a configuration file and installs it as the
+  artifact that <code>pm-engine</code>, <code>pm-scheduler</code> and every other process read.</li>
 </ul>
 <div class="admonition abstract">
 <p class="admonition-title">Background reading</p>
@@ -9087,10 +9117,10 @@ expressed this way.</p>
 price-collar checks. Without them a symbol has no reference and its collar
 is never enforced, which is exactly the trap Chapter 11 Exercise 2 depends
 on avoiding.</p>
-<p>Keys the engine does not recognise (<code>tick_size</code>, <code>last_price</code>,
-<code>description</code> on a <em>symbol</em>) are silently ignored rather than rejected, so
-a typo here fails quietly. <code>pm-cverifier</code> in Exercise 3 is how you catch
-that.</p>
+<p>A key EduMatcher does not know (<code>tick_size</code>, <code>last_price</code>, <code>description</code>
+on a <em>symbol</em>) is an error, not something it skips: <code>pm-cverifier</code> in
+Exercise 3 reports it as <code>S121</code> with a suggestion, and <code>pm-config-deploy</code>
+refuses the file, so a typo cannot go unnoticed.</p>
 </div>
 <p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v14H5V5z"/></svg></span> <strong>Checkpoint:</strong> file saved, YAML is valid (no tabs!).</p>
 <p>This file is only the <strong>authored source</strong>: nothing reads it yet. <code>pm-engine</code>
@@ -9110,13 +9140,14 @@ scaffold a configuration. Try generating an equivalent config:</p>
 <a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span>--sessions-enabled<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span>--output<span class="w"> </span>generated.yaml<span class="w"> </span>--force
 </code></pre></div>
-<p>This writes <code>generated.yaml</code> beside your hand-written file, it does <strong>not</strong>
-replace it, with:</p>
+<p>This writes <code>generated.yaml</code> beside your hand-written file, which it does
+<strong>not</strong> replace. The new file has:</p>
 <ul>
 <li>Three symbols (AAPL, MSFT, TSLA) with 2-decimal tick precision.</li>
 <li>Two trader gateways and two admin gateways (one for each operator client).</li>
 <li>Static and dynamic price collars pre-configured.</li>
-<li>Session schedule enabled (PRE_OPEN → CONTINUOUS → CLOSED).</li>
+<li>Sessions enabled, so the exchange follows a trading day from <code>PRE_OPEN</code> to
+  <code>CLOSED</code>.</li>
 </ul>
 <p>Inspect the generated file:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>cat<span class="w"> </span>generated.yaml
@@ -9125,9 +9156,8 @@ replace it, with:</p>
 matter. The generated file spells out many settings you left to their
 defaults, with a comment on each: a good way to discover what can be
 configured. And it has <strong>no reference prices</strong> (<code>last_buy_price</code> /
-<code>last_sell_price</code>): <code>pm-config-gen</code> cannot know what a stock is worth, and the
-verifier warns about it (<code>C001</code>): run <code>pm-cverifier generated.yaml</code> once you
-have met the verifier in the next exercise. Price collars and
+<code>last_sell_price</code>), because <code>pm-config-gen</code> cannot know what a stock is worth.
+The verifier warns about that (<code>C001</code>), as you will see in the next exercise. Price collars and
 several later exercises need those prices, so <strong>keep using your hand-written
 <code>engine_config.yaml</code></strong> for the rest of the training; <code>generated.yaml</code> is for
 reference.</p>
@@ -9146,7 +9176,9 @@ reference.</p>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span>--enforce-mm-obligations<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span>--output<span class="w"> </span>mm-example.yaml<span class="w"> </span>--force
 </code></pre></div></p>
-<p>Chapter 02 explains what a market maker needs in the configuration.</p>
+<p>This file is a draft: each market maker's starting quote is written
+without prices, and <code>pm-config-deploy</code> refuses it until they are filled
+in. Chapter 02 shows both ways to do that.</p>
 </div>
 <p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v14H5V5z"/></svg></span> <strong>Checkpoint:</strong> <code>generated.yaml</code> has the same three symbols and four participants as your hand-written <code>engine_config.yaml</code>.</p>
 <h2 id="exercise-3-validate-the-config-with-pm-cverifier">Exercise 3: Validate the Config with pm-cverifier<a class="headerlink" href="#exercise-3-validate-the-config-with-pm-cverifier" title="Permanent link">&para;</a></h2>
@@ -9198,7 +9230,7 @@ expect, so its verdict is <code>WARN</code> and its exit code <code>1</code>.</p
 </ul>
 <p>Where are the missing admin gateways? The verifier works in layers (YAML
 syntax, then the schema of every field (<code>S</code> codes), then the rules <em>between</em>
-fields (<code>M</code> codes), then completeness advice (<code>C</code> codes)) and it stops after
+fields (<code>M</code> codes), then completeness advice (<code>C</code> codes)). It stops after
 the first layer that finds an error, because later checks would be judging a
 file it already knows is broken. Fix <code>tick_decimals</code> and run it again: now
 you see</p>
@@ -9577,8 +9609,8 @@ content-digest error and the source-staleness warning fire for real, and can
 state which of the two blocks startup and which only warns.</p>
 <h2 id="exercise-13-weekday-weekend-holiday-scheduling">Exercise 13: Weekday / weekend / holiday scheduling<a class="headerlink" href="#exercise-13-weekday-weekend-holiday-scheduling" title="Permanent link">&para;</a></h2>
 <p>Exercise 2's <code>--sessions-enabled</code> config (and your hand-written one) used the
-built-in default schedule: the same five times every day, Monday through Friday, with
-Saturday, Sunday and bank holidays all <code>CLOSED</code>. Real exchanges are rarely
+built-in default schedule: the same five times every day, Monday through
+Friday, with Saturday, Sunday and bank holidays all <code>CLOSED</code>. Real exchanges are rarely
 that uniform: some run a short Friday, some trade weekends, and all of them
 close (or shorten hours) on bank holidays that fall on an otherwise-ordinary
 weekday. <code>pm-config-gen</code> can generate all three variations, and this

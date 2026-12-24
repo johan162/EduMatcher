@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -6219,7 +6247,7 @@
   <a href="#the-ack-sent-before-the-book-ever-sees-the-order" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The ACK — sent before the book ever sees the order
+        The ACK: sent before the book ever sees the order
       
     </span>
   </a>
@@ -6242,7 +6270,7 @@
   <a href="#outcome-1-the-order-rests-our-scenario" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Outcome 1 — the order rests (our scenario)
+        Outcome 1: the order rests (our scenario)
       
     </span>
   </a>
@@ -6253,7 +6281,7 @@
   <a href="#outcome-2-a-crossing-order-worked-example" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Outcome 2 — a crossing order (worked example)
+        Outcome 2: a crossing order (worked example)
       
     </span>
   </a>
@@ -6292,7 +6320,7 @@
   <a href="#what-happens-at-shutdown-and-it-is-not-removal" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What happens at shutdown — and it is not removal
+        What happens at shutdown: and it is not removal
       
     </span>
   </a>
@@ -8967,12 +8995,12 @@
 <li>Every check the engine runs before an order can rest or trade, in the
   order it runs them, with the code that runs them</li>
 <li>How the engine's <code>ACK</code> finds its way back to the <em>one</em> gateway that sent
-  the order — there is no per-connection routing table, just a topic
+  the order: there is no per-connection routing table, just a topic
   string</li>
-<li>What actually happens to the order inside <code>OrderBook.process()</code> —
-  resting, partial fill, full fill — with a worked numeric example</li>
+<li>What actually happens to the order inside <code>OrderBook.process()</code>
+  (resting, partial fill, full fill) with a worked numeric example</li>
 <li>Exactly when a <code>TIF=DAY</code> order leaves the book: on a fill, on an
-  explicit cancel, on the scheduled session close — and, separately, what
+  explicit cancel, on the scheduled session close, and, separately, what
   happens (and does <strong>not</strong> happen) to it across a process restart</li>
 <li>Where to look first when something about an order's fate is unclear</li>
 </ul>
@@ -8981,13 +9009,13 @@
 <p class="admonition-title">What is covered</p>
 <p>This page walks one concrete case end to end: gateway <code>TRADER01</code> submits
 <code>NEW BUY 100 AAPL LIMIT @150.00</code> while the session is <code>CONTINUOUS</code>. Every
-code snippet below is taken from the real files (line numbers omitted —
+code snippet below is taken from the real files (line numbers omitted:
 they drift; the surrounding context does not). Nothing here is
 simplified into a lie; where a snippet is trimmed for length, the
 omission is marked and the full function is named so you can go read it.</p>
 </div>
 <p>The goal is to make it boring. An exchange matching engine sounds like it
-should be full of clever tricks. It mostly is not — it is a long, explicit
+should be full of clever tricks. It mostly is not: it is a long, explicit
 checklist, run in a fixed order, each step small enough to hold in your head.
 The complexity is in the <em>number</em> of steps, not in any single one of them.</p>
 <h2 id="the-moving-parts">The moving parts<a class="headerlink" href="#the-moving-parts" title="Permanent link">&para;</a></h2>
@@ -9004,9 +9032,9 @@ The complexity is in the <em>number</em> of steps, not in any single one of them
     PUSH1 -- "order.new / order.cancel / ..." --&gt; PULL
     PUB -- "order.ack.TRADER01 / order.fill.TRADER01 / ..." --&gt; SUB1</code></pre>
 <ul>
-<li><strong>PULL (<code>:5555</code>)</strong> — every gateway process <code>connect()</code>s a PUSH socket to it
+<li><strong>PULL (<code>:5555</code>)</strong>: every gateway process <code>connect()</code>s a PUSH socket to it
   and sends commands <em>in</em>. Many gateways, one engine, one-way traffic.</li>
-<li><strong>PUB (<code>:5556</code>)</strong> — the engine broadcasts <em>everything</em> it does. Every
+<li><strong>PUB (<code>:5556</code>)</strong>: the engine broadcasts <em>everything</em> it does. Every
   gateway <code>connect()</code>s a SUB socket and filters, by topic prefix, for only
   the events addressed to the gateway ids it is currently serving.</li>
 </ul>
@@ -9023,7 +9051,7 @@ The complexity is in the <em>number</em> of steps, not in any single one of them
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">sock</span><span class="o">.</span><span class="n">bind</span><span class="p">(</span><span class="n">addr</span><span class="p">)</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="k">return</span> <span class="n">CausalPublisher</span><span class="p">(</span><span class="n">SequencedPublisher</span><span class="p">(</span><span class="n">sock</span><span class="p">))</span>
 </code></pre></div>
-<p>A message is two frames of <strong>content</strong> — a topic string and a JSON payload —
+<p>A message is two frames of <strong>content</strong> (a topic string and a JSON payload)
 followed by one <strong>envelope</strong> frame that describes the message rather than
 carries it:</p>
 <table>
@@ -9068,7 +9096,7 @@ thing to know is that <code>decode()</code> ignores it entirely.</p>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>    <span class="n">payload</span> <span class="o">=</span> <span class="n">_loads</span><span class="p">(</span><span class="n">frames</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>    <span class="k">return</span> <span class="n">topic</span><span class="p">,</span> <span class="n">payload</span>
 </code></pre></div>
-<p>Keep that shape in mind — <code>(topic, payload)</code> — it is the unit everything
+<p>Keep that shape in mind: <code>(topic, payload)</code>; it is the unit everything
 below is built from. The envelope never changes it; <code>decode</code> reads frames 0
 and 1 and stops, so every consumer written before the envelope existed still
 works unmodified.</p>
@@ -9077,11 +9105,11 @@ works unmodified.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>NEW|SYM=AAPL|SIDE=BUY|QTY=100|PRICE=150.00|TIF=DAY|TYPE=LIMIT
 </code></pre></div>
 <p>Session state is <code>CONTINUOUS</code>. AAPL's book currently has no resting bids and
-one resting ask at 150.50 for 200 shares. This order does not cross — it
+one resting ask at 150.50 for 200 shares. This order does not cross: it
 will rest. <a href="#handing-the-order-to-the-book">Handing the order to the book</a> below re-runs the same order at a price that <em>does</em>
 cross, to show a partial fill too.</p>
 <h2 id="from-keystroke-to-the-engines-doorstep">From keystroke to the engine's doorstep<a class="headerlink" href="#from-keystroke-to-the-engines-doorstep" title="Permanent link">&para;</a></h2>
-<p><code>pm-alf-gwy</code> parses the ALF text line, builds an <code>Order</code>, and pushes it —
+<p><code>pm-alf-gwy</code> parses the ALF text line, builds an <code>Order</code>, and pushes it:
 there is no engine-visible difference between an order that arrived over
 ALF, BALF, REST, or from <code>pm-alf-console</code> directly; they all end up as the
 same <code>order.new</code> PULL message.</p>
@@ -9102,12 +9130,12 @@ same <code>order.new</code> PULL message.</p>
 <ul>
 <li><strong><code>gateway_id</code> comes from the session, not from the wire fields.</strong> A
   client cannot claim to be a different gateway than the one it
-  authenticated as — <code>_require_gw(session)</code> raises if the session never
-  completed <code>HELLO</code>. This is the fact the ACK routing in <a href="#the-ack-sent-before-the-book-ever-sees-the-order">The ACK — sent before the book ever sees the order</a> depends
+  authenticated as: <code>_require_gw(session)</code> raises if the session never
+  completed <code>HELLO</code>. This is the fact the ACK routing in <a href="#the-ack-sent-before-the-book-ever-sees-the-order">The ACK: sent before the book ever sees the order</a> depends
   on.</li>
 <li><strong>Price is already converted to ticks</strong> (<code>self._ticks(...)</code>) before the
   order ever leaves the gateway process. The engine never does float
-  arithmetic on a price — see <code>docs-design/EduMatcher-Requirements.md</code>
+  arithmetic on a price; see <code>docs-design/EduMatcher-Requirements.md</code>
   section 15.2 if you want the full story on ticks vs. display money.</li>
 </ul>
 <p><code>_send_to_engine</code> is a thin wrapper around the PUSH socket:</p>
@@ -9117,14 +9145,14 @@ same <code>order.new</code> PULL message.</p>
 </code></pre></div>
 <p><strong>This send is where the causal chain begins.</strong> <code>make_pusher</code> returns a
 <code>CausalPusher</code>, which appends an envelope frame carrying a fresh <code>msg_id</code>
-(a ULID), no <code>causation_id</code> — nothing on the bus caused this, the trader
-typed it — and a <code>correlation_id</code> equal to its own <code>msg_id</code>. Everything the
+(a ULID), no <code>causation_id</code> (nothing on the bus caused this, the trader
+typed it) and a <code>correlation_id</code> equal to its own <code>msg_id</code>. Everything the
 engine publishes in response will cite that id and carry that chain, which
 is what makes "show me everything this submission caused" a lookup rather
 than a reconstruction. The gateway code above does not mention any of it:
 wrapping the socket is what stops every client process having to
 remember. See <code>models/envelope.py</code> and
-<a href="../../part-1-architecture/010-architecture-overview/#causal-envelope">Architecture — Causal envelope</a>.</p>
+<a href="../../part-1-architecture/010-architecture-overview/#causal-envelope">Architecture: Causal envelope</a>.</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant T as TRADER01 (client)
     participant GW as pm-alf-gwy
@@ -9154,20 +9182,20 @@ run maintenance, repeat.</p>
 <a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_run_maintenance</span><span class="p">()</span>
 </code></pre></div>
 <p><code>_echo_command</code> re-publishes the command onto the PUB socket before it is
-handled, so the audit trail holds the request ahead of its ACK — and holds it
+handled, so the audit trail holds the request ahead of its ACK, and holds it
 even if the engine dies while handling it. A read query (a <code>*_request</code> topic)
 is not echoed, so its reply is not attributed to it: a reply citing a message
 nobody recorded would look exactly like one whose cause was lost.</p>
 <p>The <code>set_cause</code>/<code>clear_cause</code> pair is the entire causality mechanism on the
-engine side. While a cause is set, <strong>everything</strong> published — the ACK, the fills,
-the trade print, a cascade of OCO cancels — is attributed to this message
+engine side. While a cause is set, <strong>everything</strong> published (the ACK, the fills,
+the trade print, a cascade of OCO cancels) is attributed to this message
 and inherits its chain, without a single publish site knowing. Three things
 about that are worth understanding rather than skimming:</p>
 <ul>
 <li><strong><code>decode()</code> still reads only frames 0 and 1.</strong> The envelope rides behind
   them, so nothing downstream of the payload changed.</li>
 <li><strong>The <code>finally</code> is load-bearing.</strong> If a handler raises, the cause must be
-  cleared anyway — otherwise <code>_run_maintenance()</code> below, which has no
+  cleared anyway: otherwise <code>_run_maintenance()</code> below, which has no
   external cause at all, would publish scheduler ticks and circuit-breaker
   trips attributed to an order that had already failed.</li>
 <li><strong>This is safe only because the loop is single-threaded.</strong> Exactly one
@@ -9179,7 +9207,7 @@ about that are worth understanding rather than skimming:</p>
 it declares <code>causation_id = null</code>, which is the engine positively stating
 that it decided this by itself.</p>
 <p><code>_dispatch_pull_message</code> is a plain <code>if/elif</code> chain from topic string to
-handler method — no registry, no magic, just a long ladder:</p>
+handler method: no registry, no magic, just a long ladder:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># engine/main.py — _dispatch_pull_message (trimmed)</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">try</span><span class="p">:</span>
 <a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="k">if</span> <span class="n">topic</span> <span class="o">==</span> <span class="n">TOPIC_ORDER_NEW</span><span class="p">:</span>
@@ -9200,7 +9228,7 @@ handler method — no registry, no magic, just a long ladder:</p>
 <p>The <code>try/except</code> around the whole ladder is deliberate: one malformed or
 unexpected payload must never take the process down, and it must never
 leave the submitting gateway simply waiting forever for an ACK that will
-never come — <code>_reject_after_error</code> sends a <code>REJECTED</code> with
+never come; <code>_reject_after_error</code> sends a <code>REJECTED</code> with
 <code>code=INTERNAL_ERROR</code> so the caller's wait always terminates in <em>something</em>.</p>
 <p>Our message matches <code>TOPIC_ORDER_NEW</code>, so <code>_handle_new_order(payload)</code> runs
 next. Everything from here to "resting or trading" happens inside that one
@@ -9236,20 +9264,20 @@ order, each with the real check.</p>
     K2 -- "no" --&gt; L["ACCEPT: send ACK (see The ACK)"]
     L --&gt; M["book.process(order) (see Handing the order to the book)"]</code></pre>
 <p>The code, one gate at a time:</p>
-<p><strong>Gate 1 — gateway connected and allowed.</strong></p>
+<p><strong>Gate 1: gateway connected and allowed.</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">ok</span><span class="p">,</span> <span class="n">reason</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_gateway_status</span><span class="p">(</span><span class="n">order</span><span class="o">.</span><span class="n">gateway_id</span><span class="p">)</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">if</span> <span class="ow">not</span> <span class="n">ok</span><span class="p">:</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_reject</span><span class="p">(</span><span class="n">gateway_id</span><span class="o">=</span><span class="n">order</span><span class="o">.</span><span class="n">gateway_id</span><span class="p">,</span> <span class="n">order_id</span><span class="o">=</span><span class="n">order</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
 <a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>                  <span class="n">code</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_gateway_reject_code</span><span class="p">(</span><span class="n">reason</span><span class="p">),</span> <span class="n">reason</span><span class="o">=</span><span class="n">reason</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="k">return</span>
 </code></pre></div>
-<p><strong>Gate 2 — symbol allowlist.</strong></p>
+<p><strong>Gate 2: symbol allowlist.</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_allowed_symbols</span> <span class="ow">and</span> <span class="n">order</span><span class="o">.</span><span class="n">symbol</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_allowed_symbols</span><span class="p">:</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_reject</span><span class="p">(</span><span class="o">...</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="s2">"UNKNOWN_SYMBOL"</span><span class="p">,</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>                  <span class="n">reason</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Symbol not configured: </span><span class="si">{</span><span class="n">order</span><span class="o">.</span><span class="n">symbol</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
 <a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="k">return</span>
 </code></pre></div>
-<p><strong>Gate 3 — boundary validation</strong>, all in one place
+<p><strong>Gate 3: boundary validation</strong>, all in one place
 (<code>_validate_new_order</code>), run <em>before</em> any ACK so a malformed order never
 reaches the book:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="c1"># engine/main.py — _validate_new_order (trimmed)</span>
@@ -9272,33 +9300,33 @@ already applied before sending: which of <code>price</code>, <code>stop_price</c
 and <code>trail_offset</code> each order type needs, may carry, or must not carry. The
 engine applies it again as the backstop for every transport, to OCO and combo
 legs too, so a mistake gets the same <code>reject_code</code> however it arrives.</p>
-<p>Our order is <code>LIMIT</code>, <code>quantity=100</code>, <code>price=15000</code> ticks — every check
+<p>Our order is <code>LIMIT</code>, <code>quantity=100</code>, <code>price=15000</code> ticks: every check
 here passes.</p>
-<p><strong>Gate 4 — session gating.</strong></p>
+<p><strong>Gate 4: session gating.</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sessions_enabled</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">accepts_orders</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_session_state</span><span class="p">):</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_reject</span><span class="p">(</span><span class="o">...</span><span class="p">,</span> <span class="n">code</span><span class="o">=</span><span class="s2">"MARKET_CLOSED"</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="s2">"Market is closed"</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    <span class="k">return</span>
 </code></pre></div>
 <p>Session is <code>CONTINUOUS</code>, which <code>accepts_orders()</code> allows.</p>
-<p><strong>Gate 5 — ATO/ATC window.</strong> <code>TIF=DAY</code> skips both of these gates outright
+<p><strong>Gate 5: ATO/ATC window.</strong> <code>TIF=DAY</code> skips both of these gates outright
 (they only fire for <code>TIF=ATO</code> outside <code>OPENING_AUCTION</code> and <code>TIF=ATC</code>
 outside <code>CLOSING_AUCTION</code>).</p>
-<p><strong>Gate 6 — halt check.</strong> AAPL is not halted, so this falls straight
+<p><strong>Gate 6: halt check.</strong> AAPL is not halted, so this falls straight
 through.</p>
-<p><strong>Gate 7 — price collar.</strong> If a collar is configured for AAPL,
+<p><strong>Gate 7: price collar.</strong> If a collar is configured for AAPL,
 <code>validate_collar</code> compares 150.00 against the reference price and the
 configured band. Assume it passes.</p>
-<p><strong>Gate 8 — no-match-phase rejection.</strong> Only bites <code>MARKET</code>/<code>FOK</code>/<code>IOC</code>
+<p><strong>Gate 8: no-match-phase rejection.</strong> Only bites <code>MARKET</code>/<code>FOK</code>/<code>IOC</code>
 orders when <code>do_match</code> is <code>False</code> (auction phase or halted symbol forcing
 LIMIT-only resting). Our order is <code>LIMIT</code>, so this is a no-op either way.</p>
-<p><strong>Gate 9 — a trailing stop needs something to trail.</strong> A <code>TRAILING_STOP</code> with
+<p><strong>Gate 9: a trailing stop needs something to trail.</strong> A <code>TRAILING_STOP</code> with
 no explicit stop price, on a symbol that has not traded yet, is refused with
 <code>MISSING_FIELD</code>. Not our case.</p>
 <p>The source numbers these checks <code>[1]</code>–<code>[10]</code> in comments (the book-creation
 step is <code>[3]</code>), and runs one more before them all: a payload that does not
 even build an <code>Order</code> is refused with <code>MALFORMED_MESSAGE</code>.</p>
 <p>Every gate passed. The order is now <strong>accepted</strong>.</p>
-<h2 id="the-ack-sent-before-the-book-ever-sees-the-order">The ACK — sent before the book ever sees the order<a class="headerlink" href="#the-ack-sent-before-the-book-ever-sees-the-order" title="Permanent link">&para;</a></h2>
+<h2 id="the-ack-sent-before-the-book-ever-sees-the-order">The ACK: sent before the book ever sees the order<a class="headerlink" href="#the-ack-sent-before-the-book-ever-sees-the-order" title="Permanent link">&para;</a></h2>
 <p>This is the detail most people expect to be complicated and is not: the ACK
 is built and published <em>before</em> <code>book.process()</code> runs at all (for every
 order type but <code>FOK</code>, see the caveat below).</p>
@@ -9326,7 +9354,7 @@ order type but <code>FOK</code>, see the caveat below).</p>
 <a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a><span class="p">])</span>
 </code></pre></div>
 <p><strong>How does the engine know which gateway to answer?</strong> It doesn't look
-anything up — <code>order.gateway_id</code> is already <code>"TRADER01"</code>, carried in the
+anything up; <code>order.gateway_id</code> is already <code>"TRADER01"</code>, carried in the
 payload since <a href="#from-keystroke-to-the-engines-doorstep">From keystroke to the engine's doorstep</a> (<code>self._require_gw(session)</code>), and it becomes half
 of the outbound <em>topic string</em>: <code>order.ack.TRADER01</code>. There is no
 per-connection socket or address to remember on the engine side at all.</p>
@@ -9334,7 +9362,7 @@ per-connection socket or address to remember on the engine side at all.</p>
 <em>not</em> contain: anything about correlation. The <code>send_multipart</code> call goes
 through the <code>CausalPublisher</code> wrapper, which stamps <code>causation_id</code> = the
 submitting message's <code>msg_id</code> from the cause <a href="#the-engines-front-door">The engine's front door</a> set. So the ACK
-answers a specific <em>message</em>, not merely a gateway — which matters the
+answers a specific <em>message</em>, not merely a gateway, which matters the
 moment a trader has two orders in flight and both acks route to the same
 topic. Before the envelope this had to be inferred by matching <code>order_id</code>
 between the submission and the ack; now the engine states it.</p>
@@ -9353,7 +9381,7 @@ subscriber side</strong>, not by the publisher picking a destination:</p>
 those topic strings. The engine's PUB socket broadcasts to <em>every</em> gateway
 process indiscriminately; each one's SUB socket silently drops anything that
 does not match one of its subscribed prefixes. <code>MM01</code>'s gateway process
-never even receives <code>order.ack.TRADER01</code> — ZeroMQ filters it at the network
+never even receives <code>order.ack.TRADER01</code>: ZeroMQ filters it at the network
 layer before it reaches Python.</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant E as pm-engine (PUB :5556)
@@ -9414,13 +9442,13 @@ until either side runs out.</p>
 <p>That's the entire matching algorithm for a LIMIT order: <strong>peek, compare
 price, fill the smaller of the two remaining quantities, repeat.</strong> No
 special cases beyond price-time priority (best price first, then arrival
-order at a tied price — see the heap key in <code>_rest</code> below) and self-match
-prevention (skipped here for brevity — see
+order at a tied price; see the heap key in <code>_rest</code> below) and self-match
+prevention (skipped here for brevity; see
 <a href="../../part-1-architecture/020-guided-tour/#the-first-match-how-two-orders-become-a-trade">The First Match</a>
 for the full sweep including SMP).</p>
-<h3 id="outcome-1-the-order-rests-our-scenario">Outcome 1 — the order rests (our scenario)<a class="headerlink" href="#outcome-1-the-order-rests-our-scenario" title="Permanent link">&para;</a></h3>
+<h3 id="outcome-1-the-order-rests-our-scenario">Outcome 1: the order rests (our scenario)<a class="headerlink" href="#outcome-1-the-order-rests-our-scenario" title="Permanent link">&para;</a></h3>
 <p>AAPL's best ask is 150.50; our bid is 150.00. <code>150.50 &gt; 150.00</code>, so the very
-first price check in <code>_sweep</code> breaks the loop immediately — nothing trades.
+first price check in <code>_sweep</code> breaks the loop immediately: nothing trades.
 Back in <code>_match_limit</code>, <code>order.remaining_qty</code> is still 100, so it rests:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="c1"># engine/order_book.py — _rest (trimmed)</span>
 <a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">_rest</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">order</span><span class="p">:</span> <span class="n">Order</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -9443,21 +9471,21 @@ Back in <code>_match_limit</code>, <code>order.remaining_qty</code> is still 100
 <em>highest</em> price first) or <code>(price, arrival_seq)</code> for asks (lowest price
 first), plus two dict lookups (<code>_order_index</code>, <code>_entry_index</code>) so a later
 <code>CANCEL</code>/<code>AMEND</code> can find it in O(1) instead of scanning a heap.</p>
-<p><code>book.process</code> returns <code>trades=[]</code>, <code>events=[]</code> — nothing to publish. The
+<p><code>book.process</code> returns <code>trades=[]</code>, <code>events=[]</code>: nothing to publish. The
 book is now dirty (marked via <code>self._mark_dirty(order.symbol)</code>) and will
 appear in the next throttled <code>book.AAPL</code> snapshot.</p>
-<h3 id="outcome-2-a-crossing-order-worked-example">Outcome 2 — a crossing order (worked example)<a class="headerlink" href="#outcome-2-a-crossing-order-worked-example" title="Permanent link">&para;</a></h3>
-<p>Suppose instead <code>TRADER01</code> had bid <strong>150.50 for 50 shares</strong> — at or above
+<h3 id="outcome-2-a-crossing-order-worked-example">Outcome 2: a crossing order (worked example)<a class="headerlink" href="#outcome-2-a-crossing-order-worked-example" title="Permanent link">&para;</a></h3>
+<p>Suppose instead <code>TRADER01</code> had bid <strong>150.50 for 50 shares</strong>, at or above
 the resting ask. <code>_sweep</code>'s price check now passes (<code>150.50</code> is not
 <code>&gt; 150.50</code>), so it fills:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>fill_qty = min(50, 200) = 50
 <a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>_apply_fill(aggressor=bid, resting=ask@150.50, fill_qty=50, price=150.50, ...)
 </code></pre></div>
-<p><code>_apply_fill</code> (not reproduced in full — see <code>order_book.py</code>) does three
+<p><code>_apply_fill</code> (not reproduced in full; see <code>order_book.py</code>) does three
 things: creates a <code>Trade</code>, decrements both orders' <code>remaining_qty</code>, and sets
 each order's <code>status</code> (<code>FILLED</code> if <code>remaining_qty</code> hits zero, <code>PARTIAL</code>
-otherwise). The aggressor's <code>remaining_qty</code> is now 0 — the loop exits
-because <code>aggressor.remaining_qty &gt; 0</code> is false — and since it is not
+otherwise). The aggressor's <code>remaining_qty</code> is now 0 (the loop exits
+because <code>aggressor.remaining_qty &gt; 0</code> is false), and since it is not
 <code>&gt; 0</code>, <code>_match_limit</code> does <strong>not</strong> rest it. The resting ask had 200 shares
 and is now down to 150, still resting with <code>status=PARTIAL</code>.</p>
 <pre class="mermaid"><code>sequenceDiagram
@@ -9472,17 +9500,17 @@ and is now down to 150, still resting with <code>status=PARTIAL</code>.</p>
     Agg--&gt;&gt;Agg: remaining_qty 50 -&gt; 0, status=FILLED
     Note over Agg,Rest: aggressor remaining_qty == 0 -&gt; loop exits, not rested</code></pre>
 <p><code>trades</code> now has one <code>Trade</code>, <code>events</code> has both <code>Order</code> objects (the filled
-aggressor and the partially-filled resting order) — <a href="#publishing-what-happened">Publishing what happened</a> covers what
+aggressor and the partially-filled resting order): <a href="#publishing-what-happened">Publishing what happened</a> covers what
 happens to them next.</p>
 <h2 id="publishing-what-happened">Publishing what happened<a class="headerlink" href="#publishing-what-happened" title="Permanent link">&para;</a></h2>
 <p>Back in <code>_handle_new_order</code>, <code>trades</code> and <code>events</code> (every order whose status
 just changed) go to <code>_publish_dispatch</code>. Every path that matches calls the
-same method -- a quote, a combo child, an OCO leg, an amend that crosses, an
-auction uncross -- so what a participant is told cannot depend on how the
+same method (a quote, a combo child, an OCO leg, an amend that crosses, an
+auction uncross), so what a participant is told cannot depend on how the
 order that hit them arrived. The important subtlety is deduplication: a
 single aggressive order that sweeps several price levels appears <strong>once per
 level</strong> in <code>events</code>, each occurrence carrying the same order object with its
-<em>final</em>, cumulative state — so a naive loop would publish the same fill
+<em>final</em>, cumulative state, so a naive loop would publish the same fill
 several times with the wrong quantity split. Each order is handled once:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="c1"># engine/main.py — _publish_dispatch (trimmed)</span>
 <a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="n">executed</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_executions</span><span class="p">(</span><span class="n">trades</span><span class="p">)</span>   <span class="c1"># order_id -&gt; qty, VWAP, trade ids, flag</span>
@@ -9504,12 +9532,12 @@ several times with the wrong quantity split. Each order is handled once:</p>
 <a id="__codelineno-19-18" name="__codelineno-19-18" href="#__codelineno-19-18"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_publish_trade</span><span class="p">(</span><span class="n">trade</span><span class="p">)</span>        <span class="c1"># trade.executed + both sides' positions</span>
 </code></pre></div>
 <p><strong><code>fill_qty</code> is "matched in this dispatch," not <code>evt.quantity - evt.remaining_qty</code>.</strong>
-The obvious formula is the order's <em>cumulative</em> fill since it first rested — correct
+The obvious formula is the order's <em>cumulative</em> fill since it first rested: correct
 only the first time an order fills, and silently wrong (reporting the running total
 again) the second time a resting order is hit. <code>order.fill.fill_qty</code> is specified as
 quantity matched in <em>this</em> event, not cumulatively (<code>spec/messages/order.yaml</code>), so
 <code>_executions(trades)</code> builds the per-order increment directly from this
-dispatch's own <code>trades</code> list instead — the sum of every trade in <code>trades</code> that named
+dispatch's own <code>trades</code> list instead: the sum of every trade in <code>trades</code> that named
 this order as either side. This needs no "before" state and is correct for a first
 fill, a second hit on a still-resting order, and everything in between.</p>
 <p><code>_publish_trade</code> is the single fan-out point for a trade: it broadcasts the
@@ -9518,10 +9546,10 @@ position ledgers (<code>_update_position</code>), feeds the drop-copy relay if o
 attached, and checks whether this print should trip a circuit breaker. This
 is the <em>only</em> place any of those four things happen, regardless of whether
 the trade came from a plain NEW order, a quote leg, a combo child, an OCO
-leg, or an auction uncross — one path, four side effects, always in that
+leg, or an auction uncross: one path, four side effects, always in that
 order.</p>
-<p>Every one of those messages — the ACK from <a href="#the-ack-sent-before-the-book-ever-sees-the-order">The ACK — sent before the book ever sees the order</a>, each <code>order.fill</code>,
-the <code>trade.executed</code> print, the drop-copy relay — carries the same
+<p>Every one of those messages, the ACK from <a href="#the-ack-sent-before-the-book-ever-sees-the-order">The ACK: sent before the book ever sees the order</a>, each <code>order.fill</code>,
+the <code>trade.executed</code> print, the drop-copy relay, carries the same
 <code>correlation_id</code>, because all of them are published inside the dispatch
 window <a href="#the-engines-front-door">The engine's front door</a> opened. One aggressive order that sweeps four price levels
 produces a dozen messages across five topics and two gateways, and they are
@@ -9529,13 +9557,13 @@ one <code>WHERE correlation_id = ?</code> away from each other. That is the payo
 attributing at the socket rather than at the publish site: the fan-out did
 not have to thread anything through to get it.</p>
 <p>Note also what this does <em>not</em> claim. The counterparty's <code>order.fill</code> is
-caused by <strong>our</strong> submission, and says so — the resting order's own
+caused by <strong>our</strong> submission, and says so: the resting order's own
 submission, minutes earlier, is a different chain. Causality here means
 "this message exists because that one was processed", not "these belong to
 the same trader".</p>
 <p>If nothing filled (our resting-order scenario, Outcome 1), <code>events</code> and
-<code>trades</code> are both empty — the loop above simply does nothing, and the
-resting order's only trace on the wire so far is the ACK from <a href="#the-ack-sent-before-the-book-ever-sees-the-order">The ACK — sent before the book ever sees the order</a>.</p>
+<code>trades</code> are both empty: the loop above simply does nothing, and the
+resting order's only trace on the wire so far is the ACK from <a href="#the-ack-sent-before-the-book-ever-sees-the-order">The ACK: sent before the book ever sees the order</a>.</p>
 <h2 id="tif-and-the-lifetime-of-a-resting-order">TIF and the lifetime of a resting order<a class="headerlink" href="#tif-and-the-lifetime-of-a-resting-order" title="Permanent link">&para;</a></h2>
 <p>Our order rested with <code>TIF=DAY</code>. What removes it, and when?</p>
 <pre class="mermaid"><code>stateDiagram-v2
@@ -9555,11 +9583,11 @@ resting order's only trace on the wire so far is the ACK from <a href="#the-ack-
     GONE --&gt; [*]</code></pre>
 <p>There are exactly four ways a <code>TIF=DAY</code> order stops resting. Two are the
 same for every TIF; two are DAY-specific.</p>
-<p><strong>1 &amp; 2 — fill and explicit cancel.</strong> Nothing DAY-specific here: a fill
+<p><strong>1 &amp; 2: fill and explicit cancel.</strong> Nothing DAY-specific here: a fill
 happens the moment a crossing order sweeps it (Outcome 2 above); a cancel happens
 the moment the owning gateway sends <code>CANCEL</code> (<code>Engine._handle_cancel</code>). Both
 apply identically to <code>GTC</code>.</p>
-<p><strong>3 — the end of the trading day</strong>, <em>if and only if</em> <code>sessions_enabled</code> is
+<p><strong>3: the end of the trading day</strong>, <em>if and only if</em> <code>sessions_enabled</code> is
 <code>true</code>: the transition to <code>CLOSED</code>, or, when the engine was down over that
 close, the next day's <code>PRE_OPEN</code> (X62):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="c1"># engine/main.py — _handle_session_transition (trimmed)</span>
@@ -9589,12 +9617,12 @@ close, the next day's <code>PRE_OPEN</code> (X62):</p>
 </code></pre></div>
 <p>This is the <em>only</em> code path that ever publishes <code>order.expired</code> for a
 <code>TIF=DAY</code> order. If <code>sessions_enabled</code> is <code>false</code> (many training/demo
-configs run this way), <strong>this path never runs at all</strong> — nothing in the
+configs run this way), <strong>this path never runs at all</strong>: nothing in the
 engine ever expires a DAY order on a clock. It rests exactly as long as a
 <code>GTC</code> order would, until something else removes it.</p>
-<p><strong>4 — a stale restart with sessions disabled</strong>, which is a completely
+<p><strong>4: a stale restart with sessions disabled</strong>, which is a completely
 different mechanism and does <em>not</em> publish anything.</p>
-<h3 id="what-happens-at-shutdown-and-it-is-not-removal">What happens at shutdown — and it is <em>not</em> removal<a class="headerlink" href="#what-happens-at-shutdown-and-it-is-not-removal" title="Permanent link">&para;</a></h3>
+<h3 id="what-happens-at-shutdown-and-it-is-not-removal">What happens at shutdown: and it is <em>not</em> removal<a class="headerlink" href="#what-happens-at-shutdown-and-it-is-not-removal" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="c1"># engine/main.py — _shutdown (trimmed)</span>
 <a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">_shutdown</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>    <span class="n">all_resting</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resting_gtc_orders</span><span class="p">()</span>      <span class="c1"># TIF in (GTC, DAY)</span>
@@ -9612,11 +9640,11 @@ different mechanism and does <em>not</em> publish anything.</p>
 <a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a><span class="n">atomic_write_text</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">gtc</span><span class="p">,</span> <span class="n">indent</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>   <span class="c1"># temp file, fsync, rename</span>
 </code></pre></div>
 <p><strong>A <code>TIF=DAY</code> order is persisted to <code>data/gtc_orders.json</code> on shutdown,
-exactly like a <code>GTC</code> order.</strong> Nothing is expired, nothing is discarded — a
+exactly like a <code>GTC</code> order.</strong> Nothing is expired, nothing is discarded: a
 clean shutdown (SIGINT/SIGTERM) and a crash both leave the file in this
 state (a crash loses at most <code>_PERSIST_INTERVAL_SEC</code> = 10 seconds of changes,
 via the periodic <code>_flush_persistence</code> checkpoint that runs the same
-save on every maintenance tick — see <code>_run_maintenance</code>). <strong>A process exit
+save on every maintenance tick; see <code>_run_maintenance</code>). <strong>A process exit
 is not a day boundary.</strong></p>
 <h3 id="what-happens-at-the-next-startup">What happens at the next startup<a class="headerlink" href="#what-happens-at-the-next-startup" title="Permanent link">&para;</a></h3>
 <p>With sessions enabled the restore keeps every DAY order, whatever its date: a
@@ -9636,20 +9664,20 @@ close, does the restore judge a DAY order by its date:</p>
 <a id="__codelineno-24-11" name="__codelineno-24-11" href="#__codelineno-24-11"></a>    <span class="n">book</span><span class="o">.</span><span class="n">process</span><span class="p">(</span><span class="n">order</span><span class="p">,</span> <span class="n">match</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>                  <span class="c1"># rest it, no sweep</span>
 </code></pre></div>
 <p>The check is a calendar-date comparison, in the exchange's session timezone,
-against the order's original <code>ts_ns</code>, evaluated <strong>once, at process startup</strong> — not continuously, not
+against the order's original <code>ts_ns</code>, evaluated <strong>once, at process startup</strong>, not continuously, not
 at midnight. Two consequences follow directly from that:</p>
 <ul>
 <li>If the engine is restarted several times <em>within</em> the same calendar day, a
-  <code>TIF=DAY</code> order survives every restart unchanged — the date comparison
+  <code>TIF=DAY</code> order survives every restart unchanged: the date comparison
   keeps passing.</li>
 <li>If the engine simply never restarts, a <code>TIF=DAY</code> order with
-  <code>sessions_enabled=false</code> never expires at all, ever — there is no
+  <code>sessions_enabled=false</code> never expires at all, ever: there is no
   wall-clock timer for it, only the two checks above (session-close, or a
   restart after the date has rolled over).</li>
 </ul>
 <p>And critically: <strong>a stale order discarded here never generates an
 <code>order.expired</code> message.</strong> By the time this code runs, the PUB socket may
-not even have a single subscriber yet — the order is simply absent from the
+not even have a single subscriber yet: the order is simply absent from the
 book that gets rebuilt, and absent from the file the next time it is
 re-saved. A gateway reconnecting after a multi-day outage learns about the
 loss only by <em>absence</em>: it is not in the <code>ORDERS</code> snapshot it requests on
@@ -9669,13 +9697,13 @@ will ever arrive.</p>
 <tr>
 <td>Fill (full or partial)</td>
 <td>any TIF</td>
-<td>no — <code>order.fill</code> instead</td>
+<td>no: <code>order.fill</code> instead</td>
 <td><code>OrderBook._apply_fill</code></td>
 </tr>
 <tr>
 <td>Explicit <code>CANCEL</code></td>
 <td>any TIF</td>
-<td>no — <code>order.cancelled</code> instead</td>
+<td>no: <code>order.cancelled</code> instead</td>
 <td><code>Engine._handle_cancel</code></td>
 </tr>
 <tr>
@@ -9686,7 +9714,7 @@ will ever arrive.</p>
 </tr>
 <tr>
 <td>Process shutdown (clean or crash)</td>
-<td>none — it is persisted, not removed</td>
+<td>none: it is persisted, not removed</td>
 <td>no</td>
 <td><code>Engine._shutdown</code> / <code>_flush_persistence</code></td>
 </tr>
@@ -9699,7 +9727,7 @@ will ever arrive.</p>
 <tr>
 <td>Process restart, order's date has passed (sessions disabled)</td>
 <td><code>TIF=DAY</code> only</td>
-<td>no — silently dropped</td>
+<td>no: silently dropped</td>
 <td><code>Engine._restore_gtc</code></td>
 </tr>
 </tbody>
@@ -9717,7 +9745,7 @@ look, roughly in the order you should look at them:</p>
 <tbody>
 <tr>
 <td>Was the order rejected, and why?</td>
-<td>The <code>REJECT_CODE</code>/<code>reason</code> on the <code>ACK</code> — every reject in <a href="#the-gauntlet-every-check-in-order">The gauntlet: every check, in order</a> goes through <code>Engine._reject</code>, which always sets both</td>
+<td>The <code>REJECT_CODE</code>/<code>reason</code> on the <code>ACK</code>; every reject in <a href="#the-gauntlet-every-check-in-order">The gauntlet: every check, in order</a> goes through <code>Engine._reject</code>, which always sets both</td>
 </tr>
 <tr>
 <td>Did the engine even see it?</td>
@@ -9729,7 +9757,7 @@ look, roughly in the order you should look at them:</p>
 </tr>
 <tr>
 <td>Is it still resting?</td>
-<td><code>ORDERS</code> (ALF) / <code>order.orders_request</code> — walks <code>book.resting_orders()</code> directly, so it can never disagree with the book</td>
+<td><code>ORDERS</code> (ALF) / <code>order.orders_request</code>: walks <code>book.resting_orders()</code> directly, so it can never disagree with the book</td>
 </tr>
 <tr>
 <td>Did it expire, and when?</td>
@@ -9737,19 +9765,19 @@ look, roughly in the order you should look at them:</p>
 </tr>
 <tr>
 <td>Did I lose it across a restart?</td>
-<td>With sessions disabled, check the engine's startup log for <code>Discarding stale TIF=DAY order ...</code> — if you see it, that order is gone and nothing else will tell you</td>
+<td>With sessions disabled, check the engine's startup log for <code>Discarding stale TIF=DAY order ...</code>; if you see it, that order is gone and nothing else will tell you</td>
 </tr>
 <tr>
 <td>Is a handler silently swallowing exceptions?</td>
-<td>It cannot — every branch of <code>_dispatch_pull_message</code> is wrapped, and any exception increments <code>self._error_count</code> and logs at <code>ERROR</code> with the topic name</td>
+<td>It cannot: every branch of <code>_dispatch_pull_message</code> is wrapped, and any exception increments <code>self._error_count</code> and logs at <code>ERROR</code> with the topic name</td>
 </tr>
 <tr>
 <td>Fine-grained counters for a whole class of rejects</td>
-<td><code>self._debug_counts</code> (<code>new_order_reject_gateway</code>, <code>_reject_symbol</code>, <code>_reject_validation</code>, <code>_reject_session</code>, <code>_reject_halt</code>, <code>_reject_collar</code>, <code>_reject_no_match_phase</code>, ...) — logged as one summary line every 5 seconds at <code>DEBUG</code> via <code>_flush_debug_summary</code></td>
+<td><code>self._debug_counts</code> (<code>new_order_reject_gateway</code>, <code>_reject_symbol</code>, <code>_reject_validation</code>, <code>_reject_session</code>, <code>_reject_halt</code>, <code>_reject_collar</code>, <code>_reject_no_match_phase</code>, ...): logged as one summary line every 5 seconds at <code>DEBUG</code> via <code>_flush_debug_summary</code></td>
 </tr>
 <tr>
 <td><strong>What did this one submission cause?</strong></td>
-<td>Grep the audit log for its <code>chain=</code> id — every descendant carries it. This replaces walking <code>order_id</code> → <code>trade_ids</code> → counterparty <code>order_id</code> by hand</td>
+<td>Grep the audit log for its <code>chain=</code> id: every descendant carries it. This replaces walking <code>order_id</code> → <code>trade_ids</code> → counterparty <code>order_id</code> by hand</td>
 </tr>
 <tr>
 <td><strong>Why was this message published at all?</strong></td>
@@ -9773,7 +9801,7 @@ look, roughly in the order you should look at them:</p>
 </code></pre></div>
 <p>The lines come back in audit-receipt order. For true publication order, sort
 by the <code>msg=</code> id: ULIDs are minted in publish order, so lexicographic order
-is the order the engine did things — across all topics, not just one.</p>
+is the order the engine did things, across all topics, not just one.</p>
 <h2 id="the-whole-thing-end-to-end">The whole thing, end to end<a class="headerlink" href="#the-whole-thing-end-to-end" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>sequenceDiagram
     participant T as TRADER01
@@ -9804,13 +9832,13 @@ is the order the engine did things — across all topics, not just one.</p>
 <p>Note the last message. The expiry is <strong>not</strong> in the order's chain: hours
 after the submission, a session transition removed the order, and nothing the
 trader sent caused it. Its <code>cause</code> is the scheduler's <code>session.transition</code>
-command — the message whose handling produced it — and it belongs to that
+command (the message whose handling produced it), and it belongs to that
 command's chain, together with the <code>session.state</code> broadcast and every other
 expiry of that close. That is the honest record: attributing the expiry to the
 original submission would make an automatic venue action look like a
 consequence of something the trader did.</p>
 <p>Every arrow in that diagram is a function call or a ZMQ message you can grep
-for by name. The messages are two frames of content — topic and payload —
+for by name. The messages are two frames of content, topic and payload,
 plus the envelope frame behind them (<code>[topic, payload, seq|eseq|envelope]</code> on
 PUB, <code>[topic, payload, envelope]</code> on PUSH). There is no step in between.</p>
 

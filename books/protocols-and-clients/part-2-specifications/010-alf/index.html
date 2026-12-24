@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5233,6 +5233,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Scope &amp; conformance">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compatibility-within-alf1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compatibility within ALF1
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5383,12 +5400,12 @@
   <a href="#session-establishment-hello-pm-alf-gwy-only" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Session establishment — HELLO (pm-alf-gwy only)
+        Session establishment: HELLO (pm-alf-gwy only)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Session establishment — HELLO (pm-alf-gwy only)">
+    <nav class="md-nav" aria-label="Session establishment: HELLO (pm-alf-gwy only)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6036,12 +6053,12 @@
   <a href="#dc-drop-copy-relay-control" class="md-nav__link">
     <span class="md-ellipsis">
       
-        DC — drop-copy relay control
+        DC: drop-copy relay control
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="DC — drop-copy relay control">
+    <nav class="md-nav" aria-label="DC: drop-copy relay control">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6711,6 +6728,34 @@
     
   
     RALF Protocol Spy (`pm-ralf-spy`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
   
 
     
@@ -9833,6 +9878,22 @@ engine's ZeroMQ + JSON message payloads.</p>
 <li><strong>engine messages</strong> are what the gateway publishes internally</li>
 </ul>
 <p>This appendix describes the <strong>ALF side</strong>, not the internal message bus.</p>
+<h3 id="compatibility-within-alf1">Compatibility within ALF1<a class="headerlink" href="#compatibility-within-alf1" title="Permanent link">&para;</a></h3>
+<p>Within protocol version <code>ALF1</code> (the <code>PROTO</code> of <code>WELCOME</code>), later gateways may
+add message types, fields, and values of enumerated fields such as
+<code>CANCEL_REASON</code>, <code>REJECT_CODE</code> and <code>STATUS</code>. They never remove or rename one,
+and never change what one means. A client MUST:</p>
+<ul>
+<li>ignore a message type it does not recognise, also inside a multi-line
+  reply;</li>
+<li>ignore a field it does not recognise;</li>
+<li>read a value it does not recognise in an enumerated field as "other": an
+  unknown <code>CANCEL_REASON</code> still means the exchange cancelled the order, and
+  an unknown <code>REJECT_CODE</code> still means the order was refused.</li>
+</ul>
+<p>Before <code>WELCOME</code> the gateway sends only <code>ERR</code> or <code>HB</code>, and that stays so
+within <code>ALF1</code>. A change that a 1.0 client could not ignore gets a new
+protocol version.</p>
 <h2 id="wire-format">Wire format<a class="headerlink" href="#wire-format" title="Permanent link">&para;</a></h2>
 <h3 id="line-structure">Line structure<a class="headerlink" href="#line-structure" title="Permanent link">&para;</a></h3>
 <p>Every ALF command is a single line:</p>
@@ -10086,14 +10147,14 @@ not part of the documented protocol and should be avoided.</p>
 </table>
 <p>If <code>SMP</code> is omitted entirely, the engine falls back to the submitting
 gateway's configured <code>participants[].smp_action</code> (or <code>NONE</code> if the gateway
-has none configured) — see
-<a href="../../../operator-setup/part-2-configure/010-the-configuration-workflow/#participant-fields">Configuration — Participant Fields</a>. This
+has none configured); see
+<a href="../../../operator-setup/part-2-configure/010-the-configuration-workflow/#participant-fields">Configuration: Participant Fields</a>. This
 is different from sending <code>SMP=NONE</code> explicitly, which is always honoured
 as-is even if the gateway has a non-<code>NONE</code> default configured.</p>
-<h2 id="session-establishment-hello-pm-alf-gwy-only">Session establishment — <code>HELLO</code> (<code>pm-alf-gwy</code> only)<a class="headerlink" href="#session-establishment-hello-pm-alf-gwy-only" title="Permanent link">&para;</a></h2>
+<h2 id="session-establishment-hello-pm-alf-gwy-only">Session establishment: <code>HELLO</code> (<code>pm-alf-gwy</code> only)<a class="headerlink" href="#session-establishment-hello-pm-alf-gwy-only" title="Permanent link">&para;</a></h2>
 <p><code>pm-alf-console</code> already knows its own gateway identity from its <code>--id</code>
 command-line flag, so its one session is authenticated before the first
-command is read — there is no handshake to perform. <code>pm-alf-gwy</code> is a shared,
+command is read: there is no handshake to perform. <code>pm-alf-gwy</code> is a shared,
 multi-client TCP server: every connection <strong>must</strong> send <code>HELLO</code> as the first
 line, before any other command, or the gateway rejects it.</p>
 <h3 id="formal-syntax">Formal syntax<a class="headerlink" href="#formal-syntax" title="Permanent link">&para;</a></h3>
@@ -10215,8 +10276,8 @@ command gets <code>AUTH_REQUIRED</code>. Most of these close the connection:</p>
 <h3 id="ping-pong"><code>PING</code> / <code>PONG</code><a class="headerlink" href="#ping-pong" title="Permanent link">&para;</a></h3>
 <p>Once authenticated, a client may send <code>PING</code> at any time; the gateway
 replies <code>PONG|TS=&lt;iso-8601-timestamp&gt;</code>. This is a session-local liveness
-check — distinct from the engine-level heartbeat the gateway itself sends
-the engine — and counts as inbound traffic against <code>idle_timeout_sec</code>.</p>
+check (distinct from the engine-level heartbeat the gateway itself sends
+the engine) and counts as inbound traffic against <code>idle_timeout_sec</code>.</p>
 <h2 id="command-families">Command families<a class="headerlink" href="#command-families" title="Permanent link">&para;</a></h2>
 <p>ALF commands fall into six groups:</p>
 <table>
@@ -10268,7 +10329,7 @@ as <code>TRADE_IDS=</code> when no ID is available.</p>
 liquidity (rested on the book and was matched into) or removed it (crossed
 the spread and matched immediately). It is derived from the trade's aggressor
 side, the same rule the drop-copy <code>DC_FILL</code> line's <code>LIQUIDITY</code> field already
-used — the two now always agree for the same fill. A resting order that gets
+used: the two now always agree for the same fill. A resting order that gets
 matched reports <code>MAKER</code>; the order that crossed to match it reports <code>TAKER</code>.
 Both sides of an auction uncross report <code>AUCTION</code>: an uncross has no
 aggressor, so neither side supplied or removed liquidity.
@@ -10288,7 +10349,7 @@ local, session-scoped cache built by observing this session's own
 quote/fill/cancel events and never contacts the engine, while
 <code>pm-alf-gwy</code> forwards it to the engine's <code>system.quote_legs_request</code> and
 renders the engine's authoritative reply. The command syntax and output
-columns are identical either way — see the <a href="#qlegs"><code>QLEGS</code></a> section
+columns are identical either way; see the <a href="#qlegs"><code>QLEGS</code></a> section
 below and <a href="../../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway/#qlegs-quote-leg-snapshot-active-recent">ALF TCP Gateway → QLEGS</a>
 for the <code>pm-alf-gwy</code> wire format.</p>
 <p><code>STATUS</code> is <code>pm-alf-console</code>-only: <code>pm-alf-gwy</code> rejects it with
@@ -10297,7 +10358,7 @@ a summary to.</p>
 <p><code>POS</code> also behaves differently in each client, but in the other
 direction from <code>QLEGS</code>: bare <code>POS</code> (no <code>GW=</code>) in <code>pm-alf-console</code> prints
 that session's own locally-tracked fills and P&amp;L, and <code>pm-alf-gwy</code> still
-rejects a bare <code>POS</code> — it keeps no such local ledger. <code>POS|GW=&lt;gateway_id&gt;</code>
+rejects a bare <code>POS</code>; it keeps no such local ledger. <code>POS|GW=&lt;gateway_id&gt;</code>
 is the form that <strong>is</strong> a genuine engine round trip in both clients:
 it asks the engine's <code>system.position_request</code> / <code>system.
 position_snapshot.{GW_ID}</code> for <em>any</em> gateway's position (an MM bot's,
@@ -10532,18 +10593,18 @@ echoed on the corresponding <code>AMENDED</code> event or rejected <code>ACK</co
 <div class="admonition important">
 <p class="admonition-title">What actually determines priority: <code>arrival_seq</code>, not <code>timestamp</code></p>
 <p>"Priority" here means queue position under price-time priority, and it is
-decided by <strong><code>arrival_seq</code></strong> — a monotonic counter the <em>engine</em> assigns
+decided by <strong><code>arrival_seq</code></strong>: a monotonic counter the <em>engine</em> assigns
 each time it admits an order (or a re-priced/re-queued amendment) into
 the book. It is <strong>not</strong> the order's <code>timestamp</code> field, which is supplied
 by the <em>client</em> at submission time and is never used by the book to
 order the queue (a back-dated <code>timestamp</code> cannot jump the line).</p>
 <p>Do not confuse <code>arrival_seq</code> with the "no sequence numbers" bullet
-earlier on this page — that refers to ALF having no FIX-style
+earlier on this page: that refers to ALF having no FIX-style
 <code>MsgSeqNum</code>/session-layer sequencing on the wire. <code>arrival_seq</code> is an
 unrelated, internal engine field that is assigned after ALF parses the
 command and is visible on outbound <code>order.orders.{GW_ID}</code> snapshots and
 <code>order.amended.{GW}</code> events. See the
-<a href="../../../participant-guide/part-2-orders/020-order-types/#priority-rules">Order Types — Priority Rules</a> and the
+<a href="../../../participant-guide/part-2-orders/020-order-types/#priority-rules">Order Types: Priority Rules</a> and the
 <a href="../../part-5-message-reference/010-message-reference/#ordernew">message reference</a> for the field-level
 detail.</p>
 </div>
@@ -10971,7 +11032,7 @@ two-sided quote typically contributes up to <strong>2</strong> to this count.</p
 <div class="highlight"><pre><span></span><code><a id="__codelineno-55-1" name="__codelineno-55-1" href="#__codelineno-55-1"></a>KILL
 </code></pre></div>
 <p>will cancel all of the above gateway-owned resting exposure across all symbols.</p>
-<h2 id="dc-drop-copy-relay-control"><code>DC</code> — drop-copy relay control<a class="headerlink" href="#dc-drop-copy-relay-control" title="Permanent link">&para;</a></h2>
+<h2 id="dc-drop-copy-relay-control"><code>DC</code>: drop-copy relay control<a class="headerlink" href="#dc-drop-copy-relay-control" title="Permanent link">&para;</a></h2>
 <p><code>DC</code> toggles whether this session relays the engine's drop-copy feed
 (<code>DropCopyPublisher</code>, ZMQ <code>PUB</code> on a separate socket from the main event bus)
 scoped to the session's own gateway ID.</p>
@@ -10986,12 +11047,12 @@ rejected with <code>ERR|CODE=INVALID_VALUE</code>.</p>
 an order-entry message</strong>. It only changes a local subscription on the
 gateway process (<code>pm-alf-console</code> or <code>pm-alf-gwy</code>): <code>STATE=ON</code> subscribes
 this session to drop-copy fill events for its own <code>gateway_id</code>; <code>STATE=OFF</code>
-unsubscribes. Disabled by default — each session opts in independently, and
+unsubscribes. Disabled by default: each session opts in independently, and
 there is no config flag to force it on for every session.</p>
 <p>Once enabled, fills for this gateway arrive <strong>asynchronously</strong> as unsolicited
 <code>DC_FILL</code> lines, in addition to (not instead of) the ordinary <code>FILL</code> message
 that every session already receives. <code>DC_FILL</code> is not itself a command a
-client sends — it is only ever sent by the gateway, so it is not part of the
+client sends: it is only ever sent by the gateway, so it is not part of the
 command grammar in this appendix; see
 <a href="../../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway/#dc-toggle-drop-copy-relay">ALF TCP Gateway → DC</a> for its
 full field format.</p>
@@ -11039,10 +11100,10 @@ last update time.</p>
 <a id="__codelineno-60-2" name="__codelineno-60-2" href="#__codelineno-60-2"></a>POS|GW=&lt;gateway_id&gt;
 </code></pre></div>
 <p>Bare <code>POS</code> prints positions and P&amp;L computed from fills seen by this
-gateway session's own local ledger — <code>pm-alf-console</code> only; <code>pm-alf-gwy</code>
+gateway session's own local ledger: <code>pm-alf-console</code> only; <code>pm-alf-gwy</code>
 rejects it with <code>ERR|CODE=MISSING_FIELD|DETAIL=POS requires GW=&lt;gateway_id&gt;</code>
 (see the note above).</p>
-<p><code>POS|GW=&lt;gateway_id&gt;</code> asks the engine what <em>any</em> gateway is holding —
+<p><code>POS|GW=&lt;gateway_id&gt;</code> asks the engine what <em>any</em> gateway is holding,
 typically a running <code>pm-mm-bot</code> instance, but any configured gateway_id
 works, connected or not, including your own. Both clients send <code>system.position_request</code> for
 that <code>gateway_id</code> and render the engine's <code>system.position_snapshot.
@@ -11051,9 +11112,13 @@ symbol that gateway has a non-zero position in. The reply's status tells a
 logged-off participant (<code>NOT_CONNECTED</code>, positions still listed) and an id
 no participant has (<code>UNKNOWN_GATEWAY</code>) apart from a flat one; <code>pm-alf-gwy</code>
 carries it as <code>STATUS=</code> on the <code>POSITION</code> line. This is always a genuine
-engine round trip, in both clients — it does not use either client's local
+engine round trip, in both clients: it does not use either client's local
 fill ledger. See <a href="../../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway/#posgwgateway_id-query-another-gateways-position">ALF TCP Gateway → POS</a>
 for the wire-level request/reply shape.</p>
+<p>The engine's position is the record. A position can change without a fill
+(from EduMatcher 1.1.0, a corporate action such as a split changes the
+quantity and the average cost), so a client that keeps its own position from
+its fills should take the <code>POS</code> reply as the authority when the two differ.</p>
 <h3 id="symbols"><code>SYMBOLS</code><a class="headerlink" href="#symbols" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-61-1" name="__codelineno-61-1" href="#__codelineno-61-1"></a>SYMBOLS
 </code></pre></div>
@@ -11097,9 +11162,9 @@ answer it differently</strong>:</p>
 <li><strong><code>pm-alf-console</code></strong>: read-only, purely local. It renders from this
   session's own in-memory quote-leg projection, built by observing the
   <code>QUOTE_ACK</code>/<code>FILL</code>/<code>ORDER</code>/quote-status events this session has already
-  received — it never sends a request to the engine for this command.</li>
+  received: it never sends a request to the engine for this command.</li>
 <li><strong><code>pm-alf-gwy</code></strong>: forwards the command as <code>system.quote_legs_request</code> to
-  the engine and renders the engine's authoritative reply — see
+  the engine and renders the engine's authoritative reply; see
   <a href="../../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway/#qlegs-quote-leg-snapshot-active-recent">ALF TCP Gateway → QLEGS</a>
   for the wire-level request/response shape.</li>
 </ul>
@@ -11110,7 +11175,7 @@ answer it differently</strong>:</p>
 <li><code>SHOW</code> (optional): controls filtering mode; defaults to <code>ACTIVE</code>.</li>
 <li><code>ACTIVE</code>: quote legs that are currently live or still have remaining size.</li>
 <li><code>RECENT</code>: legs belonging to a quote that has been inactivated (removed
-    from the active index) — by cancel, kill switch, disconnect, halt, or
+    from the active index), by cancel, kill switch, disconnect, halt, or
     replacement. A recent leg can still carry a non-zero remaining size; it
     is the quote, not the leg's size, that determines <code>RECENT</code> vs <code>ACTIVE</code>.</li>
 <li><code>ALL</code>: union of active and recent rows.</li>
@@ -11176,9 +11241,9 @@ replies may still be on their way.</p>
 <p>Two parts of the engine configuration (<code>engine_config.yaml</code>) govern ALF:</p>
 <ul>
 <li>the <code>participants</code> list says <strong>who</strong> may log on and with which role and
-  policies — it applies to every order-entry path, not only ALF;</li>
+  policies: it applies to every order-entry path, not only ALF;</li>
 <li>the <code>alf_gateway</code> block configures the <code>pm-alf-gwy</code> TCP listener itself
-  (address, port, heartbeat and idle timeouts, connection and rate limits) —
+  (address, port, heartbeat and idle timeouts, connection and rate limits);
   see <a href="../../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway/#configuration-reference">ALF TCP Gateway → Configuration</a>
   and <a href="../../../reference-manual/part-3-configuration/030-formal-specification/#61-alf_gateway-pm-alf-gwy">Engine Config Specification §6.1</a>.</li>
 </ul>
@@ -11300,8 +11365,8 @@ replies may still be on their way.</p>
    for the current gateway (optionally filtered by symbol).</li>
 <li><code>QLEGS</code> is a monitoring view for quote legs; use <code>SHOW=ALL</code> after fills
     to inspect both live and recently completed legs. It is the one command
-    whose mechanics differ by client — local cache on <code>pm-alf-console</code>,
-    engine round trip on <code>pm-alf-gwy</code> — see the <a href="#qlegs"><code>QLEGS</code></a> section.</li>
+    whose mechanics differ by client (local cache on <code>pm-alf-console</code>,
+    engine round trip on <code>pm-alf-gwy</code>); see the <a href="#qlegs"><code>QLEGS</code></a> section.</li>
 <li><code>DC</code> is handled entirely gateway-side and is never forwarded to the
     engine as an order-entry message; <code>DC_FILL</code> is sent only by the gateway
     and is not part of the client-side command grammar.</li>
@@ -11312,19 +11377,19 @@ replies may still be on their way.</p>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <p><strong>In this book:</strong></p>
 <ul>
-<li><a href="../../part-5-message-reference/010-message-reference/">Messages</a> — the ZeroMQ messages that the gateway emits after parsing ALF commands</li>
-<li><a href="../../part-3-session-behaviour/060-drop-copy/">Drop Copy</a> — the underlying feed <code>DC|STATE=ON</code> relays</li>
-<li><a href="../020-balf/">BALF Protocol Reference</a> — binary encoding of the same order model</li>
-<li><a href="../030-calf/">CALF Protocol Reference</a> — market-data feed protocol</li>
+<li><a href="../../part-5-message-reference/010-message-reference/">Messages</a>: the ZeroMQ messages that the gateway emits after parsing ALF commands</li>
+<li><a href="../../part-3-session-behaviour/060-drop-copy/">Drop Copy</a>: the underlying feed <code>DC|STATE=ON</code> relays</li>
+<li><a href="../020-balf/">BALF Protocol Reference</a>: binary encoding of the same order model</li>
+<li><a href="../030-calf/">CALF Protocol Reference</a>: market-data feed protocol</li>
 </ul>
 <p><strong>Participant Guide:</strong></p>
 <ul>
-<li>ALF Console — the ALF client that implements this protocol</li>
-<li>Order Types — semantic descriptions of every order type referenced here</li>
+<li>ALF Console: the ALF client that implements this protocol</li>
+<li>Order Types: semantic descriptions of every order type referenced here</li>
 </ul>
 <p><strong>Operator's Guide:</strong></p>
 <ul>
-<li>Drop-Copy TCP Gateway — standalone gateway for external, non-ALF drop-copy clients</li>
+<li>Drop-Copy TCP Gateway: standalone gateway for external, non-ALF drop-copy clients</li>
 </ul>
 
 

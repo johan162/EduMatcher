@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -6498,10 +6526,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#start-obersvers" class="md-nav__link">
+  <a href="#start-observers" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Start obersvers
+        Start observers
       
     </span>
   </a>
@@ -9263,9 +9291,9 @@ matching function or a toy order-book exercise. The repository contains:</p>
 <p>That matters for development style. Most changes should be thought about at
 three levels:</p>
 <ol>
-<li><strong>Core matching logic</strong> — order validation, book state, fills, session rules</li>
-<li><strong>Process boundaries</strong> — ZeroMQ topics, startup order, persistence, observers</li>
-<li><strong>Documentation and operability</strong> — can another developer understand, run, and verify the change?</li>
+<li><strong>Core matching logic</strong>: order validation, book state, fills, session rules</li>
+<li><strong>Process boundaries</strong>: ZeroMQ topics, startup order, persistence, observers</li>
+<li><strong>Documentation and operability</strong>: can another developer understand, run, and verify the change?</li>
 </ol>
 <p>If you are new to the code base, start by reading these pages in order:</p>
 <ol>
@@ -9277,7 +9305,7 @@ three levels:</p>
 <h2 id="development-environment">Development environment<a class="headerlink" href="#development-environment" title="Permanent link">&para;</a></h2>
 <h3 id="recommended-python-version">Recommended Python version<a class="headerlink" href="#recommended-python-version" title="Permanent link">&para;</a></h3>
 <p><code>pyproject.toml</code> requires Python <code>^3.14</code>, and the type-checking and formatting
-configuration targets the same version — so <strong>Python 3.14 is the development
+configuration targets the same version, so <strong>Python 3.14 is the development
 target</strong>, not merely the safest one. An earlier <code>^3.11</code> floor was raised; code
 in the tree now uses 3.12+ syntax (PEP 701 nested f-strings, for one), so an
 older interpreter fails at import rather than at runtime.</p>
@@ -9492,13 +9520,13 @@ in-repo ALF or CALF consumer.</p>
 <ol>
 <li><code>src/edumatcher/engine/main.py</code></li>
 <li><code>src/edumatcher/engine/config_loader.py</code></li>
-<li><code>src/edumatcher/alf_gwy/gateway.py</code> — the simplest gateway, and the one
+<li><code>src/edumatcher/alf_gwy/gateway.py</code>: the simplest gateway, and the one
    <a href="../../part-2-inside-the-engine/020-order-flow-end-to-end/">Order flow</a> traces end to end</li>
 <li><code>src/edumatcher/models/message.py</code></li>
 <li><code>tests/test_*</code> files closest to the area you plan to change</li>
 </ol>
 <p>If you prefer a narrative to a file listing, read
-<a href="../../part-2-inside-the-engine/020-order-flow-end-to-end/">Order flow: from keystroke to resting order</a> first —
+<a href="../../part-2-inside-the-engine/020-order-flow-end-to-end/">Order flow: from keystroke to resting order</a> first;
 it walks one order through every file above in the order the code touches
 them.</p>
 <h2 id="development-workflow-expectations">Development workflow expectations<a class="headerlink" href="#development-workflow-expectations" title="Permanent link">&para;</a></h2>
@@ -9538,7 +9566,7 @@ them.</p>
 <li><strong>Docs build</strong>: <code>mkdocs build</code> should pass after doc changes</li>
 <li><strong>Shell completion</strong>: every <code>[tool.poetry.scripts]</code> entry point must expose a
   module-level <code>build_parser() -&gt; argparse.ArgumentParser</code> with no
-  parameters and no side effects -- <code>main()</code> calls it too, so there is
+  parameters and no side effects; <code>main()</code> calls it too, so there is
   exactly one place each parser is defined. <code>tools/gen_completion.py</code> reads
   those factories to render <code>src/edumatcher/completion/pm-completion.{bash,zsh}</code>
   (shipped as package data, served by <code>pm-help --completion bash|zsh</code>);
@@ -9546,7 +9574,7 @@ them.</p>
   contract and if the committed scripts drift from what the factories
   currently produce. After adding a command or changing a flag, subcommand,
   <code>choices=</code> list or help text, run <code>make completion</code> and commit the
-  result -- see <a href="../../../operator-setup/part-1-install-and-deploy/010-installation/#shell-completion">Installation → Shell completion</a>.</li>
+  result; see <a href="../../../operator-setup/part-1-install-and-deploy/010-installation/#shell-completion">Installation → Shell completion</a>.</li>
 <li><strong>REST contract</strong>: <code>spec/rest/openapi.json</code> is the committed v1 contract,
   exactly what <code>pm-api-gwy</code> serves at <code>/openapi.json</code>. <code>make openapi-check</code>
   (part of <code>make check</code> and CI) fails, with a diff, when a route, model,
@@ -9579,11 +9607,11 @@ when unit tests pass, a real end-to-end run catches startup, wiring, and event
 flow mistakes early.</p>
 <p>This section covers a minimal system on the host. If you are working on one of
 the web applications instead, the fastest loop is the exchange in containers
-with the app running locally against it — see
+with the app running locally against it; see
 <a href="../020-development-workflow/">The Development Loop</a>.</p>
 <h3 id="where-your-data-directory-actually-is">Where your data directory actually is<a class="headerlink" href="#where-your-data-directory-actually-is" title="Permanent link">&para;</a></h3>
-<p>Every runtime process — <code>pm-engine</code>, <code>pm-setup</code>, <code>pm-config-deploy</code>,
-and the other services — resolves one shared <code>DATA_DIR</code> (<code>edumatcher.config.DATA_DIR</code>)
+<p>Every runtime process (<code>pm-engine</code>, <code>pm-setup</code>, <code>pm-config-deploy</code>,
+and the other services) resolves one shared <code>DATA_DIR</code> (<code>edumatcher.config.DATA_DIR</code>)
 and reads/writes everything under it: <code>ref_data/engine_config.yaml</code>,
 the compiled <code>ref_data/engine_config.json</code>, <code>gtc_orders.json</code>, the audit and
 stats databases, and so on. Which directory that is depends on how
@@ -9600,7 +9628,7 @@ confusion:</p>
 <tbody>
 <tr>
 <td>Running a process from a source checkout (<code>poetry run pm-engine</code>, for example)</td>
-<td><code>&lt;repo&gt;/src/data/</code> — this is the <strong>default in a dev environment</strong></td>
+<td><code>&lt;repo&gt;/src/data/</code>: this is the <strong>default in a dev environment</strong></td>
 </tr>
 <tr>
 <td>Running an installed build (<code>pipx install edumatcher</code>, no source checkout)</td>
@@ -9608,7 +9636,7 @@ confusion:</p>
 </tr>
 <tr>
 <td>Either of the above, with <code>EDUMATCHER_DATA_DIR</code> set</td>
-<td>Whatever that variable points at — always wins</td>
+<td>Whatever that variable points at: it always wins</td>
 </tr>
 <tr>
 <td>Running the repository's pytest suite</td>
@@ -9631,13 +9659,14 @@ This is the same variable <code>pm-setup --data-dir</code> and the containerized
 <code>edumatcher.sh</code> deployments use, so a single override applies everywhere.
 See the <code>Runtime configuration</code> docstring at the top of
 <code>src/edumatcher/config.py</code> for the full priority order, including the
-host/container-split fallback to <code>./data</code> in the current directory.</p>
+host/container-split fallback to <code>./data</code> in the current directory, which
+applies only when <code>EDUMATCHER_DATA_DIR</code> is unset.</p>
 <p><strong>Why this matters for <code>pm-config-deploy</code> / <code>pm-setup</code>:</strong> these compile a
 source YAML into <code>&lt;DATA_DIR&gt;/ref_data/engine_config.json</code>, and every process
 refuses to start against a stale or hand-edited copy of that file (it
 verifies a content digest recorded at compile time). If you change something
-about the compiled config's shape — add a field to <code>EngineConfig</code>, for
-instance — an artifact compiled by older code will fail that check under the
+about the compiled config's shape (add a field to <code>EngineConfig</code>, for
+instance), an artifact compiled by older code will fail that check under the
 new code with <code>ArtifactError: compiled config is intact but was compiled
 against a different configuration schema … Nothing has been edited</code>. That is
 not corruption; it means <code>src/data/ref_data/engine_config.json</code>
@@ -9703,16 +9732,17 @@ configuration can look like this:</p>
 <a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a><span class="c1"># Terminal 10 — clearing / P&amp;L</span>
 <a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>poetry<span class="w"> </span>run<span class="w"> </span>pm-clearing
 </code></pre></div>
-<p>An easier way to start all basic exchange processes is to use the admin command <code>pm-opctl-cli</code> (OPerationall Control Client)</p>
+<p>An easier way to start all basic exchange processes is <code>pm-opctl-cli</code>
+(operational control CLI):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pm-opctl-cli start
 </code></pre></div>
-<p>to then check all processes are running</p>
+<p>Check that all processes are running:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pm-opctl-cli list
 </code></pre></div>
-<p>and finally to stop all processes</p>
+<p>Stop them all again:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>pm-opctl-cli stop
 </code></pre></div>
-<h4 id="start-obersvers">Start obersvers<a class="headerlink" href="#start-obersvers" title="Permanent link">&para;</a></h4>
+<h4 id="start-observers">Start observers<a class="headerlink" href="#start-observers" title="Permanent link">&para;</a></h4>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># Terminal 9 — live order book</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>poetry<span class="w"> </span>run<span class="w"> </span>pm-viewer<span class="w"> </span>--symbol<span class="w"> </span>AAPL
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
@@ -9745,7 +9775,7 @@ opening the SQLite file or grepping a log by hand:</p>
 <tr>
 <td><code>pm-audit-cli</code></td>
 <td><code>data/audit.log</code>, <code>data/audit/</code> (day parts, <code>.zst</code> archives)</td>
-<td>"what happened on the bus?" — filter by topic, gateway, symbol, time</td>
+<td>"what happened on the bus?": filter by topic, gateway, symbol, time</td>
 </tr>
 <tr>
 <td><code>pm-stats-cli</code></td>
@@ -9771,28 +9801,28 @@ opening the SQLite file or grepping a log by hand:</p>
 </table>
 <p>Three more that are easy to miss:</p>
 <ul>
-<li><strong><code>pm-mm-bot</code></strong> — the market-maker bot. Start one before a demo and the
+<li><strong><code>pm-mm-bot</code></strong>: the market-maker bot. Start one before a demo and the
   book has resting liquidity to trade against; without it an AI-trader swarm
   produces a thin, jumpy book. See <a href="../../../participant-guide/part-4-automated-trading/020-how-the-bots-decide/">AI bot traders</a>.</li>
-<li><strong><code>pm-dc-spy</code></strong>, <strong><code>pm-ralf-spy</code></strong>, <strong><code>pm-calf-spy</code></strong> — tail the drop-copy,
+<li><strong><code>pm-dc-spy</code></strong>, <strong><code>pm-ralf-spy</code></strong>, <strong><code>pm-calf-spy</code></strong>: tail the drop-copy,
   RALF and CALF feeds without writing a subscriber. The fastest way to see
   whether a gateway is emitting what you think it is.</li>
-<li><strong><code>pm-help</code></strong> (alias <strong><code>pm-man</code></strong>) — browses the documentation for any
+<li><strong><code>pm-help</code></strong> (alias <strong><code>pm-man</code></strong>): browses the documentation for any
   EduMatcher command from the terminal.</li>
 </ul>
 <h3 id="logging-levels-and-pm-log-srv">Logging levels and pm-log-srv<a class="headerlink" href="#logging-levels-and-pm-log-srv" title="Permanent link">&para;</a></h3>
 <p>Every <code>pm-*</code> process configures its own logging once at startup, in a
 <code>_configure_logging(args)</code> function in that process's <code>main.py</code>. Three things
 are decided there: the <strong>level</strong> (from <code>--log-level {CRITICAL,ERROR,WARNING,
-INFO,DEBUG}</code>, or <code>-v</code>/<code>-vv</code>/<code>-q</code> if <code>--log-level</code> is not given — see the flag
+INFO,DEBUG}</code>, or <code>-v</code>/<code>-vv</code>/<code>-q</code> if <code>--log-level</code> is not given; see the flag
 table under <a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/#pm-engine-matching-engine"><code>pm-engine</code></a>
 for the exact precedence, which is the same in every process), and the
-<strong>target</strong> — where the resulting <code>LogRecord</code>s go, via <code>--log-target
+<strong>target</strong>, where the resulting <code>LogRecord</code>s go, via <code>--log-target
 {server,stdout,file}</code>. The default target, <code>server</code>, auto-detects a running
 <code>pm-log-srv</code> with a LALF <code>HELLO</code>/<code>WELCOME</code> handshake and, if one answers,
 attaches a <code>TcpLogHandler</code> as the process's <em>only</em> logging handler. That
-handler ships every record — at whatever level the process was started
-with — over TCP to <code>pm-log-srv</code>, so <code>log.debug(...)</code> calls throughout the
+handler ships every record (at whatever level the process was started
+with) over TCP to <code>pm-log-srv</code>, so <code>log.debug(...)</code> calls throughout the
 codebase reach the same centralized log you would otherwise read with
 <code>pm-log-cli</code> or <code>log-gui</code>, with no separate wiring required.</p>
 <p>This has two consequences worth knowing before you go looking for a way
@@ -9805,7 +9835,7 @@ around them:</p>
   runs once in <code>main()</code>, before the process's event loop starts, and nothing
   listens for <code>SIGHUP</code> or any other runtime toggle. To see <code>DEBUG</code> output
   from a process, restart it with <code>--log-level DEBUG</code> (or <code>-vv</code>). <code>pm-log-srv</code>
-  itself does not need restarting — it is a passive collector — only the
+  itself does not need restarting: it is a passive collector; only the
   client process whose behaviour you are debugging does.</li>
 </ul>
 <p>If you normally bring the stack up with <code>pm-opctl-cli</code> rather than starting
@@ -10011,7 +10041,7 @@ image via Pandoc's <code>--filter</code> mechanism. We use our <strong>own</stro
 package installed under <code>build-tools/node_modules/</code>.</p>
 <h3 id="why-a-custom-filter">Why a custom filter<a class="headerlink" href="#why-a-custom-filter" title="Permanent link">&para;</a></h3>
 <p>Rendering one diagram means launching <code>mmdc</code> (<code>@mermaid-js/mermaid-cli</code>),
-which starts a full headless Chrome instance via Puppeteer — by far the
+which starts a full headless Chrome instance via Puppeteer, by far the
 slowest step in a documentation build, repeated once per diagram, on every
 single build, even though the diagrams themselves rarely change. Building all
 four PDF variants (A4/B5, light/dark) in parallel (<code>make -j4</code>) multiplies
@@ -10032,21 +10062,21 @@ npm-installed binary.</p>
 <h3 id="how-the-cache-works">How the cache works<a class="headerlink" href="#how-the-cache-works" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Cache key</strong>: sha256 of the raw Mermaid diagram text, truncated to 12 hex
-  characters — independent of caption, filename, or which document the
+  characters, independent of caption, filename, or which document the
   diagram appears in, so two identical diagrams anywhere share one render.</li>
 <li><strong>Cache location</strong>: <code>build-tools/.mermaid-cache/&lt;hash&gt;.&lt;format&gt;</code> by
   default, overridable with <code>MERMAID_FILTER_CACHE_DIR</code>. The cache is committed
   to the repository, so a fresh checkout builds without rendering a diagram
   that has not changed; commit the new files a changed diagram produces. This is deliberately
   <strong>not</strong> the per-build <code>.mermaid-img</code> directory the Makefiles pass via
-  <code>MERMAID_FILTER_LOC</code> — that directory is <code>rm -rf</code>'d at the start of every
+  <code>MERMAID_FILTER_LOC</code>: that directory is <code>rm -rf</code>'d at the start of every
   PDF build, so anything cached there would never survive to be reused.</li>
 <li><strong>Cache hit</strong>: <code>mmdc</code>/Puppeteer is skipped entirely; the previously
   rendered file is referenced directly from the cache.</li>
 <li><strong>Cache miss</strong>: rendered via <code>mmdc</code> exactly as the stock filter does, then
   persisted into the cache using a write-to-temp-then-atomic-rename so that
   concurrent builds (the four <code>make -j4</code> PDF variants, which share diagrams)
-  can never observe — or produce — a partially-written cache file.</li>
+  can never observe, or produce, a partially-written cache file.</li>
 </ul>
 <p>Caveat: the cache key covers only the diagram text, not rendering options
 (<code>MERMAID_FILTER_THEME</code>/<code>WIDTH</code>/<code>FORMAT</code>/<code>SCALE</code>/...). Changing one of those

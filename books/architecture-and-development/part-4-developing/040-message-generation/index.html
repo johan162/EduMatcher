@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -6651,7 +6679,7 @@
   <a href="#example-7-reading-a-trade-in-c" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Example 7 — reading a trade in C
+        Example 7: reading a trade in C
       
     </span>
   </a>
@@ -6723,7 +6751,7 @@
   <a href="#example-1-publishing" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Example 1 — publishing
+        Example 1: publishing
       
     </span>
   </a>
@@ -6734,7 +6762,7 @@
   <a href="#example-2-consuming" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Example 2 — consuming
+        Example 2: consuming
       
     </span>
   </a>
@@ -6745,7 +6773,7 @@
   <a href="#example-3-validating-without-parsing" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Example 3 — validating without parsing
+        Example 3: validating without parsing
       
     </span>
   </a>
@@ -6756,7 +6784,7 @@
   <a href="#example-4-subscribing-without-a-topic-literal" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Example 4 — subscribing without a topic literal
+        Example 4: subscribing without a topic literal
       
     </span>
   </a>
@@ -6767,7 +6795,7 @@
   <a href="#example-5-runtime-field-metadata" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Example 5 — runtime field metadata
+        Example 5: runtime field metadata
       
     </span>
   </a>
@@ -6778,7 +6806,7 @@
   <a href="#example-6-the-hot-path" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Example 6 — the hot path
+        Example 6: the hot path
       
     </span>
   </a>
@@ -9352,7 +9380,7 @@
 </div>
 <div class="admonition info">
 <p class="admonition-title">What is covered</p>
-<p><strong>Sixteen families are specified and adopted — every family there is</strong>,
+<p><strong>Sixteen families are specified and adopted: every family there is</strong>,
 covering 121 messages and 42 record types: <code>trade</code>, <code>order</code>, <code>session</code>, <code>book</code>, <code>log</code>, <code>index</code>,
 <code>risk</code>, <code>structure</code>, <code>quote</code>, <code>circuit_breaker</code>, <code>auction</code>, <code>drop_copy</code>,
 <code>admin</code>, <code>system</code>, <code>news</code> and <code>sim</code>. Each has a Python binding; <code>trade</code> and <code>order</code> also
@@ -9362,19 +9390,19 @@ have C bindings for their CALF projections and the BALF
 code, the engine, pm-index and pm-log-srv publish through it,
 <code>md_gateway/normaliser.py</code> projects through it, and the CALF and BALF
 example clients parse with the generated structs. <strong>No topic appears as a
-literal anywhere in <code>src/</code></strong> — including parameterised topics written as
+literal anywhere in <code>src/</code></strong>, including parameterised topics written as
 f-strings.</p>
 <p>The drift check runs in CI and <code>make check</code>; compiled round-trip tests prove
 Python and C agree on both the text and binary wires.</p>
 <p><strong><code>../../protocols-and-clients/part-5-message-reference/010-message-reference.md</code> is generated too.</strong> Its
-reference half — the topic index, the record types and one section per
-message — is rendered from the spec, and <code>pm-msgen check</code> fails when the
+reference half (the topic index, the record types and one section per
+message) is rendered from the spec, and <code>pm-msgen check</code> fails when the
 page and the spec disagree. Its narrative half lives in
 <code>../../protocols-and-clients/part-5-message-reference/000-preamble.md</code>, which is hand-written and is where anything the spec
 cannot state belongs.</p>
 <p>Every producer reaches the wire through its generated builder except two
-frames that opt out on purpose — the BALF <code>execution_report</code> and
-<code>index.history</code>'s legacy-archive replay — which
+frames that opt out on purpose (the BALF <code>execution_report</code> and
+<code>index.history</code>'s legacy-archive replay), which
 <code>tests/test_msgen_adoption.py</code> pins.</p>
 </div>
 <h2 id="the-problem">The problem<a class="headerlink" href="#the-problem" title="Permanent link">&para;</a></h2>
@@ -9403,7 +9431,7 @@ authoritative and none of which is checked against the others:</p>
 </tbody>
 </table>
 <p>Nothing links them. Rename a field on the publisher side and the subscriber
-keeps compiling, keeps running, and simply stops seeing the value — no error,
+keeps compiling, keeps running, and simply stops seeing the value: no error,
 just wrong. That is the failure class this tool removes.</p>
 <p>The fix is not more discipline. It is to make one file the source of truth and
 <strong>generate</strong> the rest, then have CI fail when the generated output and the spec
@@ -9514,7 +9542,7 @@ the divergence so it cannot be quietly forgotten.</p>
 <tr>
 <td><code>version</code></td>
 <td>yes</td>
-<td>Integer layout version, exposed as <code>FAMILY_VERSION</code> in the generated module. Increment when the change is <strong>not backward-compatible</strong> — a field removed, renamed, or its type changed. Adding an optional field or tightening a <code>validate:</code> rule does not require a bump.</td>
+<td>Integer layout version, exposed as <code>FAMILY_VERSION</code> in the generated module. Increment when the change is <strong>not backward-compatible</strong>: a field removed, renamed, or its type changed. Adding an optional field or tightening a <code>validate:</code> rule does not require a bump.</td>
 </tr>
 <tr>
 <td><code>types</code></td>
@@ -9575,12 +9603,12 @@ topic constant.</p>
 <tr>
 <td><code>doc</code></td>
 <td>yes</td>
-<td>Documentation block — see sub-keys below.</td>
+<td>Documentation block; see sub-keys below.</td>
 </tr>
 <tr>
 <td><code>fields</code></td>
 <td>yes</td>
-<td>Ordered list of field definitions — see <a href="#field-keys">Field keys</a>.</td>
+<td>Ordered list of field definitions; see <a href="#field-keys">Field keys</a>.</td>
 </tr>
 <tr>
 <td><code>encoding</code></td>
@@ -9641,7 +9669,7 @@ topic constant.</p>
 </tr>
 <tr>
 <td><code>type</code></td>
-<td><code>string</code>, <code>int</code>, <code>float</code>, <code>bool</code>, <code>enum</code>, <code>ticks</code>, <code>nested</code>, <code>list</code>. <code>ticks</code> is an integer price in engine ticks — it generates the same <code>int</code> as <code>type: int</code> but makes the unit self-documenting and lets binary layout entries distinguish tick prices from plain integers</td>
+<td><code>string</code>, <code>int</code>, <code>float</code>, <code>bool</code>, <code>enum</code>, <code>ticks</code>, <code>nested</code>, <code>list</code>. <code>ticks</code> is an integer price in engine ticks: it generates the same <code>int</code> as <code>type: int</code> but makes the unit self-documenting and lets binary layout entries distinguish tick prices from plain integers</td>
 </tr>
 <tr>
 <td><code>ref</code></td>
@@ -9653,7 +9681,7 @@ topic constant.</p>
 </tr>
 <tr>
 <td><code>required</code></td>
-<td>default <code>true</code>. A <code>required: false</code> field <strong>must</strong> say which presence regime it means — see below</td>
+<td>default <code>true</code>. A <code>required: false</code> field <strong>must</strong> say which presence regime it means; see below</td>
 </tr>
 <tr>
 <td><code>default</code></td>
@@ -9673,7 +9701,7 @@ topic constant.</p>
 </tr>
 <tr>
 <td><code>parse_default</code></td>
-<td>what <code>from_dict</code> substitutes when the key is missing from an <em>inbound</em> payload. Need not be legal — see <a href="#coercion-and-validation-are-different-jobs">Coercion vs validation</a></td>
+<td>what <code>from_dict</code> substitutes when the key is missing from an <em>inbound</em> payload. Need not be legal; see <a href="#coercion-and-validation-are-different-jobs">Coercion vs validation</a></td>
 </tr>
 <tr>
 <td><code>unit</code></td>
@@ -9723,9 +9751,9 @@ guess which:</p>
 </code></pre></div>
 <p>Regime 4 keys on <code>""</code> rather than on <code>None</code>, and it is the one the codebase
 used most before any of this existed: 27 hand-written builders drop a key with
-<code>if x:</code>. It is deliberately narrow — <strong>strings and lists only</strong>, since on a
+<code>if x:</code>. It is deliberately narrow (<strong>strings and lists only</strong>, since on a
 number it would silently drop a legitimate zero and <code>""</code> is not a declared
-value of an enum — and it cannot be combined with either <code>omit_when_none</code> (a
+value of an enum), and it cannot be combined with either <code>omit_when_none</code> (a
 field omits on one or the other, not both) or <code>default</code> (the empty value <em>is</em>
 the absence here, so there is nothing for a default to supply). Both
 combinations are loader errors.</p>
@@ -9733,7 +9761,7 @@ combinations are loader errors.</p>
 reads back through <code>p.get(key, [])</code>, so absent and <code>[]</code> are the same value to
 every reader, and omitting one is the same statement as emitting the other.
 That makes it the regime for a field that only some variants of a record
-carry — <code>index</code>'s <code>HistoryRecord</code> is five archived shapes in one record, and
+carry: <code>index</code>'s <code>HistoryRecord</code> is five archived shapes in one record, and
 without it four of them would grow an <code>"constituents": []</code> they never had. A
 <code>min_items</code> above zero contradicts it and is a loader error: a list that must
 carry an item can never be empty, so the omission could never fire.</p>
@@ -9747,18 +9775,18 @@ carry an item can never be empty, so the omission could never fire.</p>
 none of these, and its events should not grow four empty fields to say
 so."</em> Emitting <code>null</code> would have been simpler grammar and a worse wire.</p>
 <p>One flag is enough because <strong>absence and <code>null</code> are indistinguishable to
-every reader here</strong> — verified, not assumed: the engine's amend handler
+every reader here</strong>; verified, not assumed: the engine's amend handler
 does <code>payload.get("price")</code> and tests <code>is None</code>, never <code>in payload</code>. A
 protocol where presence itself carried meaning would need a third state,
 and this one does not.</p>
 </div>
-<p><code>validate()</code> rules apply only when a nullable field is set — <code>None</code> means "not
+<p><code>validate()</code> rules apply only when a nullable field is set: <code>None</code> means "not
 set", not "set to something invalid", so a <code>max_len</code> on an absent <code>client_tag</code>
 does not fire.</p>
 <h3 id="why-unit-is-mandatory-on-numbers">Why <code>unit</code> is mandatory on numbers<a class="headerlink" href="#why-unit-is-mandatory-on-numbers" title="Permanent link">&para;</a></h3>
 <p><code>unit</code> never converts anything. It is documentation that the reviewer can see
 and the generator can print. It exists because <code>trade.executed.price</code> is
-display money while <code>trade_log.price</code> is ticks — a mismatch that cost a full
+display money while <code>trade_log.price</code> is ticks: a mismatch that cost a full
 session to untangle, and which no type system catches because both are numbers.
 Declaring it makes it reviewable.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">price</span>
@@ -9822,7 +9850,7 @@ enforced in both bindings:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">processes</span><span class="p p-Indicator">,</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">list</span><span class="p p-Indicator">,</span><span class="nt"> item</span><span class="p">:</span><span class="w"> </span><span class="nv">string</span><span class="p p-Indicator">,</span><span class="nt"> required</span><span class="p">:</span><span class="w"> </span><span class="nv">false</span><span class="w"> </span><span class="p p-Indicator">}</span>
 </code></pre></div>
 <p>Absent and empty are the same thing to a list, so an optional one reads back as
-<code>[]</code> and needs no <code>default:</code> — declaring a non-empty one is an error, since it
+<code>[]</code> and needs no <code>default:</code>: declaring a non-empty one is an error, since it
 would put a value nobody chose on the wire. Scalar rules (<code>max_len</code>, <code>gt</code>,
 <code>pattern</code>, …) are rejected on a list: they would silently do nothing. A scalar
 list keeps its <code>make_*_unchecked</code>, since it embeds no record.</p>
@@ -9863,7 +9891,7 @@ committed binding:</p>
 That builder is a dict literal and a record has no literal form; neither combo,
 OCO nor a book snapshot is a measured hot path, so omitting it is more honest
 than emitting a slow function under a name that promises speed. The omission is
-per message — a flat message in the same family still has one.</p>
+per message: a flat message in the same family still has one.</p>
 <div class="admonition note">
 <p class="admonition-title">Maps are not supported, deliberately</p>
 <p>A spec that appears to need one is usually describing a message that should
@@ -9895,7 +9923,7 @@ pattern and address per message:</p>
 <a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a><span class="w">    </span><span class="nt">subscriber_pattern</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SUB</span>
 <a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="w">    </span><span class="nt">address_config_key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ENGINE_PUB_ADDR</span><span class="w">    </span><span class="c1"># symbolic; resolved at runtime</span>
 </code></pre></div>
-<p><code>address_config_key</code> must be a symbolic name, never a literal address — that is
+<p><code>address_config_key</code> must be a symbolic name, never a literal address: that is
 what keeps ports out of generated code. <code>pm-msgen lint</code> rejects anything that
 looks like <code>tcp://...</code>.</p>
 <p>All three external protocols are generated: <code>calf</code> and <code>ralf</code> (key-value text
@@ -9952,7 +9980,7 @@ a flow sequence.</p>
 </tr>
 <tr>
 <td>A binary enum needs a complete <code>enum_map</code></td>
-<td>A missing name is a value that cannot be encoded — discovered at runtime otherwise</td>
+<td>A missing name is a value that cannot be encoded: discovered at runtime otherwise</td>
 </tr>
 <tr>
 <td><code>msg_type</code> is unique per transport across all families</td>
@@ -9970,7 +9998,7 @@ a flow sequence.</p>
 16-byte string) instead of the correct <code>u64</code>, making it exactly 8 bytes too
 large on every message that carries one. Six message types were wrong.
 Nothing caught it because the example tested its parser only against frames
-the same file built — it agreed with itself while disagreeing with the
+the same file built: it agreed with itself while disagreeing with the
 gateway. The coverage rule would have rejected the spec at load time:
 <code>body byte(s) 48-55 are not covered by any layout entry</code>.</p>
 </div>
@@ -10001,7 +10029,7 @@ error, just wrong" failure this generator exists to remove, so both
 bindings refuse rather than guess.</p>
 </div>
 <p>In C the same message is a struct whose types say what the values <em>are</em>, not
-what carries them — a scaled <code>i64</code> price becomes a <code>double</code>, an enum byte
+what carries them; a scaled <code>i64</code> price becomes a <code>double</code>, an enum byte
 becomes an enum:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="n">edu_execution_report_balf_t</span><span class="w"> </span><span class="n">er</span><span class="p">;</span>
 <a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="kt">int</span><span class="w"> </span><span class="n">rc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">edu_execution_report_balf_parse</span><span class="p">(</span><span class="n">frame</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">er</span><span class="p">);</span>
@@ -10012,11 +10040,11 @@ becomes an enum:</p>
 <a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="n">edu_execution_report_side_to_str</span><span class="p">(</span><span class="n">er</span><span class="p">.</span><span class="n">side</span><span class="p">);</span><span class="w">   </span><span class="cm">/* "BUY" */</span>
 </code></pre></div>
 <p>Values are read byte-wise rather than through a cast, because BALF bodies are
-packed rather than aligned — <code>side</code> sits at body offset 48 with no padding —
+packed rather than aligned (<code>side</code> sits at body offset 48 with no padding),
 and a misaligned cast is undefined behaviour.</p>
 <h2 id="projections-one-event-several-shapes">Projections: one event, several shapes<a class="headerlink" href="#projections-one-event-several-shapes" title="Permanent link">&para;</a></h2>
 <p>The three client-facing encodings of a trade are <strong>not the same fields under
-three names</strong>. They are different <em>projections</em> of the engine's payload — a
+three names</strong>. They are different <em>projections</em> of the engine's payload, a
 subset of fields, each renamed, some supplied by the gateway rather than the
 message:</p>
 <table>
@@ -10032,7 +10060,7 @@ message:</p>
 <tr>
 <td><code>id</code></td>
 <td><code>id</code></td>
-<td>— not on the public feed</td>
+<td>not on the public feed</td>
 <td><code>EXEC_ID</code>, <code>MATCH_ID</code></td>
 </tr>
 <tr>
@@ -10091,7 +10119,7 @@ message:</p>
 <div class="admonition warning">
 <p class="admonition-title">A topic parameter is dropped from the bus payload by default</p>
 <p><code>order.ack.{gateway_id}</code> names the gateway in its topic and does <strong>not</strong>
-repeat it in the body, which is what the hand-written builder did — so that
+repeat it in the body, which is what the hand-written builder did, so that
 is the default.</p>
 <p><code>book.{symbol}</code> is the other case: <code>OrderBook.snapshot()</code> puts <code>symbol</code> in
 the body <em>as well</em>, and every subscriber reads it from there. Say so with
@@ -10117,7 +10145,7 @@ them.</p>
 <p><code>project_*</code> takes a <strong>payload mapping and reads only the fields this transport
 carries</strong>. That matters more than it looks: a CALF gateway holds a trade with
 three relevant fields, and requiring it to supply <code>id</code>, <code>buy_order_id</code> and the
-rest — which CALF drops — would re-couple exactly the surfaces the projection
+rest, which CALF drops, would re-couple exactly the surfaces the projection
 model separates. A projection is a subset, so it depends on a subset.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="c1"># Everything CALF drops may be absent:</span>
 <a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="n">project_trade_executed_calf</span><span class="p">({</span>
@@ -10145,7 +10173,7 @@ parser into <code>docs/examples/generated/</code>:</p>
 <a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>    edumatcher_msg.h/.c        hand-written: error codes + edu_msg_strerror
 <a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>    edumatcher_trade.h/.c      generated from spec/messages/trade.yaml
 </code></pre></div>
-<p><code>edumatcher_msg.h</code> is the C counterpart of <code>_runtime.py</code> — the one file there
+<p><code>edumatcher_msg.h</code> is the C counterpart of <code>_runtime.py</code>: the one file there
 that is <em>not</em> generated.</p>
 <h3 id="what-a-projection-looks-like-in-c">What a projection looks like in C<a class="headerlink" href="#what-a-projection-looks-like-in-c" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="k">typedef</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="p">{</span>
@@ -10169,11 +10197,11 @@ that is <em>not</em> generated.</p>
 </code></pre></div>
 <p>Three fields, not eleven: <strong>a C struct mirrors what its transport carries</strong>, not
 the internal bus payload. C clients speak CALF and never see the bus.</p>
-<p>Fixed-size buffers, no allocation, <code>int</code> returns — matching the hand-written
+<p>Fixed-size buffers, no allocation, <code>int</code> returns: matching the hand-written
 example clients, so generated code drops in beside them. A <code>string</code> field
 becomes <code>char name[max_len + 1]</code>, which is why <code>validate.max_len</code> is mandatory
 for any string reaching an external transport.</p>
-<h3 id="example-7-reading-a-trade-in-c">Example 7 — reading a trade in C<a class="headerlink" href="#example-7-reading-a-trade-in-c" title="Permanent link">&para;</a></h3>
+<h3 id="example-7-reading-a-trade-in-c">Example 7: reading a trade in C<a class="headerlink" href="#example-7-reading-a-trade-in-c" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="cp">#include</span><span class="w"> </span><span class="cpf">"edumatcher_trade.h"</span>
 <a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>
 <a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a><span class="n">calf_message_t</span><span class="w"> </span><span class="n">msg</span><span class="p">;</span>
@@ -10268,22 +10296,22 @@ generated BALF parser reimplements.</p>
 <div class="admonition danger">
 <p class="admonition-title">A return code is a per-function contract, not a global registry</p>
 <p><code>calf_parser.c</code>'s hand-written <code>calf_parse_line</code> <strong>also</strong> returns <code>-1</code>..<code>-6</code>,
-with entirely different meanings — its <code>-4</code> is "too many fields", not
+with entirely different meanings: its <code>-4</code> is "too many fields", not
 "unknown msg_type", and its <code>-6</code> is "empty field key".</p>
 <p>So check each call's result against the function you called, and use
 <code>edu_msg_strerror</code> only for functions declared in a generated header. There
 is no single return-code convention shared across the tree to reuse.</p>
 </div>
 <h2 id="how-the-two-bindings-are-kept-honest">How the two bindings are kept honest<a class="headerlink" href="#how-the-two-bindings-are-kept-honest" title="Permanent link">&para;</a></h2>
-<p><code>tests/test_msgen_calf_roundtrip.py</code> compiles the <strong>committed generated C</strong> —
-the same files <code>docs/examples/calf</code> links against — with
+<p><code>tests/test_msgen_calf_roundtrip.py</code> compiles the <strong>committed generated C</strong>
+(the same files <code>docs/examples/calf</code> links against) with
 <code>-Wall -Wextra -pedantic -Werror</code>, feeds it lines built by the <strong>committed
 generated Python</strong> projection, and compares field by field. It also asserts
 that C and Python reject the same values.</p>
 <p>This is the property no test in this repository could previously state: not
 "the generator works", but "a C client and a Python publisher read the same
 bytes the same way".</p>
-<p>It follows <code>test_alf_examples.py</code> — <code>shutil.which("cc")</code> plus <code>pytest.skip</code>, no
+<p>It follows <code>test_alf_examples.py</code>: <code>shutil.which("cc")</code> plus <code>pytest.skip</code>, no
 new dependency and no marker. <code>cffi</code> is not a dependency, the skip pattern makes
 a marker redundant, and <code>ubuntu-latest</code> ships a compiler.</p>
 <h2 id="using-a-generated-binding">Using a generated binding<a class="headerlink" href="#using-a-generated-binding" title="Permanent link">&para;</a></h2>
@@ -10320,7 +10348,7 @@ a marker redundant, and <code>ubuntu-latest</code> ships a compiler.</p>
 </tr>
 <tr>
 <td><code>make_trade_executed_unchecked(**kw)</code></td>
-<td>identical frames, no validation — hot paths only. <strong>Not emitted</strong> for a message carrying a <code>nested</code> or <code>list</code> field</td>
+<td>identical frames, no validation: hot paths only. <strong>Not emitted</strong> for a message carrying a <code>nested</code> or <code>list</code> field</td>
 </tr>
 <tr>
 <td><code>parse_trade_executed(frames)</code></td>
@@ -10344,7 +10372,7 @@ a marker redundant, and <code>ubuntu-latest</code> ships a compiler.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="example-1-publishing">Example 1 — publishing<a class="headerlink" href="#example-1-publishing" title="Permanent link">&para;</a></h3>
+<h3 id="example-1-publishing">Example 1: publishing<a class="headerlink" href="#example-1-publishing" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-29-1" name="__codelineno-29-1" href="#__codelineno-29-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">edumatcher.models.generated.trade</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_trade_executed</span>
 <a id="__codelineno-29-2" name="__codelineno-29-2" href="#__codelineno-29-2"></a>
 <a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a><span class="n">frames</span> <span class="o">=</span> <span class="n">make_trade_executed</span><span class="p">(</span>
@@ -10367,7 +10395,7 @@ a marker redundant, and <code>ubuntu-latest</code> ships a compiler.</p>
 <a id="__codelineno-29-20" name="__codelineno-29-20" href="#__codelineno-29-20"></a><span class="n">publisher</span><span class="o">.</span><span class="n">send_multipart</span><span class="p">(</span><span class="n">frames</span><span class="p">)</span>
 </code></pre></div>
 <p><code>make_*</code> returns <strong>exactly two frames</strong>: topic and payload. The third is added
-at publish time by the wrappers in <code>messaging/bus.py</code>, never by <code>make_*</code> —
+at publish time by the wrappers in <code>messaging/bus.py</code>, never by <code>make_*</code>;
 adding it here would double-stamp every message:</p>
 <table>
 <thead>
@@ -10400,7 +10428,7 @@ coerces on the way in. <code>price=100</code> (an <code>int</code>) puts <code>1
 same as the hand-written factory does. A missing required field raises
 <code>KeyError</code>, matching the existing payload classes.</p>
 </div>
-<h3 id="example-2-consuming">Example 2 — consuming<a class="headerlink" href="#example-2-consuming" title="Permanent link">&para;</a></h3>
+<h3 id="example-2-consuming">Example 2: consuming<a class="headerlink" href="#example-2-consuming" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">edumatcher.models.generated.trade</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
 <a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>    <span class="n">is_trade_executed</span><span class="p">,</span>
 <a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>    <span class="n">parse_trade_executed</span><span class="p">,</span>
@@ -10417,9 +10445,9 @@ same as the hand-written factory does. A missing required field raises
 <p><code>parse_*</code> coerces <em>and</em> validates, so a malformed payload raises
 <code>MessageValidationError</code> at the boundary rather than producing a plausible-
 looking object that fails somewhere deeper. It reads only the first two frames,
-so a message carrying a sequence and a causal envelope parses unchanged — which
+so a message carrying a sequence and a causal envelope parses unchanged, which
 is why neither addition needed a single consumer to change.</p>
-<h3 id="example-3-validating-without-parsing">Example 3 — validating without parsing<a class="headerlink" href="#example-3-validating-without-parsing" title="Permanent link">&para;</a></h3>
+<h3 id="example-3-validating-without-parsing">Example 3: validating without parsing<a class="headerlink" href="#example-3-validating-without-parsing" title="Permanent link">&para;</a></h3>
 <p>You often have a payload dict already (from a log, a replay file, a database
 row). Skip the frames:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">edumatcher.models.generated.trade</span><span class="w"> </span><span class="kn">import</span> <span class="n">TradeExecuted</span>
@@ -10432,7 +10460,7 @@ row). Skip the frames:</p>
 <a id="__codelineno-31-8" name="__codelineno-31-8" href="#__codelineno-31-8"></a>    <span class="n">log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="s2">"archived trade </span><span class="si">%s</span><span class="s2"> is not spec-conformant: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">row</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"id"</span><span class="p">),</span> <span class="n">exc</span><span class="p">)</span>
 </code></pre></div>
 <p>This split is the whole point of the next section.</p>
-<h3 id="example-4-subscribing-without-a-topic-literal">Example 4 — subscribing without a topic literal<a class="headerlink" href="#example-4-subscribing-without-a-topic-literal" title="Permanent link">&para;</a></h3>
+<h3 id="example-4-subscribing-without-a-topic-literal">Example 4: subscribing without a topic literal<a class="headerlink" href="#example-4-subscribing-without-a-topic-literal" title="Permanent link">&para;</a></h3>
 <p>For a parameterised topic the generator emits three helpers, which is what
 removes hand-typed topic strings from subscribers:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">edumatcher.models.generated.order</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
@@ -10454,12 +10482,12 @@ removes hand-typed topic strings from subscribers:</p>
 <div class="admonition warning">
 <p class="admonition-title">Why a single segment, not a greedy match</p>
 <p><code>match_*</code> matches a single dot-delimited segment. A greedy <code>.+</code> would make
-<code>order.ack.GW1.extra</code> match and return <code>"GW1.extra"</code> — a subtly wrong
+<code>order.ack.GW1.extra</code> match and return <code>"GW1.extra"</code>: a subtly wrong
 gateway id rather than a clean <code>None</code>. The generated pattern is
 <code>order\.ack\.(?P&lt;gateway_id&gt;[^.]+)</code>, applied with <code>fullmatch</code>, so it is
 anchored at both ends.</p>
 </div>
-<h3 id="example-5-runtime-field-metadata">Example 5 — runtime field metadata<a class="headerlink" href="#example-5-runtime-field-metadata" title="Permanent link">&para;</a></h3>
+<h3 id="example-5-runtime-field-metadata">Example 5: runtime field metadata<a class="headerlink" href="#example-5-runtime-field-metadata" title="Permanent link">&para;</a></h3>
 <p><code>describe_*()</code> returns the spec's own field table, which is what lets a spy or
 pretty-printer render units and constraints without hard-coding them:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">edumatcher.models.generated.trade</span><span class="w"> </span><span class="kn">import</span> <span class="n">describe_trade_executed</span>
@@ -10481,7 +10509,7 @@ pretty-printer render units and constraints without hard-coding them:</p>
 <a id="__codelineno-33-17" name="__codelineno-33-17" href="#__codelineno-33-17"></a><span class="c1"># match_type      enum</span>
 <a id="__codelineno-33-18" name="__codelineno-33-18" href="#__codelineno-33-18"></a><span class="c1"># ...</span>
 </code></pre></div>
-<h3 id="example-6-the-hot-path">Example 6 — the hot path<a class="headerlink" href="#example-6-the-hot-path" title="Permanent link">&para;</a></h3>
+<h3 id="example-6-the-hot-path">Example 6: the hot path<a class="headerlink" href="#example-6-the-hot-path" title="Permanent link">&para;</a></h3>
 <p><code>make_*</code> validates on every call. The engine publishes per match, and the perf
 notes are explicit about microseconds, so the generator also emits a
 non-validating twin. This is what <code>engine/main.py::_publish_trade</code> actually
@@ -10490,7 +10518,7 @@ does today:</p>
 <a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a>
 <a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a><span class="bp">self</span><span class="o">.</span><span class="n">pub_sock</span><span class="o">.</span><span class="n">send_multipart</span><span class="p">(</span><span class="n">make_trade_executed_unchecked</span><span class="p">(</span><span class="o">**</span><span class="n">trade</span><span class="o">.</span><span class="n">to_wire</span><span class="p">()))</span>
 </code></pre></div>
-<p><code>Trade.to_wire()</code> is where the model-to-wire conversion lives — <code>price</code> is
+<p><code>Trade.to_wire()</code> is where the model-to-wire conversion lives: <code>price</code> is
 <strong>ticks</strong> on the model and <strong>display money</strong> on the wire, and the scale comes
 from the tick registry keyed on the symbol, never from <code>Trade.tick_decimals</code>
 (which <code>Trade.create</code> defaults to 2 and the engine never sets, so it is wrong
@@ -10501,8 +10529,8 @@ gets forgotten.</p>
 dict of uncertain provenance, while <code>make_*_unchecked</code> takes <strong>explicit
 keyword-only typed parameters</strong>, so a typo is a <code>TypeError</code> at the call site
 rather than a missing key on the wire.</p>
-<p>The two produce <strong>byte-identical frames</strong> for any input — not just valid input
-— which is the only thing that makes the unchecked variant safe to reach for.
+<p>The two produce <strong>byte-identical frames</strong> for any input, not just valid input,
+which is the only thing that makes the unchecked variant safe to reach for.
 See <a href="#the-cost-of-the-hot-path">the cost of the hot path</a> for why it is built
 the way it is.</p>
 <div class="admonition danger">
@@ -10538,7 +10566,7 @@ can make the system <em>worse</em>, so the decision was measured rather than ass
 <td><strong>No</strong></td>
 </tr>
 <tr>
-<td><strong>generated dict literal, inline coercion</strong> — what ships</td>
+<td><strong>generated dict literal, inline coercion</strong>: what ships</td>
 <td><strong>1.47</strong></td>
 <td><strong>+0.50</strong></td>
 <td>Yes</td>
@@ -10558,40 +10586,40 @@ agree, and it costs +3.1 µs. <code>perf-notes.md</code> records publication opt
 worth 0.2–1.0 µs <em>each</em>; this would have undone all of them several times over.
 A function whose entire purpose is "measured hot paths only" cannot be 4× slower
 than the code it replaces. So <code>make_*_unchecked</code> is generated as a direct dict
-literal with the topic pre-encoded at import — the same optimisation the
+literal with the topic pre-encoded at import: the same optimisation the
 engine's own <code>_TRADE_TOPIC</code> constant was, now generated instead of hand-written.</p>
 <p><strong>Dropping coercion was tempting and wrong.</strong> It saves a further 0.34 µs, and
 the engine already passes correctly-typed values, so it looks free. It is not:
 <code>make_*_unchecked(price=100)</code> would then put <code>100</code> on the wire where <code>make_*</code>
-puts <code>100.0</code>. And mypy does <strong>not</strong> catch it — <code>int</code> is promotable to <code>float</code>,
+puts <code>100.0</code>. And mypy does <strong>not</strong> catch it: <code>int</code> is promotable to <code>float</code>,
 so <code>price=100</code> against <code>price: float</code> type-checks clean. That is a silent
 divergence between two functions documented as producing identical frames,
 which is the exact failure class in <a href="#the-problem">The problem</a>. The 0.34 µs is
 paid.</p>
 <p><code>tests/test_msgen_trade_perf.py</code> (marker <code>perf</code>, deselected by default) guards
-against a reversion to the 4× shape. Its threshold is deliberately loose — 3×,
-against a measured 1.5× — because it is a guard, not a benchmark, and CI timing
+against a reversion to the 4× shape. Its threshold is deliberately loose: 3×,
+against a measured 1.5×, because it is a guard, not a benchmark, and CI timing
 is noisy.</p>
 <div class="admonition question">
 <p class="admonition-title">Could the generated code be as fast as the hand-written literal?</p>
 <p><strong>No, and the reason is structural rather than a shortcoming of the
 emitter.</strong> The short version:</p>
 <ul>
-<li><strong>~53 % of the original call was already <code>orjson</code></strong> — 0.51 µs of 0.96.
+<li><strong>~53 % of the original call was already <code>orjson</code></strong>: 0.51 µs of 0.96.
   That half is untouched either way.</li>
 <li><strong>+0.165 µs is the cost of having a function at all</strong>: a frame push and
   eleven keyword bindings, versus a literal the compiler inlines at the call
   site. A shared definition is a call; a copied one is not. This is the
   floor for any generated builder.</li>
 <li><strong>+0.393 µs is coercion</strong>, and it is <em>call overhead</em> (~36 ns × 11), not
-  conversion work — <code>str()</code> on a <code>str</code> returns the argument unchanged.</li>
+  conversion work: <code>str()</code> on a <code>str</code> returns the argument unchanged.</li>
 </ul>
 <p>One real optimisation remains: coercing only the numeric fields halves the
 overhead to +0.27 µs, because a type checker already rejects <code>int</code>-where-<code>str</code>
 and <code>float</code>-where-<code>int</code>; it cannot reject <code>int</code>-where-<code>float</code> or
 <code>bool</code>-where-<code>int</code>. It is not applied because it weakens <code>_unchecked</code>'s
 "byte-identical for any input" promise to "for input a type checker has
-seen" — <code>make_*_unchecked(**payload_dict)</code> defeats it.</p>
+seen": <code>make_*_unchecked(**payload_dict)</code> defeats it.</p>
 <p>Also measured and worth knowing: replacing the coercion call with a
 <code>price.__class__ is float</code> test is <strong>slower</strong>, not faster.</p>
 </div>
@@ -10606,32 +10634,32 @@ in a few recognisable shapes.</p>
 <p>Byte-identical output, with <strong>one deliberate behaviour change: it now
 validates.</strong> A zero price, or a payload with no <code>aggressor_side</code>, previously
 went out on the wire without complaint and now raises
-<code>MessageValidationError</code>. That is the point — producers are held to the
-contract — and because the error subclasses <code>ValueError</code>, callers already
+<code>MessageValidationError</code>. That is the point: producers are held to the
+contract, and because the error subclasses <code>ValueError</code>, callers already
 guarding with <code>except ValueError</code> keep working.</p>
 <div class="admonition warning">
 <p class="admonition-title">This is the change most likely to surprise you</p>
 <p>If something that used to publish now raises, it was publishing something
-the spec says is invalid. Fix the producer, or — if the spec is wrong —
+the spec says is invalid. Fix the producer, or, if the spec is wrong,
 fix the spec. Do not reach for <code>make_*_unchecked</code> to make the error go
 away; that variant is for measured hot paths, not for silencing a real
 finding.</p>
 </div>
 <h3 id="the-producer-itself">The producer itself<a class="headerlink" href="#the-producer-itself" title="Permanent link">&para;</a></h3>
 <p>Replacing an inline dict literal with a generated builder removes the field
-list from the producer — it now lives only in the spec. That is where the value
+list from the producer: it now lives only in the spec. That is where the value
 is: adding a field to a message becomes one edit to its <code>.yaml</code>, and the C
 clients pick it up too.</p>
 <p>Published <strong>key order may change</strong> as a side effect. No consumer can observe
-this — JSON objects are unordered and every reader uses <code>.get</code> — which is why a
+this (JSON objects are unordered and every reader uses <code>.get</code>), which is why a
 wire-compatibility test for a producer asserts equal keys and values rather than
 equal bytes.</p>
 <h3 id="a-recorder-topic-constant-not-the-parser">A recorder: topic constant, not the parser<a class="headerlink" href="#a-recorder-topic-constant-not-the-parser" title="Permanent link">&para;</a></h3>
-<p>Adopt the <strong>topic constant</strong> everywhere — it is pure gain and zero risk: a topic
+<p>Adopt the <strong>topic constant</strong> everywhere; it is pure gain and zero risk: a topic
 rename in the spec then reaches the subscriber instead of silently leaving it
 subscribed to a topic nobody publishes.</p>
 <p>Do <strong>not</strong> reflexively adopt <code>parse_*</code>. A statistics recorder or archive
-replayer is often deliberately tolerant — skipping a partial print, falling back
+replayer is often deliberately tolerant: skipping a partial print, falling back
 to receipt time for a missing timestamp, accepting a non-numeric id. <code>parse_*</code>
 validates, so adopting it there would make the recorder <strong>raise</strong> on inputs it
 handles on purpose.</p>
@@ -10663,7 +10691,7 @@ deliberate.</p>
 <tr>
 <td><code>validate()</code></td>
 <td>no</td>
-<td><strong>yes</strong> — the only strictness gate</td>
+<td><strong>yes</strong>: the only strictness gate</td>
 </tr>
 <tr>
 <td><code>make_*(**kw)</code></td>
@@ -10714,7 +10742,7 @@ undo that. Nobody decided <code>""</code> was legal; it accreted.</p>
 <li><strong>Every published message is checked</strong>, and the engine already always
    supplies a real value.</li>
 <li><strong><code>""</code> never becomes a permanent part of the contract.</strong> Had the spec
-   declared it a legal enum value, it would have to become a C enum member —
+   declared it a legal enum value, it would have to become a C enum member:
    an invented <code>EDU_AGG_UNKNOWN</code> sentinel exporting the accident into a second
    language and freezing it in a wire format.</li>
 <li><strong>The <code>""</code> population becomes countable.</strong> Run <code>validate()</code> over the clearing
@@ -10755,7 +10783,7 @@ against what is committed. Any of these fails:</p>
 <p class="admonition-title">Determinism is not optional</p>
 <p>The check only works if generation is byte-identical for an unchanged spec,
 run twice, on any machine. A generator that occasionally reorders its own
-output turns the check into a source of flaky CI failures — which is worse
+output turns the check into a source of flaky CI failures, which is worse
 than not having it.</p>
 <p>The emitter therefore walks spec declaration order everywhere, never
 iterates a <code>set</code>, and puts no timestamp or absolute path in the banner. Five
@@ -10788,7 +10816,7 @@ to two directories and compares the files byte for byte.</p>
 <div class="admonition note">
 <p class="admonition-title">Why CI invokes the module, not the <code>pm-msgen</code> script</p>
 <p>The <code>code-check</code> job installs with <code>install-root: 'false'</code> (<code>--no-root</code>), so
-the project's console scripts are not on <code>PATH</code> — only its dependencies are.
+the project's console scripts are not on <code>PATH</code>, only its dependencies are.
 <code>pyyaml</code> is a main dependency and <em>is</em> installed, so the module form works.
 "Simplifying" that step to <code>poetry run pm-msgen check</code> would fail with
 <code>command not found</code> instead of a drift report;
@@ -10801,20 +10829,20 @@ refactor without anything noticing is not a guarantee.</p>
 <h2 id="why-the-generated-file-looks-the-way-it-does">Why the generated file looks the way it does<a class="headerlink" href="#why-the-generated-file-looks-the-way-it-does" title="Permanent link">&para;</a></h2>
 <p>A few decisions that look odd until you know the reason:</p>
 <p><strong>It is already <code>black</code>-formatted, and <code>black</code> is never invoked.</strong> The emitter
-reproduces black's rules directly — double quotes, two blank lines around
+reproduces black's rules directly: double quotes, two blank lines around
 top-level definitions, a call exploded across lines only when the single-line
 form would exceed 88 columns. Running black at generation time would make the
 output depend on the installed black version, reintroducing exactly the flaky-
 check risk the previous section is about.</p>
 <p><strong>An enum is not always a <code>Literal</code>.</strong> <code>aggressor_side</code> is annotated <code>str</code>, not
 <code>Literal["BUY", "SELL", "AUCTION"]</code>, because its <code>parse_default</code> of <code>""</code> is
-outside those values — <code>from_dict</code> can legitimately produce it. Annotating it
+outside those values: <code>from_dict</code> can legitimately produce it. Annotating it
 <code>Literal</code> anyway would make the type a lie that every call site has to silence
 with a <code>type: ignore</code>. Narrowing is <code>validate()</code>'s job. An enum <em>without</em> a
 non-conforming <code>parse_default</code> does get a proper <code>Literal</code>.</p>
 <p><strong>Regex patterns are module constants, interpolated by object.</strong> A validation
 message reads <code>{_TRADE_EXECUTED_ID_RE.pattern!r}</code> rather than embedding the
-pattern text, because a spec pattern may contain quotes or braces — either of
+pattern text, because a spec pattern may contain quotes or braces, either of
 which would break the f-string that carried it.</p>
 <h2 id="migrating-a-familys-topic-literals">Migrating a family's topic literals<a class="headerlink" href="#migrating-a-familys-topic-literals" title="Permanent link">&para;</a></h2>
 <p>The codebase once carried <strong>108 topic string literals across 25 files</strong>. Each
@@ -10828,7 +10856,7 @@ keeps compiling, keeps running, and simply stops receiving. Nothing errors.</p>
 <a id="__codelineno-39-5" name="__codelineno-39-5" href="#__codelineno-39-5"></a>    ...
 <a id="__codelineno-39-6" name="__codelineno-39-6" href="#__codelineno-39-6"></a>26 literal(s) remaining across 14 module(s)
 </code></pre></div>
-<p>Migrating them is mechanical — the literal becomes the generated constant:</p>
+<p>Migrating them is mechanical; the literal becomes the generated constant:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">edumatcher.models.generated.trade</span><span class="w"> </span><span class="kn">import</span> <span class="n">TOPIC_TRADE_EXECUTED</span>
 <a id="__codelineno-40-2" name="__codelineno-40-2" href="#__codelineno-40-2"></a>
 <a id="__codelineno-40-3" name="__codelineno-40-3" href="#__codelineno-40-3"></a><span class="n">sub</span> <span class="o">=</span> <span class="n">make_subscriber</span><span class="p">(</span><span class="n">ENGINE_PUB_ADDR</span><span class="p">,</span> <span class="n">TOPIC_TRADE_EXECUTED</span><span class="p">,</span> <span class="s2">"book."</span><span class="p">)</span>
@@ -10842,7 +10870,7 @@ merging quietly. <code>trade</code> and <code>order</code> are at zero today.</p
 <div class="admonition tip">
 <p class="admonition-title">Why the constant and not just a shared string</p>
 <p>Both give you one definition. Only the generated constant is <em>checked
-against the spec</em> — rename the topic in <code>trade.yaml</code>, regenerate, and every
+against the spec</em>: rename the topic in <code>trade.yaml</code>, regenerate, and every
 subscriber picks it up; forget to regenerate and <code>pm-msgen check</code> fails the
 build. A hand-written <code>TRADE_TOPIC = "trade.executed"</code> in some constants
 module would drift from the spec exactly like the literals did.</p>
@@ -10858,7 +10886,7 @@ module would drift from the spec exactly like the literals did.</p>
 <tbody>
 <tr>
 <td><code>tests/test_msgen_spec.py</code></td>
-<td>the loader and its strictness — every rejection is a test</td>
+<td>the loader and its strictness: every rejection is a test</td>
 </tr>
 <tr>
 <td><code>tests/test_msgen_python.py</code></td>
@@ -10920,7 +10948,7 @@ validation.</p>
 <li><strong>Stateful normalisation.</strong> <code>normalise_trade</code> now calls the generated
   projection for its <code>{PX, QTY, SIDE}</code> map, but the top-of-book cache it
   updates on every trade, and the delta suppression around it, stay
-  hand-written — as do <code>ralf_gateway</code>'s per-symbol execution counts. Drawing
+  hand-written, as do <code>ralf_gateway</code>'s per-symbol execution counts. Drawing
   the line at "the generator owns the field map, the gateway owns the state"
   is what keeps this a message-shape tool rather than a second gateway.</li>
 <li><strong>How a client should render a value.</strong> The generated struct gives
@@ -10929,12 +10957,12 @@ validation.</p>
   instrument's tick scale. A typed binding removes guesswork about field names
   and types, not about market-data semantics.</li>
 <li><strong>Engine business logic</strong>, and anything needing a validation language rich
-  enough to express the risk rules — that would be a second implementation of
+  enough to express the risk rules: that would be a second implementation of
   the engine.</li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Message Reference — the hand-written narrative reference this generator will eventually supplement</li>
+<li>Message Reference: the hand-written narrative reference this generator will eventually supplement</li>
 </ul>
 
 

@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9170,8 +9198,8 @@ the quote). Repeat for MSFT and TSLA.</p>
 </code></pre></div>
 <p><code>QLEGS</code> shows the bid and ask leg order IDs, prices, remaining quantities, and
 fill flags. With <code>SHOW=ALL</code> you also see the legs of the seed quote that your
-<code>QUOTE</code> replaced, marked <code>CANCELLED</code>; <code>SHOW=ACTIVE</code> hides them. This is the operator view that helps you reconcile fills after
-restart or partial execution.</p>
+<code>QUOTE</code> replaced, marked <code>CANCELLED</code>; <code>SHOW=ACTIVE</code> hides them. Use it to
+reconcile fills after a restart or a partial execution.</p>
 <p>Interpretation guide:</p>
 <ul>
 <li><code>Rem</code> is open quantity still resting in the book.</li>
@@ -9180,7 +9208,8 @@ restart or partial execution.</p>
 </ul>
 <p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v14H5V5z"/></svg></span> <strong>Checkpoint:</strong> QLEGS shows both quote legs for each symbol.</p>
 <h2 id="exercise-6-run-the-equivalent-bot-workflow-optional">Exercise 6: Run the equivalent bot workflow (optional)<a class="headerlink" href="#exercise-6-run-the-equivalent-bot-workflow-optional" title="Permanent link">&para;</a></h2>
-<p>The manual quote sequence above can be automated with one bot per symbol: independent processes, each free to crash, restart, or be tuned without
+<p>The manual quote sequence above can be automated with one bot per symbol:
+independent processes, each free to crash, restart, or be tuned without
 touching the others. (Exercise 8 below shows the alternative: one process
 covering several symbols at once, each on its own terms.)</p>
 <p>First, <strong>exit the three market-maker consoles</strong> (<code>EXIT</code> in each). A bot
@@ -9547,7 +9576,7 @@ short command: you just have to say which symbol you mean.</p>
 <a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>[GW_ADMIN|ADMIN]&gt; BOOK|SYM=TSLA
 </code></pre></div>
 <p>The spreads should now differ visibly between the three symbols (0.10, 0.16
-and 0.20) that is the per-symbol <code>gap</code> reaching the book. (If you adopted the
+and 0.20): that is the per-symbol <code>gap</code> reaching the book. (If you adopted the
 seeds instead of starting from a range, the first spreads are the seeds' own;
 force the bot to quote on its own terms with
 <code>QCANCEL|GW=MM_TECH_01|SYM=AAPL</code>: the bot notices the cancel and reissues at
@@ -9612,12 +9641,11 @@ simply want a clean start), get back to it:</p>
 order sent by a regular trader in Chapter 03? Why does the training guide
 insist you set up liquidity <em>before</em> any trading exercises rather than
 letting students discover an empty book on their own?</p>
-<p><code>pm-config-gen</code>'s stub <code>market_maker_quotes</code> entry (no <code>--seed-mm-mid-range</code>)
-passes <code>pm-cverifier</code> with 0 errors, yet still fails at <code>pm-config-deploy</code>.
-Why do you think the verifier and the compile-time loader disagree here: what would it take for the verifier to catch a <code>null</code> bid/ask price itself,
-and can you think of a reason the two checks are allowed to diverge like
-this rather than the verifier being made strict enough to catch everything
-<code>pm-config-deploy</code> would?</p>
+<p><code>pm-config-gen</code> without <code>--seed-mm-mid-range</code> writes a file it knows cannot be
+deployed: the stub's <code>bid_price</code> and <code>ask_price</code> are <code>null</code>, and
+<code>pm-cverifier</code> and <code>pm-config-deploy</code> both refuse them. Why is that better
+than filling in a plausible price? What could happen on the first trading
+morning if the tool guessed, and nobody noticed?</p>
 <p>Exercise 8 put three symbols behind one gateway ID and one process, each with
 its own spread and size. Given that the engine places no limit on how many
 symbols a <code>MARKET_MAKER</code> gateway may quote, and that per-symbol tuning no

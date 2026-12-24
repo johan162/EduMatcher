@@ -18,14 +18,14 @@
         <link rel="prev" href="../040-the-spy-tools-calf/">
       
       
-        <link rel="next" href="../../part-5-message-reference/010-message-reference/">
+        <link rel="next" href="../050-the-mcp-server/">
       
       
         
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5794,6 +5794,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8888,8 +8916,8 @@
 <h2 id="what-this-tool-is">What this tool is<a class="headerlink" href="#what-this-tool-is" title="Permanent link">&para;</a></h2>
 <p><code>pm-ralf-spy</code> is a read-only command-line client for <code>pm-ralf-gwy</code>. It opens
 one RALF TCP session, sends <code>HELLO</code> (with a chosen <code>ROLE</code>) and <code>SUB</code> on your
-behalf, and prints every line the gateway sends back — <code>WELCOME</code>, <code>SNAP</code>,
-live data (<code>EXEC</code>/<code>EOD</code>), <code>HB</code>, <code>EXIT</code>, and <code>ERR</code> — either as a colourised,
+behalf, and prints every line the gateway sends back, <code>WELCOME</code>, <code>SNAP</code>,
+live data (<code>EXEC</code>/<code>EOD</code>), <code>HB</code>, <code>EXIT</code>, and <code>ERR</code>, either as a colourised,
 human-readable log line or as one JSON object per line.</p>
 <pre class="mermaid"><code>flowchart LR
     G["pm-ralf-gwy\nTCP :5580"] --&gt;|"WELCOME / SNAP / EXEC /\nEOD / HB / EXIT / ERR"| S1["pm-ralf-spy\n(terminal 1, role=CLEARING)"]
@@ -8897,13 +8925,13 @@ human-readable log line or as one JSON object per line.</p>
 <p>It exists purely to make the protocol observable: to answer "what does RALF
 actually send when a trade executes, or at end-of-day?" without writing a
 client. It never places orders, never mutates exchange state, and it is
-safe to run any number of instances against the same gateway at once —
+safe to run any number of instances against the same gateway at once:
 <code>pm-ralf-gwy</code> accepts an arbitrary number of concurrent TCP connections, and
 each <code>pm-ralf-spy</code> process has its own independent role and subscription
 set.</p>
 <h2 id="why-not-ralf_subscriberpy">Why not <code>ralf_subscriber.py</code>?<a class="headerlink" href="#why-not-ralf_subscriberpy" title="Permanent link">&para;</a></h2>
 <p><code>docs/examples/ralf/ralf_subscriber.py</code> (see
-<a href="../../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway/">Post-Trade Dissemination — Python subscriber example</a>)
+<a href="../../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway/">Post-Trade Dissemination: Python subscriber example</a>)
 is a <em>library-style</em> example meant to be read and adapted: it demonstrates
 gap detection, dedup, and a specific role/channel selection for a tutorial
 walkthrough. <code>pm-ralf-spy</code> is a <em>general-purpose inspection tool</em>: any role,
@@ -8912,12 +8940,12 @@ any channel/symbol combination, machine-readable output for piping into
 Reach for the example code when you're writing your own RALF client; reach
 for <code>pm-ralf-spy</code> when you just want to look at the wire.</p>
 <h2 id="ralfs-role-model-briefly">RALF's role model, briefly<a class="headerlink" href="#ralfs-role-model-briefly" title="Permanent link">&para;</a></h2>
-<p>Unlike CALF, every RALF client authenticates as one of three roles —
-<code>CLEARING</code>, <code>DROP_COPY</code>, or <code>AUDIT</code> — sent once in <code>HELLO|ROLE=</code>. The role
+<p>Unlike CALF, every RALF client authenticates as one of three roles,
+<code>CLEARING</code>, <code>DROP_COPY</code>, or <code>AUDIT</code>, sent once in <code>HELLO|ROLE=</code>. The role
 determines which channels you may subscribe to: <code>CLEARING</code> and <code>DROP_COPY</code>
 may only subscribe to their own same-named channel; <code>AUDIT</code> may subscribe
 to any of the three. There is no <code>CH_SUPPORTED</code>-equivalent capability field
-in <code>WELCOME</code> — the channel set is fixed and known ahead of time
+in <code>WELCOME</code>: the channel set is fixed and known ahead of time
 (<code>CLEARING</code>, <code>DROP_COPY</code>, <code>AUDIT</code>), so there is nothing to discover.</p>
 <h2 id="starting-point">Starting point<a class="headerlink" href="#starting-point" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pm-ralf-spy<span class="w"> </span>--role<span class="w"> </span>AUDIT<span class="w"> </span>--symbols<span class="w"> </span>AAPL
@@ -8981,7 +9009,7 @@ occur (and until the next end-of-day cycle for <code>EOD</code>).</p>
 <tr>
 <td><code>--symbols</code></td>
 <td><code>*</code></td>
-<td>Comma-separated symbols, e.g. <code>AAPL,MSFT</code>. <code>*</code> subscribes to every symbol — RALF has no per-channel wildcard restriction the way CALF's <code>INDEX</code>/<code>DEPTH</code>/<code>CB</code> do</td>
+<td>Comma-separated symbols, e.g. <code>AAPL,MSFT</code>. <code>*</code> subscribes to every symbol: RALF has no per-channel wildcard restriction the way CALF's <code>INDEX</code>/<code>DEPTH</code>/<code>CB</code> do</td>
 </tr>
 <tr>
 <td><code>--lastseq</code></td>
@@ -9010,7 +9038,7 @@ once), not one channel/symbol pair the way CALF's
 gateway run it came from (<code>--epoch</code>, from the <code>WELCOME</code> the spy prints).
 If the checkpoint is from another run, or older than
 <code>replay_retention_sec</code>, the gateway sends
-<code>ERR|CODE=REPLAY_MISS</code> followed by a fresh <code>SNAP</code> — accept it and reset
+<code>ERR|CODE=REPLAY_MISS</code> followed by a fresh <code>SNAP</code>: accept it and reset
 any local state.</p>
 </div>
 <p><strong>Output options:</strong></p>
@@ -9051,7 +9079,7 @@ any local state.</p>
 </tbody>
 </table>
 <p><strong>Diagnostics:</strong> <code>--log-level</code>, <code>-v</code>/<code>--verbose</code>, <code>-q</code>/<code>--quiet</code>, <code>--version</code>,
-<code>--help</code> — same conventions as every other <code>pm-*</code> process.</p>
+<code>--help</code>, with the same conventions as every other <code>pm-*</code> process.</p>
 <h2 id="keeping-the-connection-alive">Keeping the connection alive<a class="headerlink" href="#keeping-the-connection-alive" title="Permanent link">&para;</a></h2>
 <p><code>pm-ralf-spy</code> is purely a listener: after the initial <code>HELLO</code>/<code>SUB</code>
 handshake it has nothing more to say. <strong>This is fine, and needs no help from
@@ -9059,10 +9087,10 @@ you.</strong> <code>pm-ralf-gwy</code>'s idle timer counts traffic in either dir
 gateway sends <code>HB</code> every <code>HBINT</code> seconds, so a client that keeps reading stays
 connected indefinitely without sending a thing. The idle timeout
 (<code>EXIT|REASON=idle_timeout</code>) fires only once writes to a client have stopped
-succeeding — a client that has stopped reading.</p>
+succeeding: a client that has stopped reading.</p>
 <p><code>pm-ralf-spy</code> still sends <code>PING</code> from a background thread every
 <code>--ping-interval</code> seconds (default <code>60</code>), and the gateway replies with a
-<code>PONG</code> (suppressed from the default view the same way <code>HB</code> is — pass
+<code>PONG</code> (suppressed from the default view the same way <code>HB</code> is: pass
 <code>--show-heartbeats</code> to see both). It is an explicit round-trip check that the
 session is genuinely alive rather than merely un-errored. Pass <code>0</code> to disable
 it.</p>
@@ -9088,7 +9116,7 @@ columns. <code>ERR</code> lines highlight the <code>CODE</code> field:</p>
 <p>Pass <code>--raw</code> to also print the exact wire line underneath, for comparing
 the rendering against the actual bytes.</p>
 <h2 id="json-output">JSON output<a class="headerlink" href="#json-output" title="Permanent link">&para;</a></h2>
-<p><code>--format json</code> prints one JSON object per line — no banner, no colour,
+<p><code>--format json</code> prints one JSON object per line, no banner, no colour,
 straightforward to pipe into <code>jq</code>, log to a file, or feed into another
 program. The envelope fields (<code>CH</code>, <code>SYM</code>, <code>SEQ</code>) are lifted to top-level
 keys for easy filtering; every field, including the envelope ones, is also
@@ -9116,45 +9144,45 @@ instead of filtering one firehose:</p>
 <a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>pm-ralf-spy<span class="w"> </span>--role<span class="w"> </span>AUDIT<span class="w"> </span>--symbols<span class="w"> </span>AAPL
 </code></pre></div>
 <p>None of these interfere with each other or with any other RALF client
-already connected to the same gateway — <code>pm-ralf-gwy</code> fans out
+already connected to the same gateway: <code>pm-ralf-gwy</code> fans out
 independently per session.</p>
 <h2 id="connection-and-protocol-errors">Connection and protocol errors<a class="headerlink" href="#connection-and-protocol-errors" title="Permanent link">&para;</a></h2>
 <ul>
 <li>If the initial TCP connect fails (gateway not running, wrong host/port),
   <code>pm-ralf-spy</code> prints <code>pm-ralf-spy: could not connect to HOST:PORT: ...</code>
-  and exits <code>1</code> — no retry loop.</li>
-<li>If the gateway rejects the handshake itself — missing <code>CLIENT</code>/<code>PROTO</code>/
+  and exits <code>1</code>, no retry loop.</li>
+<li>If the gateway rejects the handshake itself, missing <code>CLIENT</code>/<code>PROTO</code>/
   <code>ROLE</code> (<code>ERR|CODE=AUTH_REQUIRED</code>), or a role your gateway build doesn't
-  allow (<code>ERR|CODE=ENTITLEMENT_DENIED</code>) — that is reported and the process
+  allow (<code>ERR|CODE=ENTITLEMENT_DENIED</code>), that is reported and the process
   exits <code>1</code>.</li>
 <li>Once connected, any <code>ERR</code> the gateway sends in response to <code>SUB</code> (unknown
-  channel, role/channel mismatch) is printed like any other line — the
+  channel, role/channel mismatch) is printed like any other line: the
   session stays open so you can see the rejection and keep watching
   whatever subscriptions <em>did</em> succeed.</li>
 <li>If the connection closes before any reply to <code>HELLO</code>, the spy reports
-  <code>connection closed before WELCOME (is the gateway at max_connections?)</code> —
+  <code>connection closed before WELCOME (is the gateway at max_connections?)</code>:
   a gateway at <code>post_trade_gateway.max_connections</code> accepts a connection and
   closes it without a line.</li>
 <li>If the gateway sends <code>EXIT</code> (<code>REASON=idle_timeout</code>: writes to the spy had
   stopped succeeding, e.g. the terminal was suspended), <code>pm-ralf-spy</code> prints
   it and closes cleanly rather than trying to keep reading a closing socket.</li>
-<li>Ctrl-C (or reaching <code>--count</code>) ends the session with <code>EXIT</code> — the gateway
-  flushes and closes — and prints <code>pm-ralf-spy: connection closed.</code></li>
+<li>Ctrl-C (or reaching <code>--count</code>) ends the session with <code>EXIT</code> (the gateway
+  flushes and closes) and prints <code>pm-ralf-spy: connection closed.</code></li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <p><strong>In this book:</strong></p>
 <ul>
-<li><a href="../../part-2-specifications/040-ralf/">Appendix — RALF Protocol</a> — normative wire format, full field tables, sequencing rules</li>
-<li><a href="../040-the-spy-tools-calf/">CALF Protocol Spy (pm-calf-spy)</a> — the analogous inspection tool for the pre-trade market-data feed</li>
-<li><a href="../040-the-spy-tools/">Drop-Copy Spy (pm-dc-spy)</a> — the analogous inspection tool for the engine's raw drop-copy feed (distinct from RALF's <code>DROP_COPY</code> channel — see <a href="../../part-3-session-behaviour/060-drop-copy/#ralf-drop_copy-channel-vs-this-feed">comparison</a>)</li>
+<li><a href="../../part-2-specifications/040-ralf/">Appendix: RALF Protocol</a>: normative wire format, full field tables, sequencing rules</li>
+<li><a href="../040-the-spy-tools-calf/">CALF Protocol Spy (pm-calf-spy)</a>: the analogous inspection tool for the pre-trade market-data feed</li>
+<li><a href="../040-the-spy-tools/">Drop-Copy Spy (pm-dc-spy)</a>: the analogous inspection tool for the engine's raw drop-copy feed (distinct from RALF's <code>DROP_COPY</code> channel; see <a href="../../part-3-session-behaviour/060-drop-copy/#ralf-drop_copy-channel-vs-this-feed">comparison</a>)</li>
 </ul>
 <p><strong>Operator's Guide:</strong></p>
 <ul>
-<li><a href="../../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway/">Post-Trade Dissemination (RALF)</a> — operational guide, wire examples, and the Python/C example subscribers</li>
+<li><a href="../../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway/">Post-Trade Dissemination (RALF)</a>: operational guide, wire examples, and the Python/C example subscribers</li>
 </ul>
 <p><strong>Reference Manual:</strong></p>
 <ul>
-<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a> — where <code>pm-ralf-spy</code> sits in the process model</li>
+<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a>: where <code>pm-ralf-spy</code> sits in the process model</li>
 </ul>
 
 

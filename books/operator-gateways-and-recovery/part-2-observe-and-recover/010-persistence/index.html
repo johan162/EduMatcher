@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6011,6 +6011,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9420,7 +9448,13 @@ SQLite-first persistence; the path has since been removed: use
 <code>pm-clearing-cli ... --format csv</code> for an ad-hoc export instead. Lock files
 (<code>.pm-eod.lock</code>, <code>audit/.archive.lock</code>, <code>stats.db.lock</code>, <code>metrics.db.lock</code>) only stop two
 runs overlapping and hold no data. <code>-wal</code> and <code>-shm</code> files next to a SQLite database
-are its write-ahead log and shared memory; they belong to the database and go with it.</p>
+are its write-ahead log and shared memory; they belong to the database and go with it.
+<code>pm-stats</code> and <code>pm-clearing</code> copy their write-ahead log into the database
+from a thread of their own and cut the <code>-wal</code> file back to 64 MB each time
+the log starts over, so after a burst the file can stay at up to 64 MB. How
+much the log held at its peak is in the health beacon's
+<code>stats.wal_frames_max</code> and <code>clearing.wal_frames_max</code>: the most frames
+(about 4 KB each) one checkpoint pass found since the previous beacon.</p>
 </div>
 <p>The engine state files are described in detail in
 <a href="#engine-state-files-in-detail">Engine State Files In Detail</a> below; the
@@ -9533,8 +9567,8 @@ current phase:</p>
 <p>The collars and circuit breakers follow the same rule. A restart within the
 session takes back each collar's reference and each breaker's reference window
 (<code>book_stats.json</code>), so the restarted engine refuses and halts where an
-uninterrupted one would. The first <code>PRE_OPEN</code> of a new day after a restart (
-whether or not the engine saw the close) centres each collar on the last trade
+uninterrupted one would. The first <code>PRE_OPEN</code> of a new day after a restart
+(whether or not the engine saw the close) centres each collar on the last trade
 and seeds each breaker from the last price. An engine that keeps running through
 the close keeps both.</p>
 <p>A manual <code>PRE_OPEN</code> (<code>pm-admin-cli</code>, an operator console) names no day and
@@ -10050,11 +10084,13 @@ from book-state events. Used by <code>pm-ticker</code> and <code>pm-board</code>
 <p><code>mid_price</code> is REAL even though <code>best_bid</code>/<code>best_ask</code> are ticks, because a
 midpoint can land on a half tick that no integer can hold: the one
 exception on this table; see the conversion-rule link above. The mid-price
-fallback chain when the book has no two-sided quote:
-1. <code>(best_bid + best_ask) / 2</code> if both sides present
-2. <code>best_bid</code> if only bids present
-3. <code>best_ask</code> if only asks present
-4. <code>NULL</code> if the book is completely empty</p>
+fallback chain when the book has no two-sided quote:</p>
+<ol>
+<li><code>(best_bid + best_ask) / 2</code> if both sides present</li>
+<li><code>best_bid</code> if only bids present</li>
+<li><code>best_ask</code> if only asks present</li>
+<li><code>NULL</code> if the book is completely empty</li>
+</ol>
 <p><code>INSERT OR IGNORE</code> is used: duplicate <code>(ts, symbol)</code> entries are silently
 discarded, so re-sending a snapshot for the same timestamp is safe.</p>
 <h4 id="table-trade_log">Table: <code>trade_log</code><a class="headerlink" href="#table-trade_log" title="Permanent link">&para;</a></h4>

@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5839,6 +5839,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8982,7 +9010,7 @@ different rules about which orders are accepted and whether matching occurs.</p>
 <td><code>CLOSED</code></td>
 <td>No</td>
 <td>No</td>
-<td>: all orders rejected</td>
+<td>None: every order is rejected</td>
 </tr>
 </tbody>
 </table>
@@ -9143,15 +9171,17 @@ $149.80</strong>: both 149.80 and 150.00 reach the same maximum executable quant
 (The full tie-break rule minimises surplus first and only then prefers the
 lower price: see <a href="../../../operator-market/part-1-open-the-market/030-sessions-and-scheduling/#equilibrium-price">Session Scheduling → Equilibrium Price</a>.
 Here surplus happens to be tied too, so the lower price decides directly.)</p>
-<p>All crossable orders execute at $149.80:
-- GW01's ATO 500-share buy fills <strong>in full</strong>: the only buy order willing to
-  pay $149.80 or more.
-- GW03's 400-share sell fills <strong>in full</strong>: its $149.50 limit is the better
-  (lower) price, so it has priority over GW02's on the sell side.
-- GW02's 300-share sell fills <strong>partially</strong>: 100 of 300, which is all that is
-  left of the 500 shares GW01's buy demands; the remaining 200 keep resting.
-- GW01's pre-open 200-share buy does <strong>not</strong> fill, its $149.50 limit is
-  below the $149.80 clearing price, and keeps resting into CONTINUOUS.</p>
+<p>All crossable orders execute at $149.80:</p>
+<ul>
+<li>GW01's ATO 500-share buy fills <strong>in full</strong>: the only buy order willing to
+  pay $149.80 or more.</li>
+<li>GW03's 400-share sell fills <strong>in full</strong>: its $149.50 limit is the better
+  (lower) price, so it has priority over GW02's on the sell side.</li>
+<li>GW02's 300-share sell fills <strong>partially</strong>: 100 of 300, which is all that is
+  left of the 500 shares GW01's buy demands; the remaining 200 keep resting.</li>
+<li>GW01's pre-open 200-share buy does <strong>not</strong> fill, its $149.50 limit is
+  below the $149.80 clearing price, and keeps resting into CONTINUOUS.</li>
+</ul>
 <p><strong>Result published:</strong>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>auction.result.AAPL: price=149.80 volume=500
 </code></pre></div></p>
@@ -9189,12 +9219,14 @@ for details.</p>
 <h2 id="phase-4-closing_auction">Phase 4: CLOSING_AUCTION<a class="headerlink" href="#phase-4-closing_auction" title="Permanent link">&para;</a></h2>
 <p>The closing auction works exactly like the opening auction, but for the end of
 the day. The <code>TIF=ATC</code> (At-The-Close) order type is only valid in this phase.</p>
-<p>The closing price is particularly important because:
-- <strong>Index rebalancing</strong>: index funds must buy/sell to match new index weights
-  at the close, generating predictable large order flow.
-- <strong>Fund NAV calculation</strong>: mutual funds value their portfolios at the
-  official closing price.
-- <strong>Options expiry</strong>: many options settle based on the closing price.</p>
+<p>The closing price is particularly important because:</p>
+<ul>
+<li><strong>Index rebalancing</strong>: index funds must buy/sell to match new index weights
+  at the close, generating predictable large order flow.</li>
+<li><strong>Fund NAV calculation</strong>: mutual funds value their portfolios at the
+  official closing price.</li>
+<li><strong>Options expiry</strong>: many options settle based on the closing price.</li>
+</ul>
 <p><strong>Example: closing auction</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a># Large index rebalancing buy
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>NEW|SYM=AAPL|SIDE=BUY|TYPE=LIMIT|QTY=1000|PRICE=152.00|TIF=ATC

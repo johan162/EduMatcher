@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5645,7 +5645,7 @@
   <a href="#not-a-protocol-client-a-plain-zmq-sub" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Not a protocol client — a plain ZMQ SUB
+        Not a protocol client: a plain ZMQ SUB
       
     </span>
   </a>
@@ -5781,6 +5781,34 @@
     
   
     RALF Protocol Spy (`pm-ralf-spy`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
   
 
     
@@ -8886,7 +8914,7 @@
 drop-copy feed (<code>edumatcher.engine.drop_copy.DropCopyPublisher</code>, ZMQ <code>PUB</code>
 socket on port <strong>5557</strong>). It opens a <code>zmq.SUB</code> connection, subscribes to
 fill events for one gateway or all gateways, and prints every message it
-receives — either as a colourised, human-readable log line or as one JSON
+receives, either as a colourised, human-readable log line or as one JSON
 object per line.</p>
 <pre class="mermaid"><code>flowchart LR
     ENG["pm-engine\nDropCopyPublisher\nPUB :5557"] --&gt;|"drop_copy.event.&lt;GW_ID&gt;"| S1["pm-dc-spy\n(terminal 1, --gateway TRADER01)"]
@@ -8894,7 +8922,7 @@ object per line.</p>
 <p>It exists purely to make the drop-copy feed observable: to answer "what
 does the engine actually publish on 5557 when a fill happens?" without
 writing a subscriber. It never publishes anything back onto the bus, and it
-is safe to run any number of instances at once — ZeroMQ PUB/SUB fans out
+is safe to run any number of instances at once: ZeroMQ PUB/SUB fans out
 independently to every connected subscriber.</p>
 <h2 id="why-not-the-example-subscriber">Why not the example subscriber?<a class="headerlink" href="#why-not-the-example-subscriber" title="Permanent link">&para;</a></h2>
 <p><a href="../../part-3-session-behaviour/060-drop-copy/#subscribing-to-the-drop-copy-feed">Subscribing to the drop copy feed</a>
@@ -8905,18 +8933,18 @@ into <code>jq</code>/<code>grep</code>/a file, a <code>--count</code> flag for s
 and a <code>--replay-of</code> flag for watching <code>replay()</code> traffic. Reach for the
 example code when you're writing your own drop-copy consumer; reach for
 <code>pm-dc-spy</code> when you just want to look at the wire.</p>
-<h2 id="not-a-protocol-client-a-plain-zmq-sub">Not a protocol client — a plain ZMQ SUB<a class="headerlink" href="#not-a-protocol-client-a-plain-zmq-sub" title="Permanent link">&para;</a></h2>
+<h2 id="not-a-protocol-client-a-plain-zmq-sub">Not a protocol client: a plain ZMQ SUB<a class="headerlink" href="#not-a-protocol-client-a-plain-zmq-sub" title="Permanent link">&para;</a></h2>
 <p><code>pm-calf-spy</code> and <code>pm-ralf-spy</code> are TCP clients for text protocols with a
 <code>HELLO</code>/<code>WELCOME</code> handshake and a <code>PING</code>/<code>PONG</code> heartbeat to survive an idle
 timeout. The drop-copy feed is architecturally different: it is a <strong>plain
-ZeroMQ PUB/SUB stream</strong> (see <a href="../../part-3-session-behaviour/060-drop-copy/#architecture">Drop Copy — Architecture</a>).
-There is no session to establish and no idle timeout to defend against —
+ZeroMQ PUB/SUB stream</strong> (see <a href="../../part-3-session-behaviour/060-drop-copy/#architecture">Drop Copy: Architecture</a>).
+There is no session to establish and no idle timeout to defend against:
 <code>zmq.SUB</code> sockets subscribe by topic prefix and ZMQ handles reconnection
 transparently. This means <code>pm-dc-spy</code>:</p>
 <ul>
-<li>Has no <code>--client-name</code>, <code>--ping-interval</code>, or <code>--show-heartbeats</code> flags —
+<li>Has no <code>--client-name</code>, <code>--ping-interval</code>, or <code>--show-heartbeats</code> flags:
   there is no handshake and no heartbeat protocol to configure.</li>
-<li>Prints no <code>WELCOME</code> banner — the connection line is generated locally by
+<li>Prints no <code>WELCOME</code> banner: the connection line is generated locally by
   <code>pm-dc-spy</code> itself, not received from the engine.</li>
 <li>Does not fail at startup if <code>pm-engine</code> isn't running yet or hasn't bound
   port 5557: <code>zmq.SUB.connect()</code> succeeds immediately and ZMQ will start
@@ -8928,7 +8956,7 @@ transparently. This means <code>pm-dc-spy</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pm-dc-spy
 </code></pre></div>
 <p><code>pm-engine</code> must already be running with the drop-copy publisher bound
-(default <code>127.0.0.1:5557</code> — see <a href="../../part-3-session-behaviour/060-drop-copy/">Drop Copy</a>). You will not
+(default <code>127.0.0.1:5557</code>; see <a href="../../part-3-session-behaviour/060-drop-copy/">Drop Copy</a>). You will not
 see any lines until a fill occurs.</p>
 <p><strong>Connection options:</strong></p>
 <table>
@@ -8970,15 +8998,15 @@ see any lines until a fill occurs.</p>
 <tr>
 <td><code>--replay-of</code></td>
 <td><em>(none)</em></td>
-<td>Also subscribe to <code>drop_copy.replay.&lt;RECIPIENT_ID&gt;</code> — the topic <code>DropCopyPublisher.replay()</code> publishes on. See <a href="#observing-replay">Observing replay</a></td>
+<td>Also subscribe to <code>drop_copy.replay.&lt;RECIPIENT_ID&gt;</code>: the topic <code>DropCopyPublisher.replay()</code> publishes on. See <a href="#observing-replay">Observing replay</a></td>
 </tr>
 </tbody>
 </table>
 <div class="admonition warning">
 <p class="admonition-title">No entitlement checks</p>
 <p>Same caveat as the underlying feed (see
-<a href="../../part-3-session-behaviour/060-drop-copy/#architecture">Drop Copy — no authentication</a>): any
-process — including <code>pm-dc-spy</code> — that can reach the drop-copy port can
+<a href="../../part-3-session-behaviour/060-drop-copy/#architecture">Drop Copy: no authentication</a>): any
+process, including <code>pm-dc-spy</code>, that can reach the drop-copy port can
 subscribe to <strong>any</strong> gateway's fills. <code>--gateway</code> is a convenience
 filter for readability, not an access control.</p>
 </div>
@@ -9015,31 +9043,31 @@ filter for readability, not an access control.</p>
 </tbody>
 </table>
 <p><strong>Diagnostics:</strong> <code>--log-level</code>, <code>-v</code>/<code>--verbose</code>, <code>-q</code>/<code>--quiet</code>, <code>--version</code>,
-<code>--help</code> — same conventions as every other <code>pm-*</code> process (see
+<code>--help</code>, with the same conventions as every other <code>pm-*</code> process (see
 <a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/#environment-variables">Reference Manual → Environment variables</a>).</p>
 <h2 id="human-readable-output">Human-readable output<a class="headerlink" href="#human-readable-output" title="Permanent link">&para;</a></h2>
 <p>One line per fill: a local wall-clock timestamp, <code>FILL</code> (or <code>REPLAY</code>), the
 gateway ID, symbol, sequence number, <code>qty@price</code>, the liquidity flag
-(colour-coded — blue for <code>MAKER</code>, magenta for <code>TAKER</code>), and any remaining
+(colour-coded: blue for <code>MAKER</code>, magenta for <code>TAKER</code>), and any remaining
 fields as <code>KEY=VALUE</code> pairs:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>◆ pm-dc-spy connected to 127.0.0.1:5557, subscribed to drop_copy.event.* (all gateways) (Ctrl-C to stop)
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>10:02:17.512  FILL     TRADER01   AAPL       #1      100@150.05       TAKER  order_id=ord-001 trade_ids=['000042-000000001']
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>10:02:17.520  FILL     TRADER02   AAPL       #2      100@150.05       MAKER  order_id=ord-104 trade_ids=['000042-000000001']
 </code></pre></div>
-<p>There is no <code>remaining_qty</code> field — the drop-copy payload does not carry it
-(see <a href="../../part-3-session-behaviour/060-drop-copy/#orderfill-event">Drop Copy — <code>order.fill</code> event</a>). The
+<p>There is no <code>remaining_qty</code> field: the drop-copy payload does not carry it
+(see <a href="../../part-3-session-behaviour/060-drop-copy/#orderfill-event">Drop Copy: <code>order.fill</code> event</a>). The
 "remaining fields" here are <code>order_id</code> and <code>trade_ids</code>, the only two payload
 keys left over once the envelope fields (<code>seq</code>, <code>timestamp</code>, <code>gateway_id</code>,
 <code>symbol</code>, <code>fill_qty</code>, <code>fill_price</code>, <code>liquidity_flag</code>) are printed positionally.</p>
 <p>Recall that every trade produces <strong>two</strong> drop-copy events, one per
-counterparty — the pair above is a single matched trade, TAKER and MAKER
+counterparty: the pair above is a single matched trade, TAKER and MAKER
 side by side.</p>
 <p>Pass <code>--raw</code> to also print the exact topic and JSON payload underneath:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>10:02:17.512  FILL     TRADER01   AAPL       #1      100@150.05       TAKER  order_id=ord-001 trade_ids=['000042-000000001']
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  drop_copy.event.TRADER01|{"event_type": "order.fill", "fill_price": 150.05, "fill_qty": 100, "gateway_id": "TRADER01", "order_id": "ord-001", "trade_ids": ["000042-000000001"], "seq": 1, "symbol": "AAPL", "timestamp": 1700000000000000000}
 </code></pre></div>
 <h2 id="json-output">JSON output<a class="headerlink" href="#json-output" title="Permanent link">&para;</a></h2>
-<p><code>--format json</code> prints one JSON object per line — no banner, no colour,
+<p><code>--format json</code> prints one JSON object per line, no banner, no colour,
 straightforward to pipe into <code>jq</code>, log to a file, or feed into another
 program. Every field from the drop-copy payload is preserved verbatim at
 the top level; <code>topic</code>, <code>recv_ts</code>, and a derived <code>replay</code> boolean are added:</p>
@@ -9058,9 +9086,9 @@ the top level; <code>topic</code>, <code>recv_ts</code>, and a derived <code>rep
 <h2 id="observing-replay">Observing replay<a class="headerlink" href="#observing-replay" title="Permanent link">&para;</a></h2>
 <p><code>DropCopyPublisher.replay(recipient_id, from_seq, gateway_id=...)</code> is
 currently an in-process method with no external wire protocol to trigger it
-(see <a href="../../part-3-session-behaviour/060-drop-copy/#replay">Drop Copy — Replay</a>).
+(see <a href="../../part-3-session-behaviour/060-drop-copy/#replay">Drop Copy: Replay</a>).
 <code>pm-dc-spy</code> cannot request a replay itself, but <code>--replay-of RECIPIENT_ID</code>
-lets you <em>watch</em> one happen — useful when a test or embedded consumer calls
+lets you <em>watch</em> one happen, useful when a test or embedded consumer calls
 <code>replay()</code> and you want to see exactly what gets re-published:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>pm-dc-spy<span class="w"> </span>--replay-of<span class="w"> </span>MY_RISK_SYS
 </code></pre></div>
@@ -9079,31 +9107,31 @@ can split gateways across terminals instead of filtering one firehose:</p>
 </code></pre></div>
 <p>None of these interfere with each other or with any other drop-copy
 consumer (a real risk system, the example subscriber, etc.) already
-connected — ZeroMQ <code>PUB</code>/<code>SUB</code> fans out independently per subscriber.</p>
+connected: ZeroMQ <code>PUB</code>/<code>SUB</code> fans out independently per subscriber.</p>
 <h2 id="connection-and-protocol-errors">Connection and protocol errors<a class="headerlink" href="#connection-and-protocol-errors" title="Permanent link">&para;</a></h2>
 <ul>
 <li>If the ZMQ socket cannot be created at all (malformed <code>--host</code>), <code>pm-dc-spy</code>
   prints <code>pm-dc-spy: could not connect to HOST:PORT: ...</code> and exits <code>1</code>.</li>
 <li>A refused/unreachable connection (e.g. <code>pm-engine</code> not running yet) does
-  <strong>not</strong> raise an error at startup — <code>zmq.SUB.connect()</code> succeeds
+  <strong>not</strong> raise an error at startup: <code>zmq.SUB.connect()</code> succeeds
   immediately regardless of whether anything is listening, and ZMQ
   transparently reconnects once a <code>PUB</code> socket appears at that address. If
   you see no output, check that <code>pm-engine</code> is running and has bound port
   5557 (it logs a warning and continues without drop copy if the bind
-  fails — see <a href="../../part-3-session-behaviour/060-drop-copy/#startup-and-shutdown">Drop Copy — Startup and shutdown</a>).</li>
+  fails; see <a href="../../part-3-session-behaviour/060-drop-copy/#startup-and-shutdown">Drop Copy: Startup and shutdown</a>).</li>
 <li>Ctrl-C (or reaching <code>--count</code>) closes the connection cleanly and prints
   <code>pm-dc-spy: connection closed.</code></li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <p><strong>In this book:</strong></p>
 <ul>
-<li><a href="../../part-3-session-behaviour/060-drop-copy/">Drop Copy</a> — operational guide, message format, replay semantics, and the Python subscriber example</li>
-<li><a href="../040-the-spy-tools-calf/">CALF Protocol Spy (pm-calf-spy)</a> — the analogous inspection tool for the pre-trade market-data feed</li>
-<li><a href="../040-the-spy-tools-ralf/">RALF Protocol Spy (pm-ralf-spy)</a> — the analogous inspection tool for the post-trade text protocol</li>
+<li><a href="../../part-3-session-behaviour/060-drop-copy/">Drop Copy</a>: operational guide, message format, replay semantics, and the Python subscriber example</li>
+<li><a href="../040-the-spy-tools-calf/">CALF Protocol Spy (pm-calf-spy)</a>: the analogous inspection tool for the pre-trade market-data feed</li>
+<li><a href="../040-the-spy-tools-ralf/">RALF Protocol Spy (pm-ralf-spy)</a>: the analogous inspection tool for the post-trade text protocol</li>
 </ul>
 <p><strong>Reference Manual:</strong></p>
 <ul>
-<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a> — where <code>pm-dc-spy</code> sits in the process model</li>
+<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a>: where <code>pm-dc-spy</code> sits in the process model</li>
 </ul>
 
 

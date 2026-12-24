@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6486,6 +6486,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9798,7 +9826,7 @@ streams into the same PUSH socket instead of two sockets.</p>
     QUOTING --&gt; PAUSED : session != CONTINUOUS, or circuit_breaker.halt for this symbol
     REPRICING --&gt; REISSUING : new quote required
     REISSUING --&gt; QUOTING : quote.ack received
-    PAUSED --&gt; WAITING_FOR_SESSION : circuit_breaker.resume, or session=CONTINUOUS
+    PAUSED --&gt; WAITING_FOR_SESSION : circuit_breaker.resume, or session=CONTINUOUS while not halted
     WAITING_FOR_SESSION --&gt; REISSUING : already CONTINUOUS at the resume
     QUOTING --&gt; [*] : SIGINT / SIGTERM
     PAUSED --&gt; [*] : SIGINT / SIGTERM</code></pre>
@@ -9815,11 +9843,12 @@ streams into the same PUSH socket instead of two sockets.</p>
 <li>Ask the engine for the gateway's current position
    (<code>system.position_request</code>) and start each symbol's tracked position from
    it, so <code>inventory_skew</code> does not restart flat</li>
-<li>Wait for <code>session.state</code> event (fail fast if not received within
-   timeout): once per process, since session state applies to the whole
-   exchange rather than to one symbol</li>
+<li>Ask which symbols are halted (<code>system.halt_status_request</code>), then wait
+   for <code>session.state</code> event (fail fast if not received within timeout):
+   once per process, since session state applies to the whole exchange
+   rather than to one symbol</li>
 <li>For each symbol still active: resolve its initial reference price and
-   begin quoting</li>
+   begin quoting, unless the symbol is halted</li>
 </ol>
 <p>The per-symbol checks of step 3 and the reference price of step 7 are where
 <a href="#per-symbol-failure-isolation">per-symbol failure isolation</a> applies: a
@@ -9976,7 +10005,10 @@ matching <code>circuit_breaker.resume.&lt;SYMBOL&gt;</code> topic), independent 
 state. On a halt for one of its symbols, the bot cancels that symbol's live
 quote and pauses immediately. On the matching resume it quotes again at once
 if the session is <code>CONTINUOUS</code>, otherwise when the session next enters
-<code>CONTINUOUS</code>. A quote that was on its way to the engine when the halt or
+<code>CONTINUOUS</code>. Until that resume the symbol stays paused, also across a close
+and the next open: an operator's halt outlasts the close. A bot that starts
+while a symbol is halted (for example, when it restarts with the engine) asks
+the engine which symbols are halted and does not quote them. A quote that was on its way to the engine when the halt or
 the phase change arrived is cancelled as soon as its acknowledgement comes
 back.</p>
 <p>When the session transitions to <code>CONTINUOUS</code>, the bot resumes quoting

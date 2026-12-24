@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5720,6 +5720,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8936,11 +8964,18 @@ something you think is wrong, please report it. Problems, wrong documentation
 and questions all go to the project's GitHub issues:
 <a href="https://github.com/johan162/EduMatcher/issues">https://github.com/johan162/EduMatcher/issues</a> (you need a free GitHub
 account). Search the open issues first; someone may have reported it already.</p>
-<p><strong>Note:</strong> There is no explicit or implicit guarantee that your bug-report (even when/if confirmed) will be fixed immediately or in any particular way. This is a free hobby project and is maintained and developed solely by a single person. This is a complex system and any fix may require careful investigation and testing not to have unintended consequences. Please be patient and provide as much detail as possible to help diagnose the issue. Read "Reporting a Defect" section in the developers guide for information and what details to include, such as logs and audit trails.</p>
+<div class="admonition note">
+<p class="admonition-title">What to expect</p>
+<p>EduMatcher is a free hobby project, developed and maintained by one
+person. There is no guarantee that a reported problem will be fixed, even
+when it is confirmed, or how soon: the system is complex, and a fix needs
+investigation and testing so that it does not break something else.
+Please be patient, and give as much detail as you can.</p>
+</div>
 <p>A report that someone else can act on has six parts:</p>
 <ol>
 <li><strong>The version and how you run it.</strong> The first line of <code>pm-help</code> gives the
-   version (<code>pm-help (EduMatcher) v0.92.0</code>); add the route (containers,
+   version (<code>pm-help (EduMatcher) v1.0.0</code>); add the route (containers,
    simulation or <code>pipx</code>), your operating system, and the configuration
    (<code>./edumatcher.sh shell pm-config-show</code> shows it).</li>
 <li><strong>What you did</strong>: the exact commands, copied from your terminal, or the
@@ -8950,7 +8985,8 @@ account). Search the open issues first; someone may have reported it already.</p
 <li><strong>What you expected</strong>, and why: for example, "the Quick Start, Step 6,
    shows a FILL line here".</li>
 <li><strong>Whether it happens again</strong> when you repeat it.</li>
-<li><strong>The supporting logs</strong>: any relevant log files, container logs, or output from <code>pm-opctl-cli health</code>. Use <code>pm-submit-bug</code> to collect them if possible.</li>
+<li><strong>The supporting logs</strong>: the relevant log files, the container logs or the
+   output of <code>pm-opctl-cli health</code>. <code>pm-submit-bug</code> (below) can collect them.</li>
 </ol>
 <p>The start-up output is often useful: <code>./edumatcher.sh logs</code> on the container
 route, or the files in <code>emo/</code> in the data directory on the <code>pipx</code> route.</p>
@@ -8966,8 +9002,9 @@ Architecture and Developer Guide chapter
 <a href="../../../architecture-and-development/part-4-developing/060-reporting-a-defect/">Reporting a Defect</a>
 explains it and lists what to collect while the exchange is still running.
 Report a suspected security problem privately, not as a public issue: use
-<strong>Report a vulnerability</strong> at <a href="https://github.com/johan162/EduMatcher/security/advisories/new">https://github.com/johan162/EduMatcher/security/advisories/new</a>. The repository's <code>SECURITY.md</code> says
-what counts and what to include.</p>
+<strong>Report a vulnerability</strong> at
+<a href="https://github.com/johan162/EduMatcher/security/advisories/new">https://github.com/johan162/EduMatcher/security/advisories/new</a>. The
+repository's <code>SECURITY.md</code> says what counts and what to include.</p>
 
 
 

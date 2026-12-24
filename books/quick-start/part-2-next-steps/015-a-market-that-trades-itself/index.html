@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5755,6 +5755,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8893,6 +8921,11 @@ one can run. Stop the exchange before you start the simulation, and the
 other way round. Your data in each one's <code>data</code> folder is kept.</p>
 </div>
 <h2 id="step-1-stop-the-exchange-and-install-the-simulation">Step 1: Stop the exchange and install the simulation<a class="headerlink" href="#step-1-stop-the-exchange-and-install-the-simulation" title="Permanent link">&para;</a></h2>
+<p>If your home directory is on btrfs (the default on Fedora and openSUSE), run
+<code>mkdir -p ~/.edumatcher-sim/data &amp;&amp; chattr +C ~/.edumatcher-sim/data</code> first:
+the simulation writes its databases all day, and on btrfs's copy-on-write
+they slow down as they grow (see <a href="../../../operator-setup/part-1-install-and-deploy/010-installation/#the-filesystem-under-the-data-directory">The filesystem under the data
+directory</a>).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>~/.edumatcher
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>./edumatcher.sh<span class="w"> </span>stop
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>bash<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--sim
@@ -8980,6 +9013,12 @@ shows your position and P&amp;L, as in <a href="../../part-1-see-it-run/030-your
 <p>You can also log in to the Trading GUI at <a href="http://localhost:8093">http://localhost:8093</a> with
 <code>TRADER01</code>'s key, after you have left the console (<code>EXIT</code>): one ID can be
 connected only once at a time.</p>
+<p>Every symbol has a made-up company behind it, with a sector, a history and
+financial figures. The Trading GUI's Company tab shows it, and so does
+<code>./edumatcher.sh shell pm-compdb-cli show AAPL</code>. The container builds this
+company database at its first start. With a <code>pipx</code> installation, <code>pm-setup</code>
+builds it (see
+<a href="../../../ai-traders/part-3-run-it/100-a-complete-setup-by-hand/">A Complete Set-up by Hand</a>).</p>
 <h2 id="step-5-stop-it-and-go-back-to-the-exchange">Step 5: Stop it, and go back to the exchange<a class="headerlink" href="#step-5-stop-it-and-go-back-to-the-exchange" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="nb">cd</span><span class="w"> </span>~/.edumatcher-sim
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>./edumatcher.sh<span class="w"> </span>stop

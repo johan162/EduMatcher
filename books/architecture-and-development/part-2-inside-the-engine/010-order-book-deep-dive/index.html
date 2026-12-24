@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -6136,7 +6164,7 @@
   <a href="#where-the-file-sits" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Where the File Sits
+        Where the file sits
       
     </span>
   </a>
@@ -6147,7 +6175,7 @@
   <a href="#what-is-an-order-book" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What Is an Order Book?
+        What is an order book?
       
     </span>
   </a>
@@ -6158,7 +6186,7 @@
   <a href="#background-the-heap-data-structure" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Background: The Heap Data Structure
+        Background: the heap data structure
       
     </span>
   </a>
@@ -6169,12 +6197,12 @@
   <a href="#the-priority-key-price-arrival_seq" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The Priority Key: (±price, arrival_seq)
+        The priority key: (±price, arrival_seq)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="The Priority Key: (±price, arrival_seq)">
+    <nav class="md-nav" aria-label="The priority key: (±price, arrival_seq)">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6197,7 +6225,7 @@
   <a href="#_heapentry-why-the-heap-does-not-hold-orders" class="md-nav__link">
     <span class="md-ellipsis">
       
-        _HeapEntry: Why the Heap Does Not Hold Orders
+        _HeapEntry: why the heap does not hold orders
       
     </span>
   </a>
@@ -6208,7 +6236,7 @@
   <a href="#the-orderbook-object-at-a-glance" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The OrderBook Object at a Glance
+        The OrderBook object at a glance
       
     </span>
   </a>
@@ -6219,19 +6247,19 @@
   <a href="#why-five-side-indexes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why Five Side Indexes?
+        Why five side indexes?
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Why Five Side Indexes?">
+    <nav class="md-nav" aria-label="Why five side indexes?">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#_order_index-the-id-lookup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        _order_index — the id lookup
+        _order_index: the id lookup
       
     </span>
   </a>
@@ -6242,7 +6270,7 @@
   <a href="#_entry_index-the-handle-for-lazy-deletion" class="md-nav__link">
     <span class="md-ellipsis">
       
-        _entry_index — the handle for lazy deletion
+        _entry_index: the handle for lazy deletion
       
     </span>
   </a>
@@ -6253,7 +6281,7 @@
   <a href="#_orders_by_gateway-everything-gateway-x-has-here" class="md-nav__link">
     <span class="md-ellipsis">
       
-        _orders_by_gateway — "everything gateway X has here"
+        _orders_by_gateway: "everything gateway X has here"
       
     </span>
   </a>
@@ -6264,7 +6292,7 @@
   <a href="#_bid_qty-_ask_qty-display-depth-per-price-level" class="md-nav__link">
     <span class="md-ellipsis">
       
-        _bid_qty / _ask_qty — display depth per price level
+        _bid_qty / _ask_qty: display depth per price level
       
     </span>
   </a>
@@ -6291,12 +6319,12 @@
   <a href="#the-rest-of-the-state" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The Rest of the State
+        The rest of the state
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="The Rest of the State">
+    <nav class="md-nav" aria-label="The rest of the state">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6341,12 +6369,12 @@
   <a href="#lazy-deletion-and-compaction" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Lazy Deletion and Compaction
+        Lazy deletion and compaction
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Lazy Deletion and Compaction">
+    <nav class="md-nav" aria-label="Lazy deletion and compaction">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6364,7 +6392,7 @@
   <a href="#_purge_from_indexes-the-single-exit-door" class="md-nav__link">
     <span class="md-ellipsis">
       
-        _purge_from_indexes — the single exit door
+        _purge_from_indexes: the single exit door
       
     </span>
   </a>
@@ -6391,7 +6419,7 @@
   <a href="#synchronisation-rules" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Synchronisation Rules
+        Synchronisation rules
       
     </span>
   </a>
@@ -6402,7 +6430,7 @@
   <a href="#the-order-lifecycle" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The Order Lifecycle
+        The order lifecycle
       
     </span>
   </a>
@@ -6413,12 +6441,12 @@
   <a href="#the-entry-point-process" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The Entry Point: process()
+        The entry point: process()
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="The Entry Point: process()">
+    <nav class="md-nav" aria-label="The entry point: process()">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6452,19 +6480,19 @@
   <a href="#the-matchers" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The Matchers
+        The matchers
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="The Matchers">
+    <nav class="md-nav" aria-label="The matchers">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
   <a href="#limit-_match_limit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        LIMIT — _match_limit
+        LIMIT: _match_limit
       
     </span>
   </a>
@@ -6475,7 +6503,7 @@
   <a href="#market-_match_market" class="md-nav__link">
     <span class="md-ellipsis">
       
-        MARKET — _match_market
+        MARKET: _match_market
       
     </span>
   </a>
@@ -6486,7 +6514,7 @@
   <a href="#ioc-_match_ioc" class="md-nav__link">
     <span class="md-ellipsis">
       
-        IOC — _match_ioc
+        IOC: _match_ioc
       
     </span>
   </a>
@@ -6497,7 +6525,7 @@
   <a href="#fok-_match_fok" class="md-nav__link">
     <span class="md-ellipsis">
       
-        FOK — _match_fok
+        FOK: _match_fok
       
     </span>
   </a>
@@ -6508,7 +6536,7 @@
   <a href="#iceberg-_match_iceberg" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ICEBERG — _match_iceberg
+        ICEBERG: _match_iceberg
       
     </span>
   </a>
@@ -6535,7 +6563,7 @@
   <a href="#the-matching-loop-_sweep" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The Matching Loop: _sweep()
+        The matching loop: _sweep()
       
     </span>
   </a>
@@ -6546,12 +6574,12 @@
   <a href="#where-every-trade-is-born-_apply_fill" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Where Every Trade Is Born: _apply_fill
+        Where every trade is born: _apply_fill
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Where Every Trade Is Born: _apply_fill">
+    <nav class="md-nav" aria-label="Where every trade is born: _apply_fill">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6591,7 +6619,7 @@
   <a href="#the-three-last-prices" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The Three Last Prices
+        The three last prices
       
     </span>
   </a>
@@ -6607,7 +6635,7 @@
   <a href="#worked-example-one-limit-order-step-by-step" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Worked Example: One LIMIT Order, Step by Step
+        Worked example: one LIMIT order, step by step
       
     </span>
   </a>
@@ -6618,7 +6646,7 @@
   <a href="#resting-an-order-_rest" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Resting an Order: _rest()
+        Resting an order: _rest()
       
     </span>
   </a>
@@ -6679,7 +6707,7 @@
   <a href="#self-match-prevention-smp" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Self-Match Prevention (SMP)
+        Self-match prevention (SMP)
       
     </span>
   </a>
@@ -6690,12 +6718,12 @@
   <a href="#stop-orders" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Stop Orders
+        Stop orders
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Stop Orders">
+    <nav class="md-nav" aria-label="Stop orders">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6740,7 +6768,7 @@
   <a href="#trailing-stops" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Trailing Stops
+        Trailing stops
       
     </span>
   </a>
@@ -6751,7 +6779,7 @@
   <a href="#oco-orders-and-quote-legs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        OCO Orders and Quote Legs
+        OCO orders and quote legs
       
     </span>
   </a>
@@ -6762,7 +6790,7 @@
   <a href="#no-matching-mode-and-auctions" class="md-nav__link">
     <span class="md-ellipsis">
       
-        No-Matching Mode and Auctions
+        No-matching mode and auctions
       
     </span>
   </a>
@@ -6773,12 +6801,12 @@
   <a href="#self-match-prevention-in-an-auction-uncross" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Self-Match Prevention in an Auction Uncross
+        Self-match prevention in an auction uncross
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Self-Match Prevention in an Auction Uncross">
+    <nav class="md-nav" aria-label="Self-match prevention in an auction uncross">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -6889,7 +6917,7 @@
   <a href="#trace-records-what-the-book-reports-besides-trades" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Trace Records: What the Book Reports Besides Trades
+        Trace records: what the book reports besides trades
       
     </span>
   </a>
@@ -6900,7 +6928,7 @@
   <a href="#read-only-views" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Read-Only Views
+        Read-only views
       
     </span>
   </a>
@@ -6911,7 +6939,7 @@
   <a href="#hot-path-risk-checks-around-the-book" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Hot-Path Risk Checks Around the Book
+        Hot-path risk checks around the book
       
     </span>
   </a>
@@ -6922,12 +6950,12 @@
   <a href="#learning-by-debugging" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Learning by Debugging
+        Learning by debugging
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Learning by Debugging">
+    <nav class="md-nav" aria-label="Learning by debugging">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -7016,7 +7044,7 @@
   <a href="#where-to-look-in-the-code" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Where to Look in the Code
+        Where to look in the code
       
     </span>
   </a>
@@ -7027,7 +7055,7 @@
   <a href="#data-structure-summary" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Data Structure Summary
+        Data structure summary
       
     </span>
   </a>
@@ -7038,7 +7066,7 @@
   <a href="#complexity-summary" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Complexity Summary
+        Complexity summary
       
     </span>
   </a>
@@ -9670,26 +9698,26 @@
 <p class="admonition-title">Learning objectives</p>
 <p>After working through this chapter you will be able to:</p>
 <ul>
-<li><strong>Place <code>OrderBook</code> in the engine</strong> — know exactly which engine function
+<li><strong>Place <code>OrderBook</code> in the engine</strong>: know exactly which engine function
   hands it an order, what it returns, and why it never touches the network</li>
-<li><strong>Read the data structures</strong> — the four heaps, the trailing-stop list and
+<li><strong>Read the data structures</strong>: the four heaps, the trailing-stop list and
   the <strong>five side indexes</strong>, and explain which question each one answers</li>
-<li><strong>Explain price-time priority in code</strong> — how the tuple key
+<li><strong>Explain price-time priority in code</strong>: how the tuple key
   <code>(±price, arrival_seq)</code> turns Python's min-heap into a fair queue, and why
   <code>arrival_seq</code> (not a timestamp) decides who is first</li>
-<li><strong>Explain lazy deletion</strong> — why a cancel does not remove anything from a
+<li><strong>Explain lazy deletion</strong>: why a cancel does not remove anything from a
   heap, who throws the garbage away (<code>_peek</code>, <code>_compact_heaps</code>), and why
   <code>len(heap)</code> is not the number of orders</li>
 <li><strong>Trace one incoming order</strong> through <code>process</code> → <code>_match_*</code> → <code>_sweep</code> →
   <code>_apply_fill</code> → <code>_rest</code> → stop cascade, and predict every trade and
   event it produces</li>
-<li><strong>Handle the corner cases</strong> — icebergs (slice cap and refill to the
+<li><strong>Handle the corner cases</strong>: icebergs (slice cap and refill to the
   back), self-match prevention, stops and trailing stops, FOK pre-checks,
   OCO/quote callbacks, and the no-matching (auction) mode</li>
-<li><strong>Keep the book consistent when you change it</strong> — know the
+<li><strong>Keep the book consistent when you change it</strong>: know the
   synchronisation rules, the invariants the test-suite checks, and which
   functions you must touch together</li>
-<li><strong>Learn by debugging</strong> — drive a book from a ten-line script or from a
+<li><strong>Learn by debugging</strong>: drive a book from a ten-line script or from a
   test, set the right breakpoints and watch one order flow through</li>
 </ul>
 </div>
@@ -9705,7 +9733,7 @@ to jump to, for example, <code>_sweep</code>.</p>
 decimals, <code>10010</code> means <code>100.10</code>). Conversion to display money happens only
 at the edge (<code>from_ticks</code>), so dictionary keys and arithmetic are exact.</p>
 </div>
-<h2 id="where-the-file-sits">Where the File Sits<a class="headerlink" href="#where-the-file-sits" title="Permanent link">&para;</a></h2>
+<h2 id="where-the-file-sits">Where the file sits<a class="headerlink" href="#where-the-file-sits" title="Permanent link">&para;</a></h2>
 <p>The engine process (<code>engine/main.py</code>) owns the network side; <code>OrderBook</code> owns
 the <em>rules of matching</em> and knows nothing about ZeroMQ. The module docstring
 draws the pipeline like this:</p>
@@ -9737,7 +9765,7 @@ draws the pipeline like this:</p>
    <em>returns</em> what happened as two lists: <code>trades</code> (new <code>Trade</code> objects) and
    <code>events</code> (orders whose state changed). The engine turns those into bus
    messages. This is what makes the matching rules unit-testable without a
-   network — most tests in <code>tests/</code> build an <code>OrderBook</code>, call <code>process()</code>
+   network: most tests in <code>tests/</code> build an <code>OrderBook</code>, call <code>process()</code>
    and assert on the two lists.</li>
 </ol>
 <p>By the time an order reaches <code>process()</code> the engine has already authenticated
@@ -9746,9 +9774,9 @@ price collar and the session/halt gates, and (usually) sent the positive ACK.
 The book only decides <em>how the order trades</em>. Those engine-side checks are
 covered in <a href="#hot-path-risk-checks-around-the-book">Hot-Path Risk Checks</a> near
 the end of this chapter.</p>
-<h2 id="what-is-an-order-book">What Is an Order Book?<a class="headerlink" href="#what-is-an-order-book" title="Permanent link">&para;</a></h2>
+<h2 id="what-is-an-order-book">What is an order book?<a class="headerlink" href="#what-is-an-order-book" title="Permanent link">&para;</a></h2>
 <p>An exchange is a marketplace where buyers and sellers meet. The order book is
-the exchange's record of every unmet offer — all the buyers who want to buy but
+the exchange's record of every unmet offer: all the buyers who want to buy but
 have not found a seller yet, and all the sellers who want to sell but have not
 found a buyer.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>                  THE ORDER BOOK FOR AAPL
@@ -9782,7 +9810,7 @@ waits.</p>
 <tr>
 <td><strong>Aggressor</strong></td>
 <td>taker</td>
-<td>The <em>incoming</em> order — the one being processed right now.</td>
+<td>The <em>incoming</em> order: the one being processed right now.</td>
 </tr>
 <tr>
 <td><strong>Passive</strong></td>
@@ -9795,7 +9823,7 @@ waits.</p>
 <p class="admonition-title">Trades happen at the passive order's price</p>
 <p>A trade always prints at the <strong>resting</strong> order's price, never the
 aggressor's. A buy limit at 101 that meets a resting ask at 100 trades
-at 100 — the aggressor receives <em>price improvement</em>. In the code this is
+at 100: the aggressor receives <em>price improvement</em>. In the code this is
 the single line <code>_apply_fill(aggressor, best, fill_qty, best_price, ...)</code>
 at the bottom of <code>_sweep</code>: <code>best_price</code> is the passive order's price.</p>
 </div>
@@ -9803,7 +9831,7 @@ at the bottom of <code>_sweep</code>: <code>best_price</code> is the passive ord
 "who is the best counterparty right now?" is cheap to answer, and how it keeps
 that storage consistent while orders arrive, trade, get amended and get
 cancelled.</p>
-<h2 id="background-the-heap-data-structure">Background: The Heap Data Structure<a class="headerlink" href="#background-the-heap-data-structure" title="Permanent link">&para;</a></h2>
+<h2 id="background-the-heap-data-structure">Background: the heap data structure<a class="headerlink" href="#background-the-heap-data-structure" title="Permanent link">&para;</a></h2>
 <p>Matching only ever needs one question answered quickly: <em>which resting order
 must be matched next?</em> A <strong>binary heap</strong> answers exactly that question.</p>
 <p>A heap is a binary tree stored in a plain list, with one rule: every parent is
@@ -9872,7 +9900,7 @@ order are both O(log n) with the standard library alone, and matching
 only ever needs "the best one". The price of that choice is lazy
 deletion and the side indexes described below.</p>
 </div>
-<h2 id="the-priority-key-price-arrival_seq">The Priority Key: <code>(±price, arrival_seq)</code><a class="headerlink" href="#the-priority-key-price-arrival_seq" title="Permanent link">&para;</a></h2>
+<h2 id="the-priority-key-price-arrival_seq">The priority key: <code>(±price, arrival_seq)</code><a class="headerlink" href="#the-priority-key-price-arrival_seq" title="Permanent link">&para;</a></h2>
 <p>Every entry in a bid or ask heap carries a two-element tuple key. Python
 compares tuples element by element, so the first element decides and the
 second only breaks ties:</p>
@@ -9925,23 +9953,23 @@ smaller <code>arrival_seq</code>. The bid key is negative because bids are store
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_arrival_seq</span>
 </code></pre></div>
 <div class="admonition important">
-<p class="admonition-title"><code>arrival_seq</code> vs. the order's <code>ts_ns</code> — do not confuse them</p>
+<p class="admonition-title"><code>arrival_seq</code> vs. the order's <code>ts_ns</code>: do not confuse them</p>
 <p>An <code>Order</code> also carries <code>ts_ns</code>, a nanosecond timestamp that arrives with
 the order (see the <a href="../../../protocols-and-clients/part-2-specifications/010-alf/">ALF protocol</a>
 and the <a href="../../../protocols-and-clients/part-5-message-reference/010-message-reference/#ordernew">message reference</a>).
 It is tempting to think "time priority" means that timestamp. It does not.</p>
 <p>A participant's clock can be skewed, and a value can be crafted, so the
-book <strong>never</strong> uses a client-supplied time to decide queue position — a
+book <strong>never</strong> uses a client-supplied time to decide queue position: a
 back-dated timestamp cannot jump the queue. (The source comments call
 this the client "<code>timestamp</code>"; the field on <code>Order</code> is <code>ts_ns</code>.)</p>
 <p>Queue position is decided by <strong><code>Order.arrival_seq</code></strong>, which the book
 itself assigns at the moment an order is placed on a heap. Because it is
 engine-assigned and strictly increasing, two orders can never share one
 and their order cannot be forged. This is <strong>finding H1</strong> in the source;
-see <a href="../../../participant-guide/part-2-orders/020-order-types/#priority-rules">Order Types — Priority Rules</a>
+see <a href="../../../participant-guide/part-2-orders/020-order-types/#priority-rules">Order Types: Priority Rules</a>
 for the participant-facing statement of the same rule.</p>
 </div>
-<p><code>_next_seq()</code> is called in exactly four places — and each one is a moment
+<p><code>_next_seq()</code> is called in exactly four places, and each one is a moment
 where an order goes to the <strong>back</strong> of its queue:</p>
 <table>
 <thead>
@@ -9973,7 +10001,7 @@ where an order goes to the <strong>back</strong> of its queue:</p>
 an order is re-queued (amend with priority loss, iceberg refill) or converted
 (a stop that triggers), so the published order reflects when that happened.
 It never takes part in a heap comparison.</p>
-<h2 id="_heapentry-why-the-heap-does-not-hold-orders"><code>_HeapEntry</code>: Why the Heap Does Not Hold Orders<a class="headerlink" href="#_heapentry-why-the-heap-does-not-hold-orders" title="Permanent link">&para;</a></h2>
+<h2 id="_heapentry-why-the-heap-does-not-hold-orders"><code>_HeapEntry</code>: why the heap does not hold orders<a class="headerlink" href="#_heapentry-why-the-heap-does-not-hold-orders" title="Permanent link">&para;</a></h2>
 <p>The heaps hold small wrapper objects, not <code>Order</code>s:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">class</span><span class="w"> </span><span class="nc">_HeapEntry</span><span class="p">:</span>
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="vm">__slots__</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"key"</span><span class="p">,</span> <span class="s2">"order"</span><span class="p">,</span> <span class="s2">"valid"</span><span class="p">)</span>
@@ -10027,7 +10055,7 @@ measurements behind this and the other hot-path micro-optimisations
 (cached locals in <code>_sweep</code>, the shared <code>now</code> timestamp, the module-level
 <code>_DEAD_STATUSES</code> frozenset).</p>
 </div>
-<h2 id="the-orderbook-object-at-a-glance">The <code>OrderBook</code> Object at a Glance<a class="headerlink" href="#the-orderbook-object-at-a-glance" title="Permanent link">&para;</a></h2>
+<h2 id="the-orderbook-object-at-a-glance">The <code>OrderBook</code> object at a glance<a class="headerlink" href="#the-orderbook-object-at-a-glance" title="Permanent link">&para;</a></h2>
 <p><code>OrderBook.__slots__</code> lists every attribute the book owns. Grouped by purpose:</p>
 <table>
 <thead>
@@ -10100,9 +10128,9 @@ every structure holds a reference to it.</p>
     GW -- "ids resolved via" --&gt; OI
     BQ -. "aggregates" .-&gt; BIDS
     AQ -. "aggregates" .-&gt; ASKS</code></pre>
-<h2 id="why-five-side-indexes">Why Five Side Indexes?<a class="headerlink" href="#why-five-side-indexes" title="Permanent link">&para;</a></h2>
+<h2 id="why-five-side-indexes">Why five side indexes?<a class="headerlink" href="#why-five-side-indexes" title="Permanent link">&para;</a></h2>
 <p>A heap answers exactly one question fast: <em>who is best?</em> Every other question
-the engine asks of a book would need a full O(n) walk of the heap — and the
+the engine asks of a book would need a full O(n) walk of the heap, and the
 heap also contains garbage (see <a href="#lazy-deletion-and-compaction">Lazy Deletion</a>),
 so the walk would need to filter as well. Each side index exists to answer one
 of those other questions in O(1) or O(levels) instead:</p>
@@ -10129,7 +10157,7 @@ of those other questions in O(1) or O(levels) instead:</p>
 <td><code>dict[str, _HeapEntry]</code></td>
 <td>"Which heap entry is this order's <em>live</em> one?"</td>
 <td><code>cancel_order</code>, <code>amend_order</code>, <code>_smp_cancel_resting</code>, <code>_reinsert_iceberg</code>, <code>_purge_from_indexes</code>; <code>len()</code> = live entries for <code>_compact_heaps</code> / <code>book_stats</code></td>
-<td>No O(1) way to flip <code>valid</code>; and after an amend or iceberg refill there are <em>several</em> entries for one order — only this index knows which one is current</td>
+<td>No O(1) way to flip <code>valid</code>; and after an amend or iceberg refill there are <em>several</em> entries for one order; only this index knows which one is current</td>
 </tr>
 <tr>
 <td><code>_orders_by_gateway</code></td>
@@ -10159,7 +10187,7 @@ code path that changes the book must update all of them consistently. The
 module docstring calls this "the most common source of bugs when this file is
 edited". The <a href="#synchronisation-rules">Synchronisation Rules</a> section lists
 exactly who updates what.</p>
-<h3 id="_order_index-the-id-lookup"><code>_order_index</code> — the id lookup<a class="headerlink" href="#_order_index-the-id-lookup" title="Permanent link">&para;</a></h3>
+<h3 id="_order_index-the-id-lookup"><code>_order_index</code>: the id lookup<a class="headerlink" href="#_order_index-the-id-lookup" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># order_id → Order for every resting order (stops included): lets a</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="c1"># cancel / amend find its order without scanning a heap.</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="bp">self</span><span class="o">.</span><span class="n">_order_index</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Order</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
@@ -10171,19 +10199,19 @@ terminal orders: a FILLED or CANCELLED order is purged immediately
 (finding <strong>H7</strong>), so <code>len(self._order_index)</code> is the number of live resting
 orders and <code>resting_orders()</code> stays O(resting) rather than O(everything ever
 seen).</p>
-<h3 id="_entry_index-the-handle-for-lazy-deletion"><code>_entry_index</code> — the handle for lazy deletion<a class="headerlink" href="#_entry_index-the-handle-for-lazy-deletion" title="Permanent link">&para;</a></h3>
+<h3 id="_entry_index-the-handle-for-lazy-deletion"><code>_entry_index</code>: the handle for lazy deletion<a class="headerlink" href="#_entry_index-the-handle-for-lazy-deletion" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="c1"># order_id → the order's CURRENT live _HeapEntry (plain/quote orders</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># and stop/stop-limit orders; trailing stops have none).  Cancelling</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="c1"># flips entry.valid to False: this is the handle for lazy deletion.</span>
 <a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="bp">self</span><span class="o">.</span><span class="n">_entry_index</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">_HeapEntry</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 </code></pre></div>
 <p>Because a heap cannot find an item, the book keeps the entry object itself.
-Cancel is then <code>self._entry_index[order_id].valid = False</code> — O(1). Whenever an
+Cancel is then <code>self._entry_index[order_id].valid = False</code>: O(1). Whenever an
 order is re-pushed (amend with priority loss, iceberg refill) this index is
 overwritten with the <em>new</em> entry, which is how the book tells the live entry
 apart from retired ones. Trailing stops are absent because they live in a
 plain list, not a heap.</p>
-<h3 id="_orders_by_gateway-everything-gateway-x-has-here"><code>_orders_by_gateway</code> — "everything gateway X has here"<a class="headerlink" href="#_orders_by_gateway-everything-gateway-x-has-here" title="Permanent link">&para;</a></h3>
+<h3 id="_orders_by_gateway-everything-gateway-x-has-here"><code>_orders_by_gateway</code>: "everything gateway X has here"<a class="headerlink" href="#_orders_by_gateway-everything-gateway-x-has-here" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">_orders_by_gateway</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="kc">None</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
 </code></pre></div>
 <div class="admonition note">
@@ -10209,8 +10237,8 @@ the quote-reissue path. When a gateway's last order leaves the book,
 <code>_discard_from_gateway_index</code> deletes the gateway key too, so
 <code>resting_count_by_gateway()</code> reports only gateways that actually have orders.
 For why this matters on a real venue, see the
-<a href="../../part-1-architecture/020-guided-tour/#market-maker-quotes-two-orders-one-obligation">guided tour — Market-Maker Quotes: Two Orders, One Obligation</a>.</p>
-<h3 id="_bid_qty-_ask_qty-display-depth-per-price-level"><code>_bid_qty</code> / <code>_ask_qty</code> — display depth per price level<a class="headerlink" href="#_bid_qty-_ask_qty-display-depth-per-price-level" title="Permanent link">&para;</a></h3>
+<a href="../../part-1-architecture/020-guided-tour/#market-maker-quotes-two-orders-one-obligation">guided tour: Market-Maker Quotes: Two Orders, One Obligation</a>.</p>
+<h3 id="_bid_qty-_ask_qty-display-depth-per-price-level"><code>_bid_qty</code> / <code>_ask_qty</code>: display depth per price level<a class="headerlink" href="#_bid_qty-_ask_qty-display-depth-per-price-level" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="c1"># Price-level quantity index: price → total visible resting qty</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="c1"># (an iceberg contributes only its displayed slice).  Display depth,</span>
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="c1"># not the matching source of truth: matching walks the heaps.</span>
@@ -10326,7 +10354,7 @@ does both:</p>
 contribute to the level index; <code>cancel_order</code> has an explicit guard for that,
 otherwise cancelling a stop would subtract quantity from genuine orders that
 happen to rest at the same price.</p>
-<h2 id="the-rest-of-the-state">The Rest of the State<a class="headerlink" href="#the-rest-of-the-state" title="Permanent link">&para;</a></h2>
+<h2 id="the-rest-of-the-state">The rest of the state<a class="headerlink" href="#the-rest-of-the-state" title="Permanent link">&para;</a></h2>
 <h3 id="stop-structures">Stop structures<a class="headerlink" href="#stop-structures" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="bp">self</span><span class="o">.</span><span class="n">_buy_stops</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">_HeapEntry</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>   <span class="c1"># key ( stop_price, arrival_seq)</span>
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">_sell_stops</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">_HeapEntry</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>  <span class="c1"># key (-stop_price, arrival_seq)</span>
@@ -10341,11 +10369,11 @@ every trade can move every trailing trigger, which would break a heap's
 frozen keys.</p>
 <p>Two more fields support the stop machinery:</p>
 <ul>
-<li><code>_has_stops</code> — <code>True</code> while any stop structure is non-empty. <code>process()</code>
+<li><code>_has_stops</code>: <code>True</code> while any stop structure is non-empty. <code>process()</code>
   tests it before calling the stop checks, so a book without stops pays
   nothing per trade. <code>_check_stops</code> / <code>_check_trailing_stops</code> reset it when
   all three structures are empty.</li>
-<li><code>_triggered: dict[str, Order]</code> — the <strong>waiting room</strong> for stops that have
+<li><code>_triggered: dict[str, Order]</code>: the <strong>waiting room</strong> for stops that have
   fired but not yet been matched (see <a href="#stop-orders">Stop Orders</a>). They are
   out of every index but must still be cancellable, so <code>cancel_order</code> looks
   here as well as in <code>_order_index</code>.</li>
@@ -10374,7 +10402,7 @@ accumulates over thousands of fills.</p>
 <a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="bp">self</span><span class="o">.</span><span class="n">trace</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">]]]</span> <span class="o">=</span> <span class="kc">None</span>
 </code></pre></div>
 <p>The book cannot cancel a market maker's other quote leg or an OCO sibling by
-itself — that bookkeeping lives in the engine. So <code>Engine._book()</code> wires three
+itself: that bookkeeping lives in the engine. So <code>Engine._book()</code> wires three
 callbacks, and a trace list, when it creates a book:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="c1"># Engine._book (engine/main.py)</span>
 <a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="n">book</span> <span class="o">=</span> <span class="n">OrderBook</span><span class="p">(</span><span class="n">symbol</span><span class="p">,</span> <span class="n">recent_trades_maxlen</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">recent_trades_maxlen</span><span class="p">)</span>
@@ -10391,7 +10419,7 @@ is the sibling's only end; it gets no <code>order.cancelled</code> as well.</p>
 <a href="#where-every-trade-is-born-_apply_fill"><code>_apply_fill</code></a>. In a plain unit test
 they are <code>None</code> and simply skipped. <code>trace</code> is covered in
 <a href="#trace-records-what-the-book-reports-besides-trades">Trace Records</a>.</p>
-<h2 id="lazy-deletion-and-compaction">Lazy Deletion and Compaction<a class="headerlink" href="#lazy-deletion-and-compaction" title="Permanent link">&para;</a></h2>
+<h2 id="lazy-deletion-and-compaction">Lazy deletion and compaction<a class="headerlink" href="#lazy-deletion-and-compaction" title="Permanent link">&para;</a></h2>
 <p>Cancelling an order deep inside a heap would cost O(n). Instead the book
 <strong>does not remove it</strong>: it sets <code>entry.valid = False</code> and leaves the dead entry
 where it is. Whoever next looks at the top of the heap discards dead entries
@@ -10412,7 +10440,7 @@ until it finds a live one. That is <code>_peek</code>:</p>
 </code></pre></div>
 <p>There are two kinds of dead entry:</p>
 <ul>
-<li><code>valid == False</code> — the order was cancelled, filled, amended or refilled. In
+<li><code>valid == False</code>: the order was cancelled, filled, amended or refilled. In
   the last two cases the <em>order</em> is still alive under a newer entry.</li>
 <li>a valid entry whose order is in a terminal status (<code>_DEAD_STATUSES</code> =
   FILLED, CANCELLED, REJECTED, EXPIRED). This is the safety net.</li>
@@ -10422,7 +10450,7 @@ happens to it, and a fully filled order is retired by <code>_apply_fill</code>. 
 entry is popped at most once, so <code>_peek</code> is amortised O(log n).</p>
 <h3 id="garbage-that-never-reaches-the-top">Garbage that never reaches the top<a class="headerlink" href="#garbage-that-never-reaches-the-top" title="Permanent link">&para;</a></h3>
 <p>An order cancelled at a price far from the market may never reach <code>heap[0]</code>.
-Without help, those entries — each keeping its <code>Order</code> alive — would
+Without help, those entries, each keeping its <code>Order</code> alive, would
 accumulate for the life of the process (an AI swarm cancels thousands of stale
 orders a minute). <code>_compact_heaps</code> fixes that, and is called from
 <code>_purge_from_indexes</code> every time an entry is retired, and after the two paths
@@ -10461,7 +10489,7 @@ is no signal: it legitimately climbs to about half the heap before each
 rebuild. <code>tests/test_order_book_compaction.py</code>
 pins this behaviour.</p>
 </div>
-<h3 id="_purge_from_indexes-the-single-exit-door"><code>_purge_from_indexes</code> — the single exit door<a class="headerlink" href="#_purge_from_indexes-the-single-exit-door" title="Permanent link">&para;</a></h3>
+<h3 id="_purge_from_indexes-the-single-exit-door"><code>_purge_from_indexes</code>: the single exit door<a class="headerlink" href="#_purge_from_indexes-the-single-exit-door" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">_purge_from_indexes</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">order</span><span class="p">:</span> <span class="n">Order</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>    <span class="n">entry</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_entry_index</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">order</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 <a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>    <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -10470,8 +10498,8 @@ pins this behaviour.</p>
 <a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_order_index</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">order</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
 <a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_discard_from_gateway_index</span><span class="p">(</span><span class="n">order</span><span class="p">)</span>
 </code></pre></div>
-<p>Every way a resting order can <em>end</em> — <code>cancel_order</code>, a full fill in
-<code>_apply_fill</code> (aggressor or passive), and <code>_smp_cancel_resting</code> — funnels
+<p>Every way a resting order can <em>end</em>, <code>cancel_order</code>, a full fill in
+<code>_apply_fill</code> (aggressor or passive), and <code>_smp_cancel_resting</code>, funnels
 through this function, so the three id-keyed indexes can never disagree about
 a terminal order. It is idempotent and safe to call for a taker that never
 rested (the pops find nothing). Note that it does <strong>not</strong> touch
@@ -10488,7 +10516,7 @@ they know how much was visible.</p>
 </code></pre></div>
 <p>The heap still has two entries; only one is live. The level 100.20 has
 disappeared from <code>_ask_qty</code> because its quantity reached zero.</p>
-<h2 id="synchronisation-rules">Synchronisation Rules<a class="headerlink" href="#synchronisation-rules" title="Permanent link">&para;</a></h2>
+<h2 id="synchronisation-rules">Synchronisation rules<a class="headerlink" href="#synchronisation-rules" title="Permanent link">&para;</a></h2>
 <p>This table is the contract every change to <code>order_book.py</code> must respect. Each
 row is one code path; each column one structure. "—" means the path must
 leave that structure alone.</p>
@@ -10631,20 +10659,20 @@ leave that structure alone.</p>
 <p><code>tests/engine_invariants.py</code> turns these rules into executable checks.
 <code>assert_book_invariants(book)</code> verifies:</p>
 <ul>
-<li><strong>I1</strong> — <code>_bid_qty</code>/<code>_ask_qty</code> equal the sum of live visible quantity
+<li><strong>I1</strong>: <code>_bid_qty</code>/<code>_ask_qty</code> equal the sum of live visible quantity
   per level, recomputed from the heaps;</li>
-<li><strong>I2</strong> — the book is not crossed in continuous trading;</li>
-<li><strong>I3</strong> — per-order quantity sanity (<code>remaining_qty</code> within
+<li><strong>I2</strong>: the book is not crossed in continuous trading;</li>
+<li><strong>I3</strong>: per-order quantity sanity (<code>remaining_qty</code> within
   <code>[0, quantity]</code>, an iceberg's <code>displayed_qty</code> within its remainder);</li>
-<li><strong>I4</strong> — every live heap entry is the very object <code>_entry_index</code> holds;</li>
-<li><strong>I5</strong> — hygiene, checked when called with <code>include_hygiene=True</code>: no
+<li><strong>I4</strong>: every live heap entry is the very object <code>_entry_index</code> holds;</li>
+<li><strong>I5</strong>: hygiene, checked when called with <code>include_hygiene=True</code>: no
   terminal order lingers in an index (H7).</li>
 </ul>
 <p><code>tests/test_book_invariants_random_ops.py</code> throws random sequences of
 orders, cancels and amends at a book and calls these checks after every
 step. If you change the book, run it.</p>
 </div>
-<h2 id="the-order-lifecycle">The Order Lifecycle<a class="headerlink" href="#the-order-lifecycle" title="Permanent link">&para;</a></h2>
+<h2 id="the-order-lifecycle">The order lifecycle<a class="headerlink" href="#the-order-lifecycle" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>stateDiagram-v2
     [*] --&gt; NEW: process()
     NEW --&gt; PARTIAL: some quantity traded
@@ -10669,12 +10697,12 @@ step. If you change the book, run it.</p>
   orders at the close, ATO/ATC orders when their auction window ends) and then
   relabels the returned order as EXPIRED.</li>
 <li>A cancelled order <strong>keeps its unfilled <code>remaining_qty</code></strong>. So
-  <code>remaining_qty &gt; 0</code> does not mean "should rest" — always test <code>status</code>
+  <code>remaining_qty &gt; 0</code> does not mean "should rest": always test <code>status</code>
   (finding <strong>C3</strong>, see <code>_match_limit</code>).</li>
 <li><code>cancel_reason</code> explains a cancel made by the book: <code>"SELF_MATCH_PREVENTED"</code>
   (SMP) or <code>"INSUFFICIENT_LIQUIDITY"</code> (MARKET/IOC remainder).</li>
 </ul>
-<h2 id="the-entry-point-process">The Entry Point: <code>process()</code><a class="headerlink" href="#the-entry-point-process" title="Permanent link">&para;</a></h2>
+<h2 id="the-entry-point-process">The entry point: <code>process()</code><a class="headerlink" href="#the-entry-point-process" title="Permanent link">&para;</a></h2>
 <p><code>process(order, *, match=True, now=None, _cascade_stops=True)</code> is the only way
 an order enters the book. The engine calls it from <code>_handle_new_order</code> as
 <code>book.process(order, match=do_match, now=now)</code>, where <code>do_match</code> is false while
@@ -10727,7 +10755,7 @@ seven steps. Keep this list next to you while reading the rest of the chapter:</
 <p><strong>1. Iceberg sanity guard.</strong> An iceberg whose <code>displayed_qty</code> is not in
 <code>(0, remaining_qty]</code> raises <code>ValueError</code>. A too-large slice would over-fill the
 order to a negative <code>remaining_qty</code>, after which every sweep pass fills zero
-and <code>while aggressor.remaining_qty &gt; 0 and opposite_heap</code> never ends — the
+and <code>while aggressor.remaining_qty &gt; 0 and opposite_heap</code> never ends: the
 engine would hang. The ALF path already rejects such orders (engine check
 <strong>M7</strong>); the guard protects the paths that do not pass M7, such as restoring
 <code>gtc_orders.json</code> at startup or tests that build an <code>Order</code> by hand.</p>
@@ -10803,7 +10831,7 @@ did not move; <code>_has_stops</code> means there is anything to trigger at all;
 start its own loop, and whatever it triggers is appended to the same <code>pending</code>
 list, so the cascade runs breadth-first. An earlier version recursed, and a
 long enough stop chain exhausted Python's recursion limit (finding <strong>#23</strong>).
-<code>pending</code> is FIFO (<code>pop(0)</code>): stops run in the order they were released — buy
+<code>pending</code> is FIFO (<code>pop(0)</code>): stops run in the order they were released: buy
 stops first, then sell stops, then trailing stops, each group by trigger price
 and then arrival. Stops released by <em>later</em> trades queue <strong>behind</strong> those
 already waiting.</p>
@@ -10813,16 +10841,16 @@ It returns <code>(trades, events)</code> in the same shape as <code>process</cod
 empty lists at once when <code>_has_stops</code> is false.</p>
 <h3 id="what-comes-back">What comes back<a class="headerlink" href="#what-comes-back" title="Permanent link">&para;</a></h3>
 <ul>
-<li><code>trades</code> — new <code>Trade</code> objects in execution order, including those produced
+<li><code>trades</code>: new <code>Trade</code> objects in execution order, including those produced
   by triggered stops.</li>
-<li><code>events</code> — <code>Order</code> objects whose state changed. The <strong>same</strong> <code>Order</code> can
+<li><code>events</code>: <code>Order</code> objects whose state changed. The <strong>same</strong> <code>Order</code> can
   appear several times (once per fill it took part in), and because the list
   holds references, every occurrence shows the order's <em>final</em> state. The
   engine de-duplicates in <code>_publish_dispatch</code> with a <code>seen</code> set.</li>
 </ul>
 <p>The <code>_match_*</code> helpers return nothing: they <code>append</code> to the two lists they are
 given.</p>
-<h2 id="the-matchers">The Matchers<a class="headerlink" href="#the-matchers" title="Permanent link">&para;</a></h2>
+<h2 id="the-matchers">The matchers<a class="headerlink" href="#the-matchers" title="Permanent link">&para;</a></h2>
 <p>The <code>_match_*</code> methods differ only in (a) the price limit they hand to <code>_sweep</code>
 and (b) what they do with the part that did not trade. The source has this
 table above <code>_match_market</code>:</p>
@@ -10866,7 +10894,7 @@ table above <code>_match_market</code>:</p>
 asks, a seller hits bids:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="n">opposite</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_asks</span> <span class="k">if</span> <span class="n">order</span><span class="o">.</span><span class="n">side</span> <span class="o">==</span> <span class="n">Side</span><span class="o">.</span><span class="n">BUY</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bids</span>
 </code></pre></div>
-<h3 id="limit-_match_limit">LIMIT — <code>_match_limit</code><a class="headerlink" href="#limit-_match_limit" title="Permanent link">&para;</a></h3>
+<h3 id="limit-_match_limit">LIMIT: <code>_match_limit</code><a class="headerlink" href="#limit-_match_limit" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">_match_limit</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">order</span><span class="p">,</span> <span class="n">trades</span><span class="p">,</span> <span class="n">events</span><span class="p">,</span> <span class="n">now</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>    <span class="n">opposite</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_asks</span> <span class="k">if</span> <span class="n">order</span><span class="o">.</span><span class="n">side</span> <span class="o">==</span> <span class="n">Side</span><span class="o">.</span><span class="n">BUY</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">_bids</span>
 <a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_sweep</span><span class="p">(</span><span class="n">order</span><span class="p">,</span> <span class="n">opposite</span><span class="p">,</span> <span class="n">price_limit</span><span class="o">=</span><span class="n">order</span><span class="o">.</span><span class="n">price_ticks</span><span class="p">,</span>
@@ -10878,16 +10906,16 @@ asks, a seller hits bids:</p>
 sweep sets <code>status = CANCELLED</code> but leaves <code>remaining_qty &gt; 0</code>. Resting it
 would put a dead order back in every index and leak phantom quantity into the
 level index (finding <strong>C3</strong>).</p>
-<h3 id="market-_match_market">MARKET — <code>_match_market</code><a class="headerlink" href="#market-_match_market" title="Permanent link">&para;</a></h3>
+<h3 id="market-_match_market">MARKET: <code>_match_market</code><a class="headerlink" href="#market-_match_market" title="Permanent link">&para;</a></h3>
 <p>Sweeps with <code>price_limit=None</code> (any price). A remainder is never rested: the
 order becomes CANCELLED with <code>cancel_reason = "INSUFFICIENT_LIQUIDITY"</code> (unless
 SMP already set a more specific reason) and is appended to <code>events</code>. Without
 that append a totally unfilled MARKET order got a positive ACK and then silence
 (finding <strong>#5</strong>).</p>
-<h3 id="ioc-_match_ioc">IOC — <code>_match_ioc</code><a class="headerlink" href="#ioc-_match_ioc" title="Permanent link">&para;</a></h3>
+<h3 id="ioc-_match_ioc">IOC: <code>_match_ioc</code><a class="headerlink" href="#ioc-_match_ioc" title="Permanent link">&para;</a></h3>
 <p>Like LIMIT for the sweep, like MARKET for the remainder: partially filling is
 fine, the rest is cancelled with <code>INSUFFICIENT_LIQUIDITY</code> and reported.</p>
-<h3 id="fok-_match_fok">FOK — <code>_match_fok</code><a class="headerlink" href="#fok-_match_fok" title="Permanent link">&para;</a></h3>
+<h3 id="fok-_match_fok">FOK: <code>_match_fok</code><a class="headerlink" href="#fok-_match_fok" title="Permanent link">&para;</a></h3>
 <p>Fill-or-kill is the only matcher that looks <strong>before</strong> it trades: a partial
 fill cannot be undone, so the decision is made up front by
 <code>fillable_quantity</code>. It cannot use <code>_ask_qty</code>/<code>_bid_qty</code>, because those
@@ -10926,12 +10954,12 @@ which should never fire given an accurate pre-check.</p>
 <p>The walk lives in <code>_walk_fillable_quantities</code> and has two public faces.
 <code>fillable_quantity</code> is the FOK pre-check: it applies the gateway's SMP policy
 and stops counting once it has found the quantity it needs. <code>fillable_quantities</code>
-returns two totals from one walk — what the order could trade with SMP applied,
-and what it could trade without — and is what the engine's all-or-none combo
+returns two totals from one walk (what the order could trade with SMP applied,
+and what it could trade without) and is what the engine's all-or-none combo
 pre-check uses (finding <strong>M5</strong>), so it can tell a self-match from a genuine
 shortage.</p>
-<h3 id="iceberg-_match_iceberg">ICEBERG — <code>_match_iceberg</code><a class="headerlink" href="#iceberg-_match_iceberg" title="Permanent link">&para;</a></h3>
-<p>An <strong>incoming</strong> iceberg trades its <em>full</em> quantity like a LIMIT — hiding only
+<h3 id="iceberg-_match_iceberg">ICEBERG: <code>_match_iceberg</code><a class="headerlink" href="#iceberg-_match_iceberg" title="Permanent link">&para;</a></h3>
+<p>An <strong>incoming</strong> iceberg trades its <em>full</em> quantity like a LIMIT: hiding only
 matters for what rests. Whatever remains rests with a full peak:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="k">if</span> <span class="n">order</span><span class="o">.</span><span class="n">remaining_qty</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">order</span><span class="o">.</span><span class="n">status</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_DEAD_STATUSES</span><span class="p">:</span>
 <a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>    <span class="k">if</span> <span class="n">order</span><span class="o">.</span><span class="n">visible_qty</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
@@ -10944,7 +10972,7 @@ still showing. See <a href="#icebergs">Icebergs</a> for the resting behaviour.</
 <h3 id="stop-stop_limit-trailing_stop">STOP, STOP_LIMIT, TRAILING_STOP<a class="headerlink" href="#stop-stop_limit-trailing_stop" title="Permanent link">&para;</a></h3>
 <p>These do not match on arrival unless already breached (M2). Normally they are
 armed in a stop structure; see <a href="#stop-orders">Stop Orders</a>.</p>
-<h2 id="the-matching-loop-_sweep">The Matching Loop: <code>_sweep()</code><a class="headerlink" href="#the-matching-loop-_sweep" title="Permanent link">&para;</a></h2>
+<h2 id="the-matching-loop-_sweep">The matching loop: <code>_sweep()</code><a class="headerlink" href="#the-matching-loop-_sweep" title="Permanent link">&para;</a></h2>
 <p>This is the innermost loop of the exchange. It walks the opposite side from the
 best price to the worst (and, within a price, oldest first) and trades until
 one of four things stops it:</p>
@@ -11013,7 +11041,7 @@ one of four things stops it:</p>
   where neither leg is in flight, both are cancelled. The FOK pre-check
   leaves the sibling out of the liquidity it counts.</li>
 <li><strong>Cached locals.</strong> Attribute and method lookups are hoisted out of the loop
-  (<code>_peek</code>, <code>_apply_fill</code>, <code>_side</code>) — a measurable gain in CPython; see
+  (<code>_peek</code>, <code>_apply_fill</code>, <code>_side</code>): a measurable gain in CPython; see
   <code>docs-design/perf-notes.md</code>.</li>
 <li><strong>The iceberg cap (finding #17).</strong> Filling a passive iceberg's whole hidden
   <code>remaining_qty</code> in one go would jump the queue past same-price orders with
@@ -11046,8 +11074,8 @@ one of four things stops it:</p>
     M--&gt;&gt;P: return
     P-&gt;&gt;P: check stops, return (trades, events)
     Note over R: _rest only runs when a live remainder exists</code></pre>
-<h2 id="where-every-trade-is-born-_apply_fill">Where Every Trade Is Born: <code>_apply_fill</code><a class="headerlink" href="#where-every-trade-is-born-_apply_fill" title="Permanent link">&para;</a></h2>
-<p>Every trade in the exchange — continuous or auction — is created here. Both
+<h2 id="where-every-trade-is-born-_apply_fill">Where every trade is born: <code>_apply_fill</code><a class="headerlink" href="#where-every-trade-is-born-_apply_fill" title="Permanent link">&para;</a></h2>
+<p>Every trade in the exchange, continuous or auction, is created here. Both
 <code>_sweep</code> and <code>auction.execute_uncross</code> call it. In order it:</p>
 <ol>
 <li>creates the <code>Trade</code> (buyer and seller are worked out from the aggressor's
@@ -11138,14 +11166,14 @@ quantity behind (finding <strong>#3</strong>).</p>
 <p>A market maker's quote is a bid leg plus an ask leg; when one leg trades the
 engine may need to pull the other. An OCO pair needs its sibling cancelled.
 This must happen <strong>between fills of one sweep</strong>, not after <code>process()</code>
-returns — otherwise the very next fill, or a stop the fill triggers, could
+returns: otherwise the very next fill, or a stop the fill triggers, could
 trade against a leg the engine is about to report as cancelled (findings
 <strong>X3</strong>, <strong>X15</strong>). The callbacks run synchronously inside the sweep; the
 engine's handler cancels the sibling through <code>book.cancel_order()</code>, which
 invalidates its entry, and the next <code>_peek</code> skips it. They are skipped in an
 auction (<code>both_resting</code>), whose follow-ups the engine runs after
 <code>execute_uncross</code>.</p>
-<h3 id="the-three-last-prices">The Three Last Prices<a class="headerlink" href="#the-three-last-prices" title="Permanent link">&para;</a></h3>
+<h3 id="the-three-last-prices">The three last prices<a class="headerlink" href="#the-three-last-prices" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -11184,7 +11212,7 @@ have no aggressor (<code>aggressor_side == "AUCTION"</code>, finding <strong>L9<
 update only <code>last_trade_price</code>. Consumers of <code>Trade.aggressor_side</code> must
 therefore expect a third value besides <code>"BUY"</code> and <code>"SELL"</code>. After an engine
 restart <code>restore_stats()</code> puts the two side-specific prices back.</p>
-<h2 id="worked-example-one-limit-order-step-by-step">Worked Example: One LIMIT Order, Step by Step<a class="headerlink" href="#worked-example-one-limit-order-step-by-step" title="Permanent link">&para;</a></h2>
+<h2 id="worked-example-one-limit-order-step-by-step">Worked example: one LIMIT order, step by step<a class="headerlink" href="#worked-example-one-limit-order-step-by-step" title="Permanent link">&para;</a></h2>
 <p>This is real output from the script in <a href="#learning-by-debugging">Learning by Debugging</a>.
 Prices are ticks with two decimals, and order ids are shortened.</p>
 <p><strong>Starting book.</strong> Three asks and one bid have been rested:</p>
@@ -11273,7 +11301,7 @@ times, although it was PARTIAL after the first fill: the list holds
 references to one mutable object. That is why the engine de-duplicates
 before publishing, and why tests that want the intermediate states look at
 the trades rather than the events.</p>
-<h2 id="resting-an-order-_rest">Resting an Order: <code>_rest()</code><a class="headerlink" href="#resting-an-order-_rest" title="Permanent link">&para;</a></h2>
+<h2 id="resting-an-order-_rest">Resting an order: <code>_rest()</code><a class="headerlink" href="#resting-an-order-_rest" title="Permanent link">&para;</a></h2>
 <p><code>_rest</code> is the <strong>only</strong> way a LIMIT or ICEBERG order becomes visible on the
 book. Five structures are updated together; miss one and the book silently
 corrupts:</p>
@@ -11323,10 +11351,10 @@ avoids <code>type: ignore</code> comments in the arithmetic.</p>
 </code></pre></div>
 <p>This is lazy deletion in action. The function can cancel three kinds of order:</p>
 <ul>
-<li>a resting LIMIT/ICEBERG — entry invalidated, visible quantity deducted;</li>
-<li>an armed STOP/STOP_LIMIT — entry invalidated, <strong>no</strong> level deduction
+<li>a resting LIMIT/ICEBERG: entry invalidated, visible quantity deducted;</li>
+<li>an armed STOP/STOP_LIMIT: entry invalidated, <strong>no</strong> level deduction
   (dormant stops are not in the level index);</li>
-<li>a trailing stop or a triggered stop waiting in <code>_triggered</code> — no entry at
+<li>a trailing stop or a triggered stop waiting in <code>_triggered</code>: no entry at
   all; the status change is enough. <code>_check_trailing_stops</code> drops cancelled
   trailing stops on its next scan, and <code>process()</code> returns immediately for a
   cancelled triggered stop.</li>
@@ -11350,15 +11378,15 @@ than what has already been filled, and price &gt; 0.</p>
 <tbody>
 <tr>
 <td>Quantity <strong>decrease</strong>, same price</td>
-<td><strong>kept</strong> — same heap entry, same key</td>
+<td><strong>kept</strong>: same heap entry, same key</td>
 </tr>
 <tr>
 <td>Quantity increase</td>
-<td><strong>lost</strong> — new <code>arrival_seq</code>, back of the queue</td>
+<td><strong>lost</strong>: new <code>arrival_seq</code>, back of the queue</td>
 </tr>
 <tr>
 <td>Any price change</td>
-<td><strong>lost</strong> — new key at the new price</td>
+<td><strong>lost</strong>: new key at the new price</td>
 </tr>
 </tbody>
 </table>
@@ -11387,7 +11415,7 @@ price. Swapping these steps corrupts <code>_bid_qty</code>/<code>_ask_qty</code>
 <p>A heap key cannot be edited in place, so "moving" an order is "retire the old
 entry, push a new one". For an iceberg, a priority-losing amend refills the
 displayed slice to a full peak; a priority-keeping amend may only <em>shrink</em> the
-current slice — refilling it in place would jump the orders queued behind it.</p>
+current slice: refilling it in place would jump the orders queued behind it.</p>
 <p>Real output: two bids at 100.00, <code>x1</code> (seq 1) and <code>x2</code> (seq 2), then two amends
 of <code>x1</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-40-1" name="__codelineno-40-1" href="#__codelineno-40-1"></a>amend x1 qty 300 → 200  → priority_reset=False   _bids keys: (-10000,1)  (-10000,2)
@@ -11432,7 +11460,7 @@ total quantity and price.</p>
 <p>An iceberg shows only a slice (<code>displayed_qty</code>, at most <code>visible_qty</code>) of its
 total size. Three rules make it fair:</p>
 <ol>
-<li><strong>A resting iceberg can be hit only for its displayed slice per pass</strong> —
+<li><strong>A resting iceberg can be hit only for its displayed slice per pass</strong>:
    the <code>_passive_avail</code> cap in <code>_sweep</code> (finding <strong>#17</strong>).</li>
 <li><strong>When the slice is used up and hidden quantity remains, a new slice is
    shown at the back of its price level.</strong> <code>_apply_fill</code> deducts the traded
@@ -11489,7 +11517,7 @@ LIMIT SELL of 200 at the same price (GW2). A BUY of 150 arrives (GW3).</p>
 <p>Had the sweep taken 150 from the iceberg in one go, the iceberg's hidden
 quantity would have traded ahead of <code>lim</code>, which was visibly waiting at that
 price before the hidden part existed for anyone. That was finding #17.</p>
-<h2 id="self-match-prevention-smp">Self-Match Prevention (SMP)<a class="headerlink" href="#self-match-prevention-smp" title="Permanent link">&para;</a></h2>
+<h2 id="self-match-prevention-smp">Self-match prevention (SMP)<a class="headerlink" href="#self-match-prevention-smp" title="Permanent link">&para;</a></h2>
 <blockquote>
 <p>In an auction uncross there is no aggressor; see
 <a href="#self-match-prevention-in-an-auction-uncross">Self-Match Prevention in an Auction Uncross</a>.</p>
@@ -11548,7 +11576,7 @@ resting order's visible quantity, purges it through <code>_purge_from_indexes</c
 every other removal, appends it to <code>events</code> and reports a dead OCO leg. FOK
 orders resolve SMP up front in their pre-check (see <a href="#fok-_match_fok">FOK</a>).
 <code>tests/test_engine_oco_smp.py</code> covers the interplay with OCO.</p>
-<h2 id="stop-orders">Stop Orders<a class="headerlink" href="#stop-orders" title="Permanent link">&para;</a></h2>
+<h2 id="stop-orders">Stop orders<a class="headerlink" href="#stop-orders" title="Permanent link">&para;</a></h2>
 <p>A stop is <strong>not in the book</strong>. It is in no price level, never matches and
 appears in no depth until a trade price reaches its trigger. Then it becomes a
 real order:</p>
@@ -11643,11 +11671,11 @@ STOP_LIMIT and TRAILING_STOP). Cancel and re-enter instead.</p>
   through <code>_rest</code> like any LIMIT.</li>
 <li><strong>The waiting room.</strong> Between being released and being processed, the order
   sits in <code>_triggered</code>. It is out of all indexes but <code>cancel_order</code> can still
-  find it there — an OCO sibling's fill may cancel it before its turn (X15).</li>
+  find it there: an OCO sibling's fill may cancel it before its turn (X15).</li>
 </ul>
 <h3 id="worked-example-a-stop-cascade-real-output">Worked example: a stop cascade (real output)<a class="headerlink" href="#worked-example-a-stop-cascade-real-output" title="Permanent link">&para;</a></h3>
 <p>Two bids rest (100 @ 99.90 and 100 @ 99.80, GW1), and a SELL STOP 100 with
-trigger 99.90 is armed (GW2) — sell-stop key <code>(-9990, 3)</code>. Then a SELL LIMIT
+trigger 99.90 is armed (GW2): sell-stop key <code>(-9990, 3)</code>. Then a SELL LIMIT
 100 @ 99.90 arrives (GW3):</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant E as Engine
@@ -11669,7 +11697,7 @@ trigger 99.90 is armed (GW2) — sell-stop key <code>(-9990, 3)</code>. Then a S
 </code></pre></div>
 <p>All trades from the cascade are returned in one <code>(trades, events)</code> pair, so
 the engine publishes the original order's fills and the stop's fills together.</p>
-<h2 id="trailing-stops">Trailing Stops<a class="headerlink" href="#trailing-stops" title="Permanent link">&para;</a></h2>
+<h2 id="trailing-stops">Trailing stops<a class="headerlink" href="#trailing-stops" title="Permanent link">&para;</a></h2>
 <p>A trailing stop's trigger follows the market at a fixed distance,
 <code>trail_offset_ticks</code>, and only ever <strong>tightens</strong>:</p>
 <table>
@@ -11683,12 +11711,12 @@ the engine publishes the original order's fills and the stop's fills together.</
 <tbody>
 <tr>
 <td>SELL</td>
-<td><code>stop = max(stop, p - offset)</code> — moves <strong>up</strong> as the market rises</td>
+<td><code>stop = max(stop, p - offset)</code>: moves <strong>up</strong> as the market rises</td>
 <td><code>p &lt;= stop</code></td>
 </tr>
 <tr>
 <td>BUY</td>
-<td><code>stop = min(stop, p + offset)</code> — moves <strong>down</strong> as the market falls</td>
+<td><code>stop = min(stop, p + offset)</code>: moves <strong>down</strong> as the market falls</td>
 <td><code>p &gt;= stop</code></td>
 </tr>
 </tbody>
@@ -11698,7 +11726,7 @@ sits at 95. The market rises to 110, so the stop ratchets to 105. A fall back
 to 108 changes nothing, because the stop never moves down. A fall to 105
 triggers it as a MARKET sell.</p>
 <p>Because every trade can move every trailing trigger, they live in a plain list
-and <code>_check_trailing_stops</code> walks it all — O(t) per trade batch. It rebuilds
+and <code>_check_trailing_stops</code> walks it all: O(t) per trade batch. It rebuilds
 the list (<code>still_active</code>) as it goes, which also lazily drops CANCELLED,
 EXPIRED and FILLED entries. A fired trailing stop becomes MARKET with
 <code>trail_offset_ticks = None</code>, is popped from <code>_order_index</code> and the gateway
@@ -11713,7 +11741,7 @@ trailing trigger.</p>
 no <code>STOP=</code>, <code>_handle_new_order</code> derives it as <code>last_trade_price - offset</code>
 (SELL) or <code>+ offset</code> (BUY), and rejects the order if there has been no trade
 yet. <code>_add_trailing_stop</code> asserts that both values are present.</p>
-<h2 id="oco-orders-and-quote-legs">OCO Orders and Quote Legs<a class="headerlink" href="#oco-orders-and-quote-legs" title="Permanent link">&para;</a></h2>
+<h2 id="oco-orders-and-quote-legs">OCO orders and quote legs<a class="headerlink" href="#oco-orders-and-quote-legs" title="Permanent link">&para;</a></h2>
 <p>Two engine-level concepts reach into the book only through the callbacks:</p>
 <ul>
 <li><strong>OCO (one-cancels-other).</strong> Two orders share an <code>oco_group_id</code>; when one
@@ -11731,9 +11759,9 @@ yet. <code>_add_trailing_stop</code> asserts that both values are present.</p>
 is safe in the middle of a sweep: the cancel only flips <code>valid</code>, adjusts the
 dicts and maybe compacts the heaps (compaction keeps the same list objects),
 and the next <code>_peek</code> simply skips the dead entry. See the
-<a href="../../part-1-architecture/020-guided-tour/#market-maker-quotes-two-orders-one-obligation">guided tour — Market-Maker Quotes: Two Orders, One Obligation</a>
+<a href="../../part-1-architecture/020-guided-tour/#market-maker-quotes-two-orders-one-obligation">guided tour: Market-Maker Quotes: Two Orders, One Obligation</a>
 for the engine side.</p>
-<h2 id="no-matching-mode-and-auctions">No-Matching Mode and Auctions<a class="headerlink" href="#no-matching-mode-and-auctions" title="Permanent link">&para;</a></h2>
+<h2 id="no-matching-mode-and-auctions">No-matching mode and auctions<a class="headerlink" href="#no-matching-mode-and-auctions" title="Permanent link">&para;</a></h2>
 <p>During an opening or closing auction, a reopening after a halt, or while a
 symbol is halted, the engine calls <code>process(order, match=False)</code>. Orders queue
 without trading, and the book may become crossed. When the call phase ends,
@@ -11747,13 +11775,17 @@ without trading, and the book may become crossed. When the call phase ends,
 <li><code>Engine._run_uncross</code> publishes the results and then calls
    <code>book.run_stops(now)</code>: the same stop cascade <code>process()</code> runs after a
    continuous trade (released stops queue FIFO behind the ones already
-   waiting), so stops fire in the same order after an auction print.</li>
+   waiting), so stops fire in the same order after an auction print.
+   Not while the session closes: the closing auction's and the closing
+   backstop's uncrosses run no stops, which would trade after the close.
+   A <code>GTC</code> stop the closing print reached waits for the next session's
+   trades.</li>
 </ol>
 <p><code>both_resting=True</code> changes three things in <code>_apply_fill</code>: both orders'
 visible quantity is deducted from the level index (both were resting), the
 trade's <code>aggressor_side</code> is <code>"AUCTION"</code>, and the quote/OCO callbacks are
 skipped (the engine runs those follow-ups after the uncross).</p>
-<h2 id="self-match-prevention-in-an-auction-uncross">Self-Match Prevention in an Auction Uncross<a class="headerlink" href="#self-match-prevention-in-an-auction-uncross" title="Permanent link">&para;</a></h2>
+<h2 id="self-match-prevention-in-an-auction-uncross">Self-match prevention in an auction uncross<a class="headerlink" href="#self-match-prevention-in-an-auction-uncross" title="Permanent link">&para;</a></h2>
 <p><a href="#self-match-prevention-smp">Self-Match Prevention</a> is easy to state for
 continuous trading: the incoming order is the <em>aggressor</em>, it meets one resting
 order at a time, and the policy says which of the two dies. An auction has no
@@ -11890,7 +11922,7 @@ operator <code>reopen</code>) does, per symbol:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-47-1" name="__codelineno-47-1" href="#__codelineno-47-1"></a>result = compute_equilibrium(book)
 <a id="__codelineno-47-2" name="__codelineno-47-2" href="#__codelineno-47-2"></a>price  = result.eq_price, or result.resolve_price when nothing prints
 <a id="__codelineno-47-3" name="__codelineno-47-3" href="#__codelineno-47-3"></a>trades, events = execute_uncross(book, price)      # real fills and cancels
-<a id="__codelineno-47-4" name="__codelineno-47-4" href="#__codelineno-47-4"></a>publish trades and events; run the stops the print triggers; publish auction.result
+<a id="__codelineno-47-4" name="__codelineno-47-4" href="#__codelineno-47-4"></a>publish trades and events; run the stops the print triggers (not at the close); publish auction.result
 </code></pre></div>
 <p><code>resolve_price</code> exists for the case where SMP (or an OCO pair) consumes the whole
 overlap: the book is crossed, <strong>nothing trades</strong>, but the offending orders must
@@ -12233,7 +12265,7 @@ advertised 600 and the print would have been 60.</p>
 </tr>
 </tbody>
 </table>
-<h2 id="trace-records-what-the-book-reports-besides-trades">Trace Records: What the Book Reports Besides Trades<a class="headerlink" href="#trace-records-what-the-book-reports-besides-trades" title="Permanent link">&para;</a></h2>
+<h2 id="trace-records-what-the-book-reports-besides-trades">Trace records: what the book reports besides trades<a class="headerlink" href="#trace-records-what-the-book-reports-besides-trades" title="Permanent link">&para;</a></h2>
 <p>Trades and order events do not show everything that happens inside a book. An
 order that <em>rests</em> gets a queue position nobody is told about; an iceberg
 refill re-queues the order silently; a trailing trigger moves without a trade;
@@ -12284,15 +12316,15 @@ become <code>engine.trace.&lt;SYM&gt;</code> (audit only). The book never publis
 reports.</p>
 <p>Two more <code>engine.trace</code> kinds say why the engine decided, and the engine
 publishes them itself, outside the book's list: <code>UNCROSS_PRICE</code> from
-<code>Engine._run_uncross</code> just before the uncross runs (the price, its quantity
-and surplus, and the <code>rule</code> that chose it -- most volume, then least
-surplus, then lowest price, or <code>OVERRIDE</code> for an imposed price -- with the
-prices still tied when it did, from <code>AuctionResult.rule</code> / <code>tied_prices</code>),
+<code>Engine._run_uncross</code> just before the uncross runs, with the price, its
+quantity and surplus, and the <code>rule</code> that chose it (most volume, then least
+surplus, then lowest price, or <code>OVERRIDE</code> for an imposed price) and the
+prices still tied when it did, from <code>AuctionResult.rule</code> / <code>tied_prices</code>;
 and <code>AON_PREFLIGHT</code> from <code>Engine._accept_combo</code>, one per leg of an
 all-or-none combo (what the leg could fill with and without the gateway's
 own orders, and whether the combo matches, rests or is rejected). See the <a href="../../../protocols-and-clients/part-5-message-reference/010-message-reference/">message reference</a>
 for the wire format.</p>
-<h2 id="read-only-views">Read-Only Views<a class="headerlink" href="#read-only-views" title="Permanent link">&para;</a></h2>
+<h2 id="read-only-views">Read-only views<a class="headerlink" href="#read-only-views" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -12406,7 +12438,7 @@ returns an empty dict before the first trade.</p>
 and <code>Engine._flush_snapshots</code> publishes <code>snapshot()</code> and <code>depth_snapshot()</code> for
 dirty symbols at most once per <code>snapshot_interval_sec</code>. This keeps the O(n)
 snapshot cost out of the matching path.</p>
-<h2 id="hot-path-risk-checks-around-the-book">Hot-Path Risk Checks Around the Book<a class="headerlink" href="#hot-path-risk-checks-around-the-book" title="Permanent link">&para;</a></h2>
+<h2 id="hot-path-risk-checks-around-the-book">Hot-path risk checks around the book<a class="headerlink" href="#hot-path-risk-checks-around-the-book" title="Permanent link">&para;</a></h2>
 <p>The <code>OrderBook</code> is not the first line of defence. <code>Engine._handle_new_order</code>
 runs a sequence of checks <em>before</em> an order reaches <code>book.process()</code>, and
 <code>_publish_trade</code> applies a risk check <em>after</em> every trade. The true hot path is:</p>
@@ -12484,7 +12516,7 @@ runs a sequence of checks <em>before</em> an order reaches <code>book.process()<
 </tbody>
 </table>
 <p><strong>ACK timing.</strong> Normally the engine publishes the positive ACK <em>before</em>
-calling <code>process()</code>. The exception is an order the book may still reject —
+calling <code>process()</code>. The exception is an order the book may still reject:
 any FOK, and MARKET/IOC/FOK while matching is off (<code>_book_may_reject</code>). Its ACK
 is sent only after the book has decided, so a rejected order gets a single
 <code>accepted=false</code> instead of <code>accepted=true</code> followed by a reject (finding
@@ -12497,12 +12529,12 @@ exposure fast. Quotes are pulled through the engine's quote index
 each. This is where <code>_orders_by_gateway</code> earns its place: the sweep is O(k)
 per book in the gateway's <em>own</em> orders, not O(n) over every order of every
 gateway. On a single-threaded engine, a full scan on every disconnect would
-freeze trading for everyone else while it ran — turning an emergency brake
+freeze trading for everyone else while it ran: turning an emergency brake
 into an outage.</p>
 <p>These checks cost CPU on every order, but there is no correct alternative:
 deferring them until after matching would turn hard pre-trade guarantees into
 best-effort clean-up after the damage is done.</p>
-<h2 id="learning-by-debugging">Learning by Debugging<a class="headerlink" href="#learning-by-debugging" title="Permanent link">&para;</a></h2>
+<h2 id="learning-by-debugging">Learning by debugging<a class="headerlink" href="#learning-by-debugging" title="Permanent link">&para;</a></h2>
 <p>Reading is good; watching one order move through the code is better. Because
 <code>OrderBook</code> needs no network, you can drive it from a ten-line script and step
 through every function in this chapter.</p>
@@ -12621,21 +12653,21 @@ three configurations (you need the Python and Python Debugger extensions):</p>
 <a id="__codelineno-50-35" name="__codelineno-50-35" href="#__codelineno-50-35"></a><span class="p">}</span>
 </code></pre></div>
 <ul>
-<li><strong>Book lab</strong> — open <code>book_lab.py</code>, set a breakpoint on the
+<li><strong>Book lab</strong>: open <code>book_lab.py</code>, set a breakpoint on the
   <code>book.process(buy)</code> line, press <code>F5</code>, then <em>Step Into</em> (<code>F11</code>). You land in
   <code>process()</code> and can follow the order all the way into <code>_sweep</code> and
   <code>_apply_fill</code>.</li>
-<li><strong>One test</strong> — the test suite is the best collection of ready-made
+<li><strong>One test</strong>: the test suite is the best collection of ready-made
   scenarios. <code>--no-cov</code> turns off coverage collection (part of the default
   <code>addopts</code>), which otherwise slows stepping. You can also use <em>Debug Test</em> in
   the VS Code Testing panel, or from a terminal:
   <code>poetry run pytest tests/test_order_flow.py -k stop --no-cov --pdb</code>
   (or put <code>breakpoint()</code> in a test).</li>
-<li><strong>The real engine</strong> — start the engine under the debugger, start the other
+<li><strong>The real engine</strong>: start the engine under the debugger, start the other
   processes as usual, and send an order from <code>pm-alf-console</code>. Set a
   breakpoint in <code>Engine._handle_new_order</code> to see the risk gates, then step
   into <code>book.process</code>. The engine waits while you are stopped, so gateways may
-  report missed heartbeats — that is expected when debugging a live system.</li>
+  report missed heartbeats: that is expected when debugging a live system.</li>
 </ul>
 <h3 id="where-to-put-breakpoints">Where to put breakpoints<a class="headerlink" href="#where-to-put-breakpoints" title="Permanent link">&para;</a></h3>
 <p>Set them by function name and follow the order as it moves down this table:</p>
@@ -12649,7 +12681,7 @@ three configurations (you need the Python and Python Debugger extensions):</p>
 </thead>
 <tbody>
 <tr>
-<td><code>process</code> — first line</td>
+<td><code>process</code>: first line</td>
 <td>every order, including triggered stops</td>
 <td><code>order.order_type</code>, <code>match</code>, <code>self._triggered</code></td>
 </tr>
@@ -12659,22 +12691,22 @@ three configurations (you need the Python and Python Debugger extensions):</p>
 <td><code>opposite is self._asks</code></td>
 </tr>
 <tr>
-<td><code>_sweep</code> — <code>best = _peek(opposite_heap)</code></td>
+<td><code>_sweep</code>: <code>best = _peek(opposite_heap)</code></td>
 <td>every pass of the loop</td>
 <td><code>aggressor.remaining_qty</code></td>
 </tr>
 <tr>
-<td><code>_sweep</code> — <code>_apply_fill(...)</code> call</td>
+<td><code>_sweep</code>: <code>_apply_fill(...)</code> call</td>
 <td>just before each trade</td>
 <td><code>best.id</code>, <code>best_price</code>, <code>fill_qty</code>, <code>_passive_avail</code></td>
 </tr>
 <tr>
-<td><code>_apply_fill</code> — <code>trades.append(trade)</code></td>
+<td><code>_apply_fill</code>: <code>trades.append(trade)</code></td>
 <td>each trade is created</td>
 <td><code>trade</code>, <code>buy_order</code>, <code>sell_order</code></td>
 </tr>
 <tr>
-<td><code>_apply_fill</code> — passive iceberg refill branch</td>
+<td><code>_apply_fill</code>: passive iceberg refill branch</td>
 <td>an iceberg slice is used up</td>
 <td><code>passive.displayed_qty</code>, <code>new_peak</code></td>
 </tr>
@@ -12689,17 +12721,17 @@ three configurations (you need the Python and Python Debugger extensions):</p>
 <td><code>key</code>, <code>qty</code></td>
 </tr>
 <tr>
-<td><code>_compact_heaps</code> — first <code>for heap in heaps</code></td>
+<td><code>_compact_heaps</code>: first <code>for heap in heaps</code></td>
 <td>a compaction actually runs</td>
 <td><code>len(self._entry_index)</code></td>
 </tr>
 <tr>
-<td><code>run_stops</code> — <code>t_order = pending.pop(0)</code></td>
+<td><code>run_stops</code>: <code>t_order = pending.pop(0)</code></td>
 <td>a stop cascade step</td>
 <td><code>pending</code>, <code>t_order.order_type</code></td>
 </tr>
 <tr>
-<td><code>_check_stops</code> — <code>triggered.append(stop_order)</code></td>
+<td><code>_check_stops</code>: <code>triggered.append(stop_order)</code></td>
 <td>a stop fires</td>
 <td><code>stop_price</code>, <code>self.last_trade_price</code></td>
 </tr>
@@ -12711,7 +12743,7 @@ three configurations (you need the Python and Python Debugger extensions):</p>
 </tbody>
 </table>
 <p><strong>Conditional breakpoints</strong> (right-click a breakpoint → <em>Edit Condition</em>) stop
-only for the order you care about — for example <code>aggressor.id.startswith("b1cf")</code>
+only for the order you care about, for example <code>aggressor.id.startswith("b1cf")</code>
 in <code>_sweep</code>, or <code>order.order_type.value == "STOP"</code> in <code>process</code>. A
 <strong>logpoint</strong> prints without stopping, which is ideal inside the sweep loop:
 <code>fill {fill_qty} @ {best_price} vs {best.id[:4]}</code>.</p>
@@ -12724,7 +12756,7 @@ in <code>_sweep</code>, or <code>order.order_type.value == "STOP"</code> in <cod
 <a id="__codelineno-51-6" name="__codelineno-51-6" href="#__codelineno-51-6"></a>self.book_stats()
 </code></pre></div>
 <div class="admonition warning">
-<p class="admonition-title">Some methods mutate the book — never call them from a watch</p>
+<p class="admonition-title">Some methods mutate the book: never call them from a watch</p>
 <p><code>self._peek(...)</code> pops dead entries, <code>self._check_stops(...)</code> and
 <code>self.run_stops(...)</code> release (and trade) stops, and <code>self._compact_heaps()</code>
 rebuilds heaps. Evaluating them in the debugger changes the state you are
@@ -12799,7 +12831,7 @@ logger narrates matching without a debugger:</p>
    them one by one and watch <code>len(book._asks)</code> grow garbage until
    <code>_compact_heaps</code> rebuilds the heap.</li>
 <li><strong>FOK and hidden quantity.</strong> Rest an ICEBERG 1000/100 and send a FOK BUY 500.
-   <code>_ask_qty</code> shows only 100, yet the FOK fills — step through
+   <code>_ask_qty</code> shows only 100, yet the FOK fills: step through
    <code>fillable_quantity</code> to see why.</li>
 </ol>
 <h3 id="gotchas-while-debugging">Gotchas while debugging<a class="headerlink" href="#gotchas-while-debugging" title="Permanent link">&para;</a></h3>
@@ -12812,11 +12844,11 @@ logger narrates matching without a debugger:</p>
   state.</li>
 <li>A CANCELLED order still has <code>remaining_qty &gt; 0</code>; test <code>status</code>.</li>
 <li>A triggered stop has changed type (STOP → MARKET), lost its price, and is in
-  no index — look in <code>book._triggered</code>.</li>
+  no index: look in <code>book._triggered</code>.</li>
 <li><code>ts_ns</code> changes on refill, amend and trigger; queue position is
   <code>arrival_seq</code>.</li>
 </ul>
-<h2 id="where-to-look-in-the-code">Where to Look in the Code<a class="headerlink" href="#where-to-look-in-the-code" title="Permanent link">&para;</a></h2>
+<h2 id="where-to-look-in-the-code">Where to look in the code<a class="headerlink" href="#where-to-look-in-the-code" title="Permanent link">&para;</a></h2>
 <p>All in <code>src/edumatcher/engine/order_book.py</code> unless stated otherwise:</p>
 <table>
 <thead>
@@ -12896,7 +12928,7 @@ logger narrates matching without a debugger:</p>
 </tr>
 </tbody>
 </table>
-<h2 id="data-structure-summary">Data Structure Summary<a class="headerlink" href="#data-structure-summary" title="Permanent link">&para;</a></h2>
+<h2 id="data-structure-summary">Data structure summary<a class="headerlink" href="#data-structure-summary" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -13008,7 +13040,7 @@ logger narrates matching without a debugger:</p>
 </tr>
 </tbody>
 </table>
-<h2 id="complexity-summary">Complexity Summary<a class="headerlink" href="#complexity-summary" title="Permanent link">&para;</a></h2>
+<h2 id="complexity-summary">Complexity summary<a class="headerlink" href="#complexity-summary" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>

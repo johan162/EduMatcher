@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6445,6 +6445,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9569,7 +9597,7 @@ where they live.</p>
 </tr>
 <tr>
 <td>Web applications</td>
-<td>six by default, <code>config-gui</code> opt-in¹</td>
+<td>seven by default, <code>config-gui</code> opt-in¹</td>
 <td>started separately</td>
 <td>started separately</td>
 </tr>
@@ -9593,10 +9621,12 @@ where they live.</p>
 </tr>
 </tbody>
 </table>
-<p>¹ The curl installer's <code>./edumatcher.sh start</code> brings up all seven web
+<p>¹ The curl installer's <code>./edumatcher.sh start</code> brings up all eight web
 applications unconditionally. From a source checkout, <code>make up-all</code> starts
-the six GUIs that talk to a running exchange (<code>terminal-gui</code>, <code>log-gui</code>,
-<code>trader-gui</code>, <code>book-gui</code>, <code>dash-gui</code>, <code>clearing-gui</code>); <code>config-gui</code>, which needs no running exchange, is opt-in via <code>make up-all CONFIG_GUI=1</code>. See
+the seven GUIs that talk to a running exchange (<code>terminal-gui</code>, <code>log-gui</code>,
+<code>trader-gui</code>, <code>book-gui</code>, <code>dash-gui</code>, <code>clearing-gui</code>, <code>audit-gui</code>);
+<code>config-gui</code>, which needs no running exchange, is opt-in via
+<code>make up-all CONFIG_GUI=1</code>. See
 <a href="../../part-1-install-and-deploy/010-installation/">Installation</a>.</p>
 <p><strong>If you want a running exchange</strong>, use the containers. That is
 <a href="../../part-1-install-and-deploy/010-installation/">Installation</a>; the rest of this chapter still applies,

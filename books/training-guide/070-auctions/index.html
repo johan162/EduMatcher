@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8997,7 +9025,8 @@ fire the uncrossing:</p>
 surplus (100). The engine scans candidate prices from lowest to highest and
 only replaces the current best on a <strong>strict</strong> improvement, so the <strong>first</strong>
 price reached with the best (qty, surplus) pair wins. That means the
-equilibrium price here is <strong>149.80</strong>, the lower of the two tied prices, not a value in between.</p>
+equilibrium price here is <strong>149.80</strong>, the lower of the two tied prices, not a
+value in between.</p>
 <p>Expected: all fills print execution price <code>149.80</code>, for a total matched
 quantity of 400 shares. TRADER01's second order fills 100 of its 200 shares
 and reports <code>[PARTIAL]</code>; its unfilled 100, and TRADER02's sell at 150.30, then
@@ -9015,9 +9044,9 @@ second, against TRADER02's 400-share sell). On <code>TRADER01</code> you see:</p
 <h2 id="exercise-3-unfilled-auction-orders">Exercise 3: Unfilled auction orders<a class="headerlink" href="#exercise-3-unfilled-auction-orders" title="Permanent link">&para;</a></h2>
 <p>An ATO order that does not cross expires when the auction ends, instead of
 carrying on into continuous trading. You entered one in Exercise 1: the MSFT
-bid at 400.00. The uncrossing in Exercise 2 left it unfilled (no MSFT seller
-was anywhere near 400 (the day's market-maker quotes were gone after chapter
-06's close, and a quote at about 420 would be far above 400 anyway)) and the
+bid at 400.00. The uncrossing in Exercise 2 left it unfilled, because no MSFT
+seller was anywhere near 400: the day's market-maker quotes were gone after
+chapter 06's close, and a quote at about 420 would be far above 400 anyway. The
 console reported it <code>EXPIRED</code> in the same burst as the AAPL fills. Confirm it:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>[TRADER01]&gt; ORDERS
 </code></pre></div>

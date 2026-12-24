@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8991,9 +9019,11 @@ row per symbol instead of filtering to one:</p>
 <code>BOOK|SYM=&lt;symbol&gt;</code> in the operator console (<code>pm-admin</code>).</p>
 <p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v14H5V5z"/></svg></span> <strong>Checkpoint:</strong> <code>daily</code> with no <code>--symbol</code> filter returns one row per active symbol.</p>
 <h2 id="what-gets-recorded">What gets recorded<a class="headerlink" href="#what-gets-recorded" title="Permanent link">&para;</a></h2>
-<p><code>pm-stats</code> writes to four tables (see
+<p>These four tables of <code>stats.db</code> hold what this chapter used (see
 <a href="../../operator-market/part-2-measure-and-close/060-statistics-and-reporting/">Statistics and Reporting</a>
-for the full column reference):</p>
+for the full column reference). Others hold the index levels of
+<a href="../250-index/">chapter 26</a>, the instruments' tick sizes and any gaps in the
+feed:</p>
 <table>
 <thead>
 <tr>
@@ -9004,7 +9034,7 @@ for the full column reference):</p>
 <tbody>
 <tr>
 <td><code>trade_log</code></td>
-<td><code>ts</code>, <code>trade_id</code>, <code>symbol</code>, <code>price</code>, <code>quantity</code>, <code>buy_gateway_id</code>, <code>sell_gateway_id</code>: one row per trade, no aggregation</td>
+<td><code>ts</code>, <code>trade_id</code>, <code>symbol</code>, <code>price</code>, <code>quantity</code>, <code>aggressor_side</code>, <code>buy_gateway_id</code>, <code>sell_gateway_id</code>: one row per trade, no aggregation</td>
 </tr>
 <tr>
 <td><code>price_snapshots</code></td>

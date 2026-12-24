@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6171,6 +6171,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9827,8 +9855,8 @@ different things about the same day, so the config MUST pick one.</p>
 transition times.</p>
 <p>Times are <code>HH:MM</code> in <code>locale.session_timezone</code> (default <code>Europe/Stockholm</code>).
 Naive <code>--start</code> values use this timezone too; an explicit UTC offset is converted
-to the session timezone. Any day left with no resolved schedule (
-not covered by <code>weekdays</code>/<code>weekend</code> and not individually specified)
+to the session timezone. Any day left with no resolved schedule
+(not covered by <code>weekdays</code>/<code>weekend</code> and not individually specified)
 defaults to <strong>CLOSED</strong>, exactly like an omitted <code>holidays:</code> block. See
 <a href="#bank-holidays-and-weekends">Bank holidays and weekends</a> below for how the
 <code>holidays:</code> entry and the <code>locale.country</code> key interact.</p>

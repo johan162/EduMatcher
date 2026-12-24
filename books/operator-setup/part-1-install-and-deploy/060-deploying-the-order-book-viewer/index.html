@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5930,6 +5930,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9602,7 +9630,7 @@ installations set only <code>PM_BOOK_API_KEY</code> and, outside the whole stack
 <tbody>
 <tr>
 <td><code>HOST</code> / <code>PORT</code></td>
-<td><code>127.0.0.1</code> / <code>5194</code>: container <code>0.0.0.0</code> / <code>8094</code></td>
+<td><code>127.0.0.1</code> / <code>5194</code>; container <code>0.0.0.0</code> / <code>8094</code></td>
 <td>Bridge bind address and port</td>
 </tr>
 <tr>
@@ -9612,7 +9640,7 @@ installations set only <code>PM_BOOK_API_KEY</code> and, outside the whole stack
 </tr>
 <tr>
 <td><code>STATIC_DIR</code></td>
-<td>: (container: the built frontend)</td>
+<td>unset / the built frontend</td>
 <td>Serve the built web UI from this directory</td>
 </tr>
 <tr>
@@ -9654,12 +9682,12 @@ installations set only <code>PM_BOOK_API_KEY</code> and, outside the whole stack
 <tbody>
 <tr>
 <td><code>API_GATEWAY_URL</code></td>
-<td><code>http://127.0.0.1:8081</code>: app compose <code>http://host.docker.internal:8081</code>, whole stack <code>http://edumatcher:8081</code></td>
+<td><code>http://127.0.0.1:8081</code>; app compose <code>http://host.docker.internal:8081</code>, whole stack <code>http://edumatcher:8081</code></td>
 <td>Base URL of the <code>dashboards</code> instance. The market-data WebSocket URL is derived from it (<code>ws://…/api/v1/ws/market-data</code>, or <code>wss://</code> for <code>https://</code>)</td>
 </tr>
 <tr>
 <td><code>PM_BOOK_API_KEY</code></td>
-<td>: (<strong>required</strong>)</td>
+<td>none (<strong>required</strong>)</td>
 <td>The read-only (<code>gateway_id: null</code>) key of that instance. Never sent to the browser</td>
 </tr>
 <tr>

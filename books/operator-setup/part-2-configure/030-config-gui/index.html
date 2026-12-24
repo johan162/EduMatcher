@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6250,6 +6250,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -10323,12 +10351,12 @@ symbol × MM gateway pair:</p>
 <td>None</td>
 </tr>
 <tr>
-<td>: no quote written</td>
+<td>— no quote written</td>
 <td>This gateway has no stub: the symbol's explicit quotes cover a different gateway only, or <strong>Require MM seed quotes</strong> is off</td>
 <td>None (this is a normal, intentional state, not an error)</td>
 </tr>
 <tr>
-<td>✗ no prices: fill in before starting the engine</td>
+<td>✗ no prices — fill in before starting the engine</td>
 <td><strong>Require MM seed quotes</strong> is on but neither an explicit quote nor a mid-range supplied one</td>
 <td>Add a quote or set a mid-range</td>
 </tr>
@@ -10457,8 +10485,9 @@ fields; disabling it keeps your values staged but excludes the section from
 the export. <strong>Ports are collision-checked across every enabled gateway</strong>: the
 diagnostics drawer warns if two services would bind the same address and port.</p>
 <p>The <strong>Log Server</strong> sub-tab is the largest of the seven: beyond the collector's
-own name/bind/port/database-path/retention/batching settings, a <strong>"LALF-PS, log distribution"</strong> section (its own on/off toggle) exposes the ZeroMQ PUB/PULL
-pair that lets <code>pm-log-console</code> and other live viewers subscribe to rows as
+own name/bind/port/database-path/retention/batching settings, a <strong>"LALF-PS — log distribution"</strong>
+section (its own on/off toggle) exposes the ZeroMQ PUB/PULL pair that lets the
+Log Operator Console (<code>pm-log-ui</code>) and other live viewers subscribe to rows as
 they are written, lease duration, subscriber and backfill limits, and the
 PUB socket's send high-water mark. See <a href="../../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server/">LALF-PS</a>
 for what each setting controls at the protocol level.</p>

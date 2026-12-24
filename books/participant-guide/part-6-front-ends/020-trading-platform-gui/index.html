@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6582,6 +6582,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -10017,7 +10045,7 @@ every role; below a divider, the role-specific screens from the matrix above.</p
 <h3 id="connection-banner">Connection banner<a class="headerlink" href="#connection-banner" title="Permanent link">&para;</a></h3>
 <p>A thin strip appears under the top bar whenever the live connection degrades:
 amber <em>"Reconnecting to the exchange… live data is paused."</em> or red
-<em>"Disconnected from the exchange: is pm-api-gwy / the engine running? Live
+<em>"Disconnected from the exchange — is pm-api-gwy / the engine running? Live
 prices and events are stale until the connection returns."</em> It makes a stalled
 gateway visible everywhere rather than leaving individual screens silently
 stale.</p>
@@ -10146,7 +10174,7 @@ overlays stay usable, and navigating away clears it.</p>
 </table>
 <p>Live prices come from an always-on broad book/trades subscription; the derived
 columns come from the polled rollup and <strong>degrade gracefully</strong>, if the stats
-database is unavailable you get <em>"Daily rollup unavailable, Chg %/Volume
+database is unavailable you get <em>"Daily rollup unavailable — Chg %/Volume
 hidden"</em> in the header and blank cells, not a broken table.</p>
 <p>The table is paged (10, 30, 50 or 100 rows, or all) and virtualised, so a few
 hundred symbols scroll smoothly. Every column except ☆ and Status is sortable; symbols with no known open price sort
@@ -10479,8 +10507,8 @@ something the engine will reject.</p>
   that self-match prevention would filter out, so a FOK can reject with
   <em>"Insufficient liquidity"</em> even when the visible book total looks
   sufficient, if much of it is your own.</li>
-<li><strong>IOC requires a price</strong>: it isn't a bare sweep like MARKET, it's a
-  price-limited immediate execution with no resting remainder.</li>
+<li><strong>IOC requires a price</strong>: it trades at once up to that price, and nothing
+  rests afterwards.</li>
 <li><strong>MARKET, FOK and IOC are the "cannot rest" types</strong>, and that single fact
   explains most of their special-casing: they are rejected outright outside
   continuous trading (pre-open and both auctions) and on a halted symbol,
@@ -10744,7 +10772,7 @@ that preserves your queue position.</p>
 <li><em>"Replace refused: <code>{reason}</code>: nothing was sent."</em> The engine refused to
   cancel the original, typically because it filled first. No replacement was
   submitted.</li>
-<li><em>"The cancel was not confirmed and no replacement was sent: check the
+<li><em>"The cancel was not confirmed and no replacement was sent — check the
   blotter: the original may still be working."</em> The cancel's outcome did not
   come back in time. The gateway never sends a replacement for an unconfirmed
   cancel, so you cannot end up with two orders, but the original may still be
@@ -10851,7 +10879,7 @@ and <strong>side</strong> (client-side). Columns are Time, Symbol, Side, Fill Qt
 Price, Remaining, Trade ID and Order ID. A fill that swept several price
 levels shows the first trade id with a <code>+N</code> badge for the rest. Clicking the
 Order ID opens the Order Detail drawer.</p>
-<p>Without <code>pm-stats</code> the page shows <em>"Could not load fills: is the stats DB
+<p>Without <code>pm-stats</code> the page shows <em>"Could not load fills — is the stats DB
 available?"</em>; live fills for the current session still appear.</p>
 <h3 id="positions-and-flatten">Positions and Flatten<a class="headerlink" href="#positions-and-flatten" title="Permanent link">&para;</a></h3>
 <p><img alt="Positions: TRADER01's open position with its cost, value and P&amp;L, Flatten on the row, and Flatten All." src="../../../../assets/trader-gui/trader-positions.png" /></p>
@@ -11234,7 +11262,7 @@ gateways' orders. It therefore needs <code>pm-audit</code> running <strong>and</
 built by hand with <code>pm-audit-cli index</code>. The index is a snapshot: an order
 newer than its last build has no audited events until it is built again.</p>
 <ul>
-<li>Without the index, the modal says <em>"Audit trail unavailable: pm-audit is
+<li>Without the index, the modal says <em>"Audit trail unavailable — pm-audit is
   not running or its index has not been built."</em></li>
 <li>For an unknown id it says <em>"No audited events for this order."</em></li>
 </ul>
@@ -11324,7 +11352,7 @@ the relevant field. Nothing reached the gateway.</p>
 <td>OCO or Combo leg missing its required price field</td>
 </tr>
 <tr>
-<td>"Market is closed: no orders accepted"</td>
+<td>"Market is closed — no orders accepted"</td>
 <td>Submitting while the phase is <code>CLOSED</code></td>
 </tr>
 <tr>
@@ -11499,7 +11527,7 @@ wording:</p>
 </tr>
 <tr>
 <td>Mass cancel</td>
-<td><em>"Mass cancel submitted: awaiting engine confirmation"</em></td>
+<td><em>"Mass cancel submitted — awaiting engine confirmation"</em></td>
 </tr>
 </tbody>
 </table>
@@ -11616,17 +11644,17 @@ language rather than failing:</p>
 <tbody>
 <tr>
 <td>Market Overview</td>
-<td><em>"Daily rollup unavailable: Chg %/Volume hidden"</em></td>
+<td><em>"Daily rollup unavailable — Chg %/Volume hidden"</em></td>
 <td>No stats database; live prices unaffected</td>
 </tr>
 <tr>
 <td>Order Detail drawer</td>
-<td><em>"History unavailable: the stats database is not running. Live events below still update."</em></td>
+<td><em>"History unavailable — the stats database is not running. Live events below still update."</em></td>
 <td>No stats database</td>
 </tr>
 <tr>
 <td>Trade History</td>
-<td><em>"Could not load fills: is the stats DB available?"</em></td>
+<td><em>"Could not load fills — is the stats DB available?"</em></td>
 <td>No stats database</td>
 </tr>
 <tr>
@@ -11661,7 +11689,7 @@ language rather than failing:</p>
 </tr>
 <tr>
 <td>Index Administration</td>
-<td><em>"Index history unavailable: the stats database is not running."</em></td>
+<td><em>"Index history unavailable — the stats database is not running."</em></td>
 <td>No stats database</td>
 </tr>
 <tr>

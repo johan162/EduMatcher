@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5816,6 +5816,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8902,16 +8930,16 @@
 <p>EduMatcher exposes and documents six external protocol families, plus the
 internal ZeroMQ message bus that ties its own processes together:</p>
 <ol>
-<li>ALF — order entry</li>
-<li>BALF — binary order entry</li>
-<li>CALF — market data</li>
-<li>RALF — post-trade dissemination</li>
-<li>LALF — centralized process logging</li>
-<li>REST/WebSocket (<code>pm-api-gwy</code>) — HTTP access to order entry and history</li>
+<li>ALF: order entry</li>
+<li>BALF: binary order entry</li>
+<li>CALF: market data</li>
+<li>RALF: post-trade dissemination</li>
+<li>LALF: centralized process logging</li>
+<li>REST/WebSocket (<code>pm-api-gwy</code>): HTTP access to order entry and history</li>
 </ol>
 <p>A seventh, narrower wire format, DC1 (spoken by <code>pm-dc-gwy</code>), gives plain-TCP
 clients a text-line view of the same fill data RALF's <code>DROP_COPY</code> role and the
-engine's own drop-copy PUB socket already carry — see
+engine's own drop-copy PUB socket already carry; see
 <a href="../../part-3-session-behaviour/060-drop-copy/">Drop Copy</a> for how the three relate.</p>
 <p>They serve different connectivity purposes. This page is the quick map that
 connects each protocol to:</p>
@@ -8985,8 +9013,8 @@ connects each protocol to:</p>
 </tr>
 </tbody>
 </table>
-<p>BALF is the one protocol here whose wire encoding of price actually differs —
-a scaled 64-bit integer, not a decimal string — so a client written against
+<p>BALF is the one protocol here whose wire encoding of price actually differs
+(a scaled 64-bit integer, not a decimal string), so a client written against
 ALF/CALF/RALF/REST needs a different price parser for BALF.</p>
 <h2 id="alf-almost-fix">ALF (Almost FIX)<a class="headerlink" href="#alf-almost-fix" title="Permanent link">&para;</a></h2>
 <p>ALF is EduMatcher's active, user-facing order-entry protocol. It is used by
@@ -9004,12 +9032,12 @@ manage orders in current deployments.</p>
 <tbody>
 <tr>
 <td><code>pm-alf-console</code></td>
-<td>Interactive REPL for a human at a terminal — stdin/stdout, tab completion, P&amp;L display</td>
+<td>Interactive REPL for a human at a terminal: stdin/stdout, tab completion, P&amp;L display</td>
 <td>Local process; stdin/stdout</td>
 </tr>
 <tr>
 <td><code>pm-alf-gwy</code></td>
-<td>TCP gateway for external bots and remote clients — same ALF protocol over a plain TCP socket</td>
+<td>TCP gateway for external bots and remote clients: same ALF protocol over a plain TCP socket</td>
 <td>TCP (default port <code>5565</code>)</td>
 </tr>
 </tbody>
@@ -9113,7 +9141,7 @@ live updates.</p>
 <li>Running the gateway: <a href="../../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway/">API Gateway</a></li>
 </ul>
 <h2 id="drop-copy-and-dc1-pm-dc-gwy">Drop copy and DC1 (<code>pm-dc-gwy</code>)<a class="headerlink" href="#drop-copy-and-dc1-pm-dc-gwy" title="Permanent link">&para;</a></h2>
-<p>Drop copy is not a separate protocol family in the sense of the six above —
+<p>Drop copy is not a separate protocol family in the sense of the six above:
 it is a second way to reach the same fill data RALF's <code>DROP_COPY</code> role
 already carries. The engine publishes fills directly on its own dedicated
 ZMQ PUB socket (port <code>5557</code>); <code>pm-dc-gwy</code> relays that feed as a lightweight
@@ -9128,7 +9156,7 @@ RALF.</p>
 <h2 id="internal-zeromq-message-bus">Internal ZeroMQ message bus<a class="headerlink" href="#internal-zeromq-message-bus" title="Permanent link">&para;</a></h2>
 <p>Everything above is the <em>external</em> surface. Internally, every EduMatcher
 process talks to every other one over a shared ZeroMQ bus of topic-tagged
-messages — the catalogue the protocols above are themselves built from.</p>
+messages: the catalogue the protocols above are themselves built from.</p>
 <p>Where to read more:</p>
 <ul>
 <li>Message framing, topics, and the full message catalogue: <a href="../../part-5-message-reference/010-message-reference/">Message Reference</a></li>

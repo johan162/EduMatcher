@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5944,6 +5944,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9480,6 +9508,13 @@ full source payload and field semantics:</p>
 <p>The payload's <code>gateway_id</code> is the session's own <code>ID</code> and its <code>event_type</code> is
 always <code>order.fill</code>, so neither is repeated. <code>DC_FILL</code> carries no side and no
 order state such as <code>REMAINING</code>/<code>STATUS</code>.</p>
+<p><strong>Compatibility within DC1.</strong> Later gateways may add message types (one per
+new drop-copy event type), fields and values; they never remove or rename
+one, and never change what one means. A client MUST ignore a message type
+and a field it does not recognise, and MUST still count the <code>SEQ</code> of a
+message it ignores: <code>SEQ</code> is one counter per gateway ID across every message
+that carries it, so skipping it would look like lost fills. The examples in
+<code>docs/examples/dc/</code> do this.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>&gt; HELLO|CLIENT=risksys|PROTO=DC1|ID=TRADER01
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>WELCOME|PROTO=DC1|GW=dc-gwy01|ID=TRADER01|HBINT=2|IDLE=20
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>DC_FILL|SEQ=42|ORDER_ID=ORD-001|SYMBOL=AAPL|FILL_QTY=100|FILL_PRICE=150.05|LIQUIDITY=TAKER|TS=2026-11-15T09:31:02.417Z|TRADE_ID=000003-000000017

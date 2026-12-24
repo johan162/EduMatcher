@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9185,8 +9213,8 @@ preset, while the full one does not?</p>
 <p>List Tornfalk on your exchange and trade it.</p>
 <ol>
 <li>
-<p>Stop the exchange, <code>Ctrl-C</code> every <code>pm-*</code> program you started by hand;
-   <code>pm-opctl-cli stop</code> stops any that <code>pm-opctl-cli</code> started, and list the
+<p>Stop the exchange (<code>Ctrl-C</code> in every <code>pm-*</code> program you started by hand;
+   <code>pm-opctl-cli stop</code> for those that <code>pm-opctl-cli</code> started) and list the
    priced IPO:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pm-valuation<span class="w"> </span>--case<span class="w"> </span>tornfalk<span class="w"> </span>--no-tui<span class="w"> </span>--mode<span class="w"> </span>deterministic<span class="w"> </span>--list
 </code></pre></div>
@@ -9201,8 +9229,8 @@ again, as in every earlier chapter, and open the market yourself
 <p>The seed-quote line appears when the deployed configuration has a market
 maker with seeded quotes (as in chapters 01–03). If you are still on one of
 the generated configurations of chapters 23–28 (<code>--no-mm-seed-quotes</code>), the
-command prints <code>no seed quote: the book opens empty</code> instead, as in Exercise
-8. Either way the stock opens in the auction. The exchange must be stopped
+command prints <code>no seed quote: the book opens empty</code> instead, as in
+Exercise 8. Either way the stock opens in the auction. The exchange must be stopped
 (every <code>pm-*</code> process, not only <code>pm-engine</code>) and the data directory must hold
 no saved state for <code>TORN</code>; a leftover <code>pm-engine</code> anywhere on the machine
 makes <code>--list</code> stop with <code>pm-engine is running (pid …)</code>.</p>
@@ -9345,11 +9373,13 @@ Both are true of the same deal. Who is right, the book or the model, and what
 does your opening auction in Exercise 7 say?</p>
 <h2 id="see-also">See Also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <ul>
-<li>IPO Valuation, Operator's Guide, every key, field format, report section and option</li>
-<li>Listing a New Symbol: what <code>--list</code> does to the configuration, and the IPO-day checklist</li>
-<li>Auctions &amp; Scheduling: how the opening price is found</li>
-<li>Market Index: the index inclusion the report predicts</li>
+<li><a href="../../valuation-guide/00-front/010-how-to-use-this-book/">IPO Valuation Guide</a>: every key, field format, report section and option</li>
+<li><a href="../../operator-market/part-1-open-the-market/010-new-symbols/">Listing a New Symbol</a>: what <code>--list</code> does to the configuration, and the IPO-day checklist</li>
+<li><a href="../../operator-market/part-1-open-the-market/030-sessions-and-scheduling/">Auctions &amp; Scheduling</a>: how the opening price is found</li>
+<li><a href="../../operator-market/part-2-measure-and-close/070-market-index/">Market Index</a>: the index inclusion the report predicts</li>
 </ul>
+<p>This is the last chapter of the Training Guide.
+<a href="../#after-the-training">After the training</a> says where to go from here.</p>
 
 
 

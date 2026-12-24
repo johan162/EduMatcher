@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8990,8 +9018,7 @@ a limit sell from <code>TRADER01</code> and a limit buy at the same price from
 </div>
 <h2 id="background">Background<a class="headerlink" href="#background" title="Permanent link">&para;</a></h2>
 <p>CALF is a line-oriented protocol over TCP used for external market-data
- dissemination.
-Clients connect to pm-md-gwy, perform HELLO and SUB, then consume stream data.</p>
+dissemination. Clients connect to pm-md-gwy, perform HELLO and SUB, then consume stream data.</p>
 <p>In this chapter, the most important operational ideas are:</p>
 <ul>
 <li>Session establishment with HELLO and WELCOME, including per-symbol
@@ -9145,11 +9172,12 @@ so:</p>
 </code></pre></div>
 <p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v14H5V5z"/></svg></span> Checkpoint: you can explain why <code>pm-calf-spy</code> runs with reconnect and auto-recovery both off, and why <code>--channels '*' --symbols '*'</code> doesn't produce a rejected <code>SUB</code>.</p>
 <h2 id="exercise-4-auction-results-and-circuit-breaker-detail">Exercise 4: Auction results and circuit-breaker detail<a class="headerlink" href="#exercise-4-auction-results-and-circuit-breaker-detail" title="Permanent link">&para;</a></h2>
-<p>Two channels extend the original five: <code>AUCTION</code> (auction uncross results (no baseline <code>SNAP</code>, <code>SYM=*</code> allowed, mirrors <code>TRADE</code>) and <code>CB</code>
-(circuit-breaker halt/resume detail) cached baseline <code>SNAP</code>, <code>SYM=*</code> <strong>not</strong>
-allowed, mirrors <code>DEPTH</code>/<code>INDEX</code>). <code>calf_subscriber.py</code> does not drive these
-two channels, so exercise them manually with <code>nc</code>, alongside <code>STATE</code> for
-comparison:</p>
+<p>Two channels carry auctions and halts. <code>AUCTION</code> has the auction uncross
+results: like <code>TRADE</code>, it has no baseline <code>SNAP</code> and accepts <code>SYM=*</code>. <code>CB</code> has
+the circuit-breaker halt and resume detail: like <code>DEPTH</code> and <code>INDEX</code>, it starts
+with a cached <code>SNAP</code> and does <strong>not</strong> accept <code>SYM=*</code>. <code>calf_subscriber.py</code> does
+not use these two channels, so exercise them manually with <code>nc</code>, alongside
+<code>STATE</code> for comparison:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>nc<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span><span class="m">5570</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>HELLO|CLIENT=manual03|PROTO=CALF1
@@ -9166,7 +9194,7 @@ comparison:</p>
   and, if a residual exists, <code>IMBSIDE</code>/<code>IMBQTY</code>, plus a <code>REASON</code> of
   <code>SCHEDULED</code> (leaving an auction/other non-matching phase), <code>REOPEN</code> (a
   halted symbol reopening), or <code>RECOVERY</code> (GTC orders restored at engine
-  startup), without <code>REASON</code> the three would be indistinguishable on the
+  startup); without <code>REASON</code> the three would be indistinguishable on the
   wire</li>
 <li>a <code>CB|...</code> line on the next halt (<code>STATUS=HALTED</code> with <code>LEVEL</code> and <code>SRC</code>;
   a breaker halt adds <code>TRIGGERPX</code>, <code>REFPX</code> and <code>RESUMEAT</code>) and a matching
@@ -9339,9 +9367,9 @@ before the socket closes.</p>
 <li><code>pm-calf-spy</code> (installed CLI: no source to read, but the fastest way to
   point at a running gateway and see the wire)</li>
 </ul>
-<p>Use these to bootstrap both quick lab subscribers and production-like
-integration test harnesses. Note that <code>calf_subscriber.py</code>/<code>.c</code> only drive
-<code>TOP</code>, <code>TRADE</code>, <code>STATE</code>, and <code>DEPTH</code> (filtered by <code>WELCOME|CH_SUPPORTED=</code>): they do not touch <code>AUCTION</code>, <code>INDIC</code>, or <code>CB</code>. Reach for <code>pm-calf-spy</code> or a
+<p>Start from these for quick lab subscribers and for integration tests. Note
+that <code>calf_subscriber.py</code>/<code>.c</code> only use <code>TOP</code>, <code>TRADE</code>, <code>STATE</code> and <code>DEPTH</code>
+(filtered by <code>WELCOME|CH_SUPPORTED=</code>): they do not touch <code>AUCTION</code>, <code>INDIC</code>, or <code>CB</code>. Reach for <code>pm-calf-spy</code> or a
 manual <code>nc</code> session for those, as this chapter's exercises do.</p>
 <h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
 <p>You have now covered major CALF protocol usage patterns:</p>
@@ -9383,6 +9411,7 @@ events vs. price/quote state) rather than just their names.</p>
 <li><a href="../../protocols-and-clients/part-4-writing-clients/030-example-libraries/">Protocol Support Library Examples</a></li>
 <li><a href="../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment and Ports</a></li>
 </ul>
+<p><strong>Next:</strong> <a href="../240-api-gwy/">25 — API Gateway REST/WebSocket</a></p>
 
 
 

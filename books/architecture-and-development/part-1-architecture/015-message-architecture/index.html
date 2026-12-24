@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9220,7 +9248,7 @@ chapter is their consequences.</p>
 </ol>
 <h2 id="the-exchange-at-a-glance">The exchange at a glance<a class="headerlink" href="#the-exchange-at-a-glance" title="Permanent link">&para;</a></h2>
 <p><img alt="Every EduMatcher process, the buses it binds or connects to, and the boundary between the trusted host and the network." src="../../../../assets/architecture/arch-system-overview.png" width="100%" /></p>
-<p>There are five buses. Each is owned — bound — by exactly one process, and
+<p>There are five buses. Each is owned, bound, by exactly one process, and
 every other process connects to it:</p>
 <table>
 <thead>
@@ -9269,17 +9297,17 @@ every process over the LALF protocol on :5600 and republishes them on
 LALF-PS :5601/:5602. The recorders and <code>pm-index</code> each bind a REP socket on
 loopback (:5561 stats, :5562 audit, :5563 clearing, :5564 index) that answers
 one question: is your receive loop alive? Their <code>*-cli health</code> commands use it.</p>
-<p>The service layer — <code>pm-alf-gwy</code> (5565), <code>pm-balf-gwy</code> (5560), <code>pm-api-gwy</code>
+<p>The service layer, <code>pm-alf-gwy</code> (5565), <code>pm-balf-gwy</code> (5560), <code>pm-api-gwy</code>
 (8080 desk, 8081 dashboards), <code>pm-md-gwy</code> (5570), <code>pm-ralf-gwy</code> (5580),
-<code>pm-dc-gwy</code> (5590) — speaks TCP protocols to the outside world and ZeroMQ to
+<code>pm-dc-gwy</code> (5590), speaks TCP protocols to the outside world and ZeroMQ to
 the engine. A remote client never touches a ZeroMQ socket.</p>
 <h2 id="the-design-decisions">The design decisions<a class="headerlink" href="#the-design-decisions" title="Permanent link">&para;</a></h2>
 <p>Each decision below gives the choice, the reason, what was rejected, and what
 the choice costs. The costs are real; knowing them is what stops a later
 change from undoing the decision by accident.</p>
 <h3 id="separate-processes-on-a-message-bus">Separate processes on a message bus<a class="headerlink" href="#separate-processes-on-a-message-bus" title="Permanent link">&para;</a></h3>
-<p><strong>Choice.</strong> Every function — matching, each gateway, clearing, statistics,
-audit, index calculation, monitoring — is its own OS process.</p>
+<p><strong>Choice.</strong> Every function (matching, each gateway, clearing, statistics,
+audit, index calculation, monitoring) is its own OS process.</p>
 <p><strong>Why.</strong> Isolation and extensibility. A crash in clearing cannot corrupt the
 order book; a new consumer is a new process that subscribes. It also mirrors
 how real venues are built: a matching core publishing to downstream systems.</p>
@@ -9287,14 +9315,14 @@ how real venues are built: a matching core publishing to downstream systems.</p>
 threads around a shared, locked book (fast, but races and lock contention are
 the hardest bugs there are, and the GIL removes most of the speed).</p>
 <p><strong>Cost.</strong> Every interaction is a serialised message, and the system has many
-processes to start, stop and watch — which is what <code>pm-opctl-cli</code>, the health
+processes to start, stop and watch, which is what <code>pm-opctl-cli</code>, the health
 bus and the central log server exist for.</p>
 <h3 id="zeromq-and-no-broker">ZeroMQ, and no broker<a class="headerlink" href="#zeromq-and-no-broker" title="Permanent link">&para;</a></h3>
 <p><strong>Choice.</strong> ZeroMQ sockets connect the processes directly. There is no
 message broker.</p>
 <p><strong>Why.</strong> Microsecond latency, no extra process to operate or to fail, and
-the patterns needed — PUSH/PULL pipelines and PUB/SUB fan-out with prefix
-filtering — are built in. The same code works over loopback or a network by
+the patterns needed (PUSH/PULL pipelines and PUB/SUB fan-out with prefix
+filtering) are built in. The same code works over loopback or a network by
 changing an address.</p>
 <p><strong>Rejected.</strong> A broker (Kafka, RabbitMQ) would give durability and replay for
 free, at the price of a second critical process, milliseconds of latency, and
@@ -9312,15 +9340,15 @@ automatically after the peer restarts.</p>
 <p><strong>Cost.</strong> The engine is a single point of failure by design. There is exactly
 one book; a second engine would be a second, divergent market.</p>
 <h3 id="one-thread-one-message-at-a-time">One thread, one message at a time<a class="headerlink" href="#one-thread-one-message-at-a-time" title="Permanent link">&para;</a></h3>
-<p><strong>Choice.</strong> The engine handles each command to completion — validation,
-acknowledgement, matching, every resulting publish — before it reads the next.</p>
+<p><strong>Choice.</strong> The engine handles each command to completion (validation,
+acknowledgement, matching, every resulting publish) before it reads the next.</p>
 <p><strong>Why.</strong> Correctness without locks, and determinism: the order messages come
 off the PULL socket <em>is</em> the arrival order, and the book stamps each resting
 order with its own <code>arrival_seq</code>, so price-time priority cannot be forged by a
 client timestamp. A combo cascade or an OCO cancel is atomic because nothing
 else runs in between.</p>
 <p><strong>Cost.</strong> One core's worth of throughput, and anything slow between two
-messages — a long auction uncross, a garbage collection — delays every
+messages (a long auction uncross, a garbage collection) delays every
 message queued behind it. The <a href="../../part-2-inside-the-engine/030-performance-engineering/">Performance Engineering</a>
 chapter is mostly about keeping that "between" short.</p>
 <h3 id="commands-by-pushpull-events-by-pubsub-no-requestreply-sockets">Commands by PUSH/PULL, events by PUB/SUB, no request/reply sockets<a class="headerlink" href="#commands-by-pushpull-events-by-pubsub-no-requestreply-sockets" title="Permanent link">&para;</a></h3>
@@ -9334,7 +9362,7 @@ per-client socket or waits for a reply to be read; ZeroMQ's subscription filter
 does the routing. A REQ/REP socket would block the engine on a slow client and
 enforce a strict request-reply lock-step that does not fit asynchronous fills.</p>
 <p><strong>Cost.</strong> A gateway must subscribe to its own reply topics before it sends,
-and replies to different gateways share one socket — which is why the
+and replies to different gateways share one socket, which is why the
 subscription prefix must be unique per gateway id.</p>
 <h3 id="topics-are-dotted-names-with-the-routing-key-last">Topics are dotted names with the routing key last<a class="headerlink" href="#topics-are-dotted-names-with-the-routing-key-last" title="Permanent link">&para;</a></h3>
 <p><strong>Choice.</strong> A topic is <code>family.event</code>, optionally followed by one parameter:
@@ -9378,8 +9406,8 @@ first two frames, so no consumer had to change when the frame was added.</p>
 <h3 id="detect-loss-on-the-internal-bus-replay-at-the-edges">Detect loss on the internal bus; replay at the edges<a class="headerlink" href="#detect-loss-on-the-internal-bus-replay-at-the-edges" title="Permanent link">&para;</a></h3>
 <p><strong>Choice.</strong> The engine's PUB socket drops a message for a subscriber whose
 queue is full, and the subscriber detects the hole from the sequence numbers.
-There is no replay on the internal bus. The external feeds — CALF, RALF, DC1
-drop copy, the WebSocket trade stream — keep replay buffers and support
+There is no replay on the internal bus. The external feeds (CALF, RALF, DC1
+drop copy, the WebSocket trade stream) keep replay buffers and support
 <code>RESUME</code>.</p>
 <p><strong>Why.</strong> Blocking the publisher would let one stuck subscriber halt the
 market (idea 3). Internal subscribers are co-located processes with deep
@@ -9405,7 +9433,7 @@ message nobody recorded.</p>
 the gateway answers its client <code>ENGINE_UNAVAILABLE</code>. PUB sockets never block
 by ZeroMQ's design.</p>
 <p><strong>Why.</strong> Every process with a PUSH socket is a single-threaded reactor. A
-blocking send would freeze a gateway — every client session with it — while
+blocking send would freeze a gateway (every client session with it) while
 the engine is restarting. A fast, explicit refusal is honest; a silent queue
 that delivers stale orders minutes later is not.</p>
 <p><strong>Cost.</strong> During an engine restart, clients see refusals and must retry.</p>
@@ -9421,7 +9449,7 @@ lever on bus volume.</p>
 <h3 id="durability-by-checkpoint-and-recorders-not-a-write-ahead-log">Durability by checkpoint and recorders, not a write-ahead log<a class="headerlink" href="#durability-by-checkpoint-and-recorders-not-a-write-ahead-log" title="Permanent link">&para;</a></h3>
 <p><strong>Choice.</strong> The engine checkpoints its resting book to JSON every 10 s and at
 shutdown (atomic write, fsync before rename). Trades are made durable by the
-recorders — clearing, stats, audit — which write them as they arrive.</p>
+recorders, clearing, stats, audit, which write them as they arrive.</p>
 <p><strong>Why.</strong> A write-ahead log would put a disk write on every command's path.
 A five-second checkpoint bounds what a crash can lose while costing nothing
 per order.</p>
@@ -9448,7 +9476,7 @@ authenticate.</p>
 PUSHes a beacon to <code>pm-monitor</code> every 2 s, and ships its log records to
 <code>pm-log-srv</code>.</p>
 <p><strong>Why.</strong> The beacon comes from a separate thread, so a hung main loop still
-reports — with a growing "loop age" that says exactly that. Both use
+reports, with a growing "loop age" that says exactly that. Both use
 non-blocking sends, so a missing monitor or log server costs nothing.
 Operational traffic never shares a queue with market events.</p>
 <h2 id="how-data-flows-through-the-exchange">How data flows through the exchange<a class="headerlink" href="#how-data-flows-through-the-exchange" title="Permanent link">&para;</a></h2>
@@ -9458,7 +9486,7 @@ to its gateway. The gateway authenticates the session, parses and validates
 the request, converts prices to ticks, sets <code>gateway_id</code> from the <em>session</em>
 (never from the request), and PUSHes <code>order.new</code> with a root envelope. The
 engine echoes the command, runs its checks, publishes the ACK, matches, and
-publishes the fills and trades — all inside one dispatch. The figure shows the
+publishes the fills and trades: all inside one dispatch. The figure shows the
 causal ids: everything published while handling the order cites it.</p>
 <p><strong>Private replies.</strong> ACKs, fills, cancels and query answers go out on the PUB
 socket under topics ending in the gateway id. Each gateway subscribes to its
@@ -9491,8 +9519,8 @@ traders, <code>pm-mm-bot --anchor-sim</code> and the ticker read. Operators comm
 <p><strong>Health and logs.</strong> Beacons go to <code>pm-monitor</code>, which judges each process,
 keeps <code>metrics.db</code> and publishes <code>health.snapshot</code>/<code>health.event</code> for the
 operator dashboard. Log records go to <code>pm-log-srv</code>.</p>
-<p><strong>Out to the world.</strong> The four external feeds — CALF market data, RALF
-post-trade, DC1 drop copy and the WebSocket streams — are projections of bus
+<p><strong>Out to the world.</strong> The four external feeds (CALF market data, RALF
+post-trade, DC1 drop copy and the WebSocket streams) are projections of bus
 events. Their field lists are declared in the same message specs, so the
 gateways do not invent wire formats of their own.</p>
 <h2 id="the-design-of-a-message">The design of a message<a class="headerlink" href="#the-design-of-a-message" title="Permanent link">&para;</a></h2>
@@ -9503,13 +9531,13 @@ these two, and <code>decode()</code> reads exactly these two.</p>
 <p><strong>Frame 2 is about the message.</strong> Its fields are ASCII, separated by <code>|</code>, an
 empty field meaning absent:</p>
 <ul>
-<li><code>msg_id</code> — a ULID: unique, and sortable by the time it was minted, so
+<li><code>msg_id</code>: a ULID: unique, and sortable by the time it was minted, so
   sorting by <code>msg_id</code> gives the order the engine acted in across all topics.</li>
-<li><code>causation_id</code> — the <code>msg_id</code> of the command whose handling produced this
+<li><code>causation_id</code>: the <code>msg_id</code> of the command whose handling produced this
   message, or empty when nothing on the bus caused it (a timer, a
   circuit-breaker reopen, a startup recovery). Empty is a positive statement,
   not missing data.</li>
-<li><code>correlation_id</code> — the chain: the root command's id, inherited unchanged by
+<li><code>correlation_id</code>: the chain: the root command's id, inherited unchanged by
   every descendant.</li>
 <li>On PUB only, in front of these: <code>seq</code>, counted per topic, and <code>eseq</code>,
   counted per socket (<a href="#seeing-what-was-lost">Seeing what was lost</a>).</li>
@@ -9535,8 +9563,8 @@ attached only where someone remembered would be worse than none.</p>
   catalogue and a human <code>reason</code>.</li>
 </ul>
 <p><strong>Versioning.</strong> Each family has a <code>version</code> in its spec, exported as
-<code>FAMILY_VERSION</code>. A change that is not backward-compatible — a field
-removed, renamed or retyped — bumps it. Every process on one bus must run the
+<code>FAMILY_VERSION</code>. A change that is not backward-compatible (a field
+removed, renamed or retyped) bumps it. Every process on one bus must run the
 same build: the trailing frame changed shape in the 2026-11 messaging review,
 and there is no negotiation.</p>
 <h2 id="making-zeromq-fast">Making ZeroMQ fast<a class="headerlink" href="#making-zeromq-fast" title="Permanent link">&para;</a></h2>
@@ -9627,7 +9655,7 @@ only evidence, and there are two because subscribers differ:</p>
   contiguous sequence on each topic it takes, whatever it filters out. Read
   it with <code>decode_sequence(frames)</code>.</li>
 <li><strong><code>eseq</code> counts everything the socket published.</strong> A subscriber that takes
-  every topic — pm-audit — can prove the whole stream complete. Read it with
+  every topic, pm-audit, can prove the whole stream complete. Read it with
   <code>decode_publisher_sequence(frames)</code>.</li>
 </ul>
 <p>Three properties matter in practice:</p>
@@ -9654,7 +9682,7 @@ only evidence, and there are two because subscribers differ:</p>
    records them in <code>feed_gaps</code>, <code>pm-md-gwy</code> and the other gateways report
    <code>*.bus_gaps</code> counters in their health beacons, and pm-audit counts missed
    <code>eseq</code> values. A loss on the internal bus means a consumer fell behind its
-   high-water mark — a capacity problem to fix, not a normal event.</li>
+   high-water mark: a capacity problem to fix, not a normal event.</li>
 </ol>
 <h2 id="buffer-sizes-and-why-they-are-what-they-are">Buffer sizes, and why they are what they are<a class="headerlink" href="#buffer-sizes-and-why-they-are-what-they-are" title="Permanent link">&para;</a></h2>
 <p><img alt="Every queue a message passes through on the command path and the event path, with its size and the points where it can be lost." src="../../../../assets/architecture/arch-buffers-hwm.png" width="100%" /></p>
@@ -9665,7 +9693,7 @@ is 1000 in each direction. Behind the pipes sit the kernel's TCP send and
 receive buffers, a few megabytes on loopback. What happens at a full pipe
 depends on the socket type:</p>
 <ul>
-<li><strong>PUSH</strong> blocks the sender, or — with <code>SNDTIMEO=0</code> as here — fails at once.</li>
+<li><strong>PUSH</strong> blocks the sender, or, with <code>SNDTIMEO=0</code> as here, fails at once.</li>
 <li><strong>PUB</strong> drops the message for that one subscriber and carries on.</li>
 <li><strong>SUB</strong> stops reading its connection; the publisher's pipe for it fills
   and the publisher drops.</li>
@@ -9742,7 +9770,7 @@ it. The measured 14 000 of <a href="#seeing-what-was-lost">Seeing what was lost<
 <td>Health beacon PUSH (<code>HealthReporter</code>)</td>
 <td><code>SNDHWM</code> / <code>LINGER</code></td>
 <td>10 / 0, last beacon 500 ms</td>
-<td>A beacon is stale in seconds; never queue more than a few, never delay exit — except the final beacon, which says "stopping on purpose"</td>
+<td>A beacon is stale in seconds; never queue more than a few, never delay exit, except the final beacon, which says "stopping on purpose"</td>
 </tr>
 <tr>
 <td><code>pm-log-srv</code> PUB (LALF-PS)</td>
@@ -9781,21 +9809,21 @@ be combined with multipart messages, and every message here has three frames.</p
 <p>Every long-running process installs SIGTERM and SIGINT handlers that do one
 thing: clear a <code>_running</code> flag (or set a stop event). The work happens when
 the main loop next checks the flag, never inside the handler. A handler that
-closed sockets itself could interrupt the middle of a message — inside
-<code>_handle_new_order</code>, say — and leave the process publishing on a closed socket.
+closed sockets itself could interrupt the middle of a message, inside
+<code>_handle_new_order</code>, say, and leave the process publishing on a closed socket.
 The interactive consoles route SIGTERM and SIGHUP the same way, so closing the
 terminal logs the participant off instead of leaving their orders resting
 until the heartbeats run out.</p>
 <h3 id="the-engines-shutdown-sequence">The engine's shutdown sequence<a class="headerlink" href="#the-engines-shutdown-sequence" title="Permanent link">&para;</a></h3>
 <p>When the loop sees the flag, the message being handled finishes, and
-<code>Engine._shutdown()</code> runs four guarded steps — a failure in one (a full disk,
+<code>Engine._shutdown()</code> runs four guarded steps; a failure in one (a full disk,
 say) does not skip the others:</p>
 <ol>
-<li>Save every resting order (<code>TIF=GTC</code> <em>and</em> <code>TIF=DAY</code> — a restart is not a
+<li>Save every resting order (<code>TIF=GTC</code> <em>and</em> <code>TIF=DAY</code>: a restart is not a
    day boundary) to <code>gtc_orders.json</code>.</li>
 <li>Save live combos to <code>gtc_combos.json</code>.</li>
-<li>Save book statistics — last prices, circuit-breaker reference windows,
-   operator halts — to <code>book_stats.json</code>.</li>
+<li>Save book statistics (last prices, circuit-breaker reference windows,
+   operator halts) to <code>book_stats.json</code>.</li>
 <li>Publish <code>system.book_checkpoint.&lt;SYM&gt;</code> for every book, then <code>system.eod</code>,
    the engine's last message.</li>
 </ol>
@@ -9808,12 +9836,12 @@ health reporter sends its final beacon.</p>
 15 s, or with <code>--timeout</code> an even share of the time left, as the container's
 entrypoint asks so the stop fits its grace period) before signalling the next:</p>
 <ol>
-<li><strong>Everything else</strong> — gateways, bots, GUIs, scheduler, viewers. A gateway
+<li><strong>Everything else</strong>: gateways, bots, GUIs, scheduler, viewers. A gateway
    first delivers the engine events already published, so fills reach their
    owners; sends each client <code>ERR CODE=GATEWAY_SHUTDOWN</code> and flushes for up
    to 2 s; and logs each session off at the engine.</li>
-<li><strong>pm-engine</strong> — the sequence above.</li>
-<li><strong>The recorders</strong> — pm-audit, pm-clearing, pm-stats, pm-index, pm-monitor.
+<li><strong>pm-engine</strong>: the sequence above.</li>
+<li><strong>The recorders</strong>: pm-audit, pm-clearing, pm-stats, pm-index, pm-monitor.
    They were still running during wave 2, so they received the end-of-day
    checkpoints and <code>system.eod</code> (sent only from <code>CLOSED</code> when sessions run).
    On their own SIGTERM each drains what is
@@ -9821,7 +9849,7 @@ entrypoint asks so the stop fits its grace period) before signalling the next:</
    recorded <code>system.eod</code> (at most 5 s), pm-stats for 0.5 s, pm-clearing until
    a 250 ms poll comes back empty. pm-audit fsyncs its file at least once a
    second while running and again at close.</li>
-<li><strong>pm-log-srv</strong> — last, so it records everyone else's farewell.</li>
+<li><strong>pm-log-srv</strong>: last, so it records everyone else's farewell.</li>
 </ol>
 <p>No process is ever sent SIGKILL. In a container, the entrypoint traps SIGTERM
 and runs <code>pm-opctl-cli stop</code>; the compose files give it 30 s (60 s for the
@@ -9841,8 +9869,8 @@ where they are:</p>
   pipe were lost when it exited, whatever <code>LINGER</code> was set to; a publisher
   that stayed alive delivered them.</li>
 </ul>
-<p>For the engine this means: a subscriber that is keeping up — every recorder
-in a normal stop, since wave 3 is still running — has an empty pipe and
+<p>For the engine this means: a subscriber that is keeping up (every recorder
+in a normal stop, since wave 3 is still running) has an empty pipe and
 receives <code>system.eod</code>. A subscriber that has stalled behind its HWM misses the
 end of the stream, including <code>system.eod</code>, exactly as it would miss any other
 message. That is detectable (its sequence jumps on the next run's messages,
@@ -9914,7 +9942,7 @@ window; see <a href="#known-limits">Known limits</a>.</p>
 <tr>
 <td>A malformed message on :5555</td>
 <td><code>decode()</code> raises inside the guarded receive</td>
-<td>The message is counted and discarded, a <code>system.diagnostic</code> is published, and the loop continues — one bad sender cannot end the session</td>
+<td>The message is counted and discarded, a <code>system.diagnostic</code> is published, and the loop continues: one bad sender cannot end the session</td>
 </tr>
 <tr>
 <td>A handler raises</td>

@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6569,6 +6569,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -10674,7 +10702,11 @@ lost trades, sum <code>missing_count</code> over <code>source = 'trade_id'</code
 <p>The health beacon's <code>stats.feed_lag_ms</code> warns before any row is written: the
 age of the oldest message received since the previous beacon. A lag that grows
 over a burst and then shrinks means <code>pm-stats</code> fell behind and caught up. A lag
-still growing when the receive queue is full is what precedes a gap.</p>
+still growing when the receive queue is full is what precedes a gap.
+<code>stats.wal_frames_max</code> is the most frames (about 4 KB each) that <code>stats.db</code>'s
+write-ahead log held at one checkpoint pass since the previous beacon. It
+rises with bursts such as the opens; one that keeps growing means a reader is
+holding a read open and the log cannot start over.</p>
 <div class="admonition note">
 <p class="admonition-title">What an empty <code>feed_gaps</code> does and does not prove</p>
 <p>A sequence counter restarts when its publisher restarts. For trade ids, the
@@ -12124,19 +12156,23 @@ exceptions to it.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-61-1" name="__codelineno-61-1" href="#__codelineno-61-1"></a>pm-stats-cli<span class="w"> </span>daily<span class="w"> </span>--date<span class="w"> </span><span class="m">2026</span>-06-14<span class="w"> </span>--wide
 </code></pre></div>
 <p>This shows open/close prices, open/close best bid and ask, volume, trade count, turnover, VWAP and the largest trade for every symbol.</p>
-<p><strong>Follow-up questions:</strong>
-- Which symbol had the highest volume?
-- What was the spread between open bid and close bid?
-- Did any symbol experience a large single trade?</p>
+<p><strong>Follow-up questions:</strong></p>
+<ul>
+<li>Which symbol had the highest volume?</li>
+<li>What was the spread between open bid and close bid?</li>
+<li>Did any symbol experience a large single trade?</li>
+</ul>
 <h3 id="intraday-price-volatility-analysis">Intraday price volatility analysis<a class="headerlink" href="#intraday-price-volatility-analysis" title="Permanent link">&para;</a></h3>
 <p>Check mid-price movement for one symbol throughout the day:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-62-1" name="__codelineno-62-1" href="#__codelineno-62-1"></a>pm-stats-cli<span class="w"> </span>snapshots<span class="w"> </span>--symbol<span class="w"> </span>AAPL<span class="w"> </span>--date<span class="w"> </span><span class="m">2026</span>-06-14<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-20
 </code></pre></div>
-<p>Look at the <code>pct_change</code> column to spot:
-- Periods of high volatility (large jumps)
-- Periods of stagnation (flat pricing)
-- Potential technical support/resistance levels
-- Times when the book was empty (null bids/asks)</p>
+<p>Look at the <code>pct_change</code> column to spot:</p>
+<ul>
+<li>Periods of high volatility (large jumps)</li>
+<li>Periods of stagnation (flat pricing)</li>
+<li>Potential technical support/resistance levels</li>
+<li>Times when the book was empty (null bids/asks)</li>
+</ul>
 <h3 id="trade-flow-analysis">Trade flow analysis<a class="headerlink" href="#trade-flow-analysis" title="Permanent link">&para;</a></h3>
 <p>Examine all trades for a symbol to identify patterns:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-63-1" name="__codelineno-63-1" href="#__codelineno-63-1"></a>pm-stats-cli<span class="w"> </span>--format<span class="w"> </span>csv<span class="w"> </span>trades<span class="w"> </span>--symbol<span class="w"> </span>AAPL<span class="w"> </span>--date<span class="w"> </span><span class="m">2026</span>-06-14<span class="w"> </span>&gt;<span class="w"> </span>aapl_trades.csv
@@ -12159,10 +12195,12 @@ exceptions to it.</p>
 <p>Export trade logs and group by participant to see:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-65-1" name="__codelineno-65-1" href="#__codelineno-65-1"></a>pm-stats-cli<span class="w"> </span>--format<span class="w"> </span>json<span class="w"> </span>trades<span class="w"> </span>--date<span class="w"> </span><span class="m">2026</span>-06-14<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span><span class="s1">'.[] | {buyer: .buy_gateway_id, seller: .sell_gateway_id, price: .price, qty: .quantity}'</span><span class="w"> </span>&gt;<span class="w"> </span>participant_flows.json
 </code></pre></div>
-<p>Then aggregate in your tool of choice:
-- How many trades did each participant execute?
-- What was their average trade size?
-- Did they tend to be buyers or sellers?</p>
+<p>Then aggregate in your tool of choice:</p>
+<ul>
+<li>How many trades did each participant execute?</li>
+<li>What was their average trade size?</li>
+<li>Did they tend to be buyers or sellers?</li>
+</ul>
 <h3 id="multi-day-price-trends">Multi-day price trends<a class="headerlink" href="#multi-day-price-trends" title="Permanent link">&para;</a></h3>
 <p>Compare the same symbol across multiple trading dates. A date <strong>range</strong> is
 required: without one, <code>daily</code> returns only the latest date:</p>

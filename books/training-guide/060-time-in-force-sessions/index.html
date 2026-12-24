@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8937,7 +8965,7 @@ and how to use the scheduler to drive the exchange through a full trading day.</
 <tr>
 <td><code>GTC</code></td>
 <td>Good-Till-Cancelled; survives session boundaries</td>
-<td>Any</td>
+<td>PRE_OPEN, OPENING_AUCTION, CONTINUOUS, CLOSING_AUCTION; a resting one also stays through CLOSED</td>
 </tr>
 <tr>
 <td><code>ATO</code></td>
@@ -8952,7 +8980,7 @@ and how to use the scheduler to drive the exchange through a full trading day.</
 </tbody>
 </table>
 <div class="admonition note">
-<p class="admonition-title">A DAY order's \"end of session\" is not the same as \"the engine process exits\"</p>
+<p class="admonition-title">The end of the session is not the end of the engine process</p>
 <p>The table above describes the session-scheduler's rule: <code>pm-scheduler</code>
 driving the session into <code>CLOSED</code> cancels every resting <code>DAY</code> order at
 that moment, published as <code>order.expired</code>. That is unchanged.</p>
@@ -9146,7 +9174,7 @@ summary below and the rule you saw in Exercise 4.</p>
 </tr>
 <tr>
 <td>CLOSED</td>
-<td>: (no new orders accepted)</td>
+<td>none: every new order is rejected</td>
 <td>DAY (all, on entry to CLOSED)</td>
 </tr>
 </tbody>
@@ -9154,7 +9182,8 @@ summary below and the rule you saw in Exercise 4.</p>
 <p>Notes:</p>
 <ul>
 <li>The four values above are the whole of <code>TIF=</code>: <strong>DAY, GTC, ATO, ATC</strong>.
-  <code>IOC</code> and <code>FOK</code> are <em>order types</em> (<code>TYPE=</code>), not time-in-force values: a common confusion, since all six describe "how long does this live".</li>
+  <code>IOC</code> and <code>FOK</code> are <em>order types</em> (<code>TYPE=</code>), not time-in-force values. The
+  two are easy to confuse, since all six say how long an order lives.</li>
 <li><code>ATO</code> is only accepted while the session state is exactly
   <code>OPENING_AUCTION</code>, not during <code>PRE_OPEN</code>, even though <code>PRE_OPEN</code> accepts
   orders generally.</li>

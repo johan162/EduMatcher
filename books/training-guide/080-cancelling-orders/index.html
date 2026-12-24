@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9003,8 +9031,10 @@ a book before an experiment.</p>
     PARTIAL --&gt; FILLED : remaining filled
     PARTIAL --&gt; CANCELLED : cancel remainder
     PARTIAL --&gt; EXPIRED : remainder expires</code></pre>
-<p><code>EXPIRED</code> is the engine ending an order because its time in force ran out (a <code>DAY</code> order at the close, an <code>ATO</code>/<code>ATC</code> order after its auction) as
-opposed to <code>CANCELLED</code>, which is someone's decision.</p>
+<p><code>EXPIRED</code> is the engine ending an order because its time in force ran out (a
+<code>DAY</code> order at the close, an <code>ATO</code>/<code>ATC</code> order after its auction), as opposed
+to <code>CANCELLED</code>: the owner's or the operator's cancel, or a rule such as
+<code>INSUFFICIENT_LIQUIDITY</code> (chapter 05).</p>
 <h2 id="reflection">Reflection<a class="headerlink" href="#reflection" title="Permanent link">&para;</a></h2>
 <p>Why does the operator's <code>KILL|GW=&lt;gateway_id&gt;</code> cancel every order for an entire gateway
 rather than requiring one CANCEL per order? In what operational scenario

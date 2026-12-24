@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5618,6 +5618,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -6017,7 +6045,7 @@
   <a href="#storage-behavior" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Storage Behavior
+        Storage behavior
       
     </span>
   </a>
@@ -6028,7 +6056,7 @@
   <a href="#engine-state-files-json" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Engine State Files (JSON)
+        Engine state files (JSON)
       
     </span>
   </a>
@@ -6039,7 +6067,7 @@
   <a href="#sqlite-files-on-disk" class="md-nav__link">
     <span class="md-ellipsis">
       
-        SQLite Files on Disk
+        SQLite files on disk
       
     </span>
   </a>
@@ -6050,7 +6078,7 @@
   <a href="#keeping-the-schema-reference-current" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Keeping the Schema Reference Current
+        Keeping the schema reference current
       
     </span>
   </a>
@@ -8806,7 +8834,7 @@ one owning writer and its own retention and recovery policy.</p>
 <a href="../040-sqlite-schemas/">generated SQLite Schema Reference</a>. It is built by
 running each owner's schema initializer against a temporary database; the
 tables, columns, indexes, and views are not duplicated here.</p>
-<h2 id="storage-behavior">Storage Behavior<a class="headerlink" href="#storage-behavior" title="Permanent link">&para;</a></h2>
+<h2 id="storage-behavior">Storage behavior<a class="headerlink" href="#storage-behavior" title="Permanent link">&para;</a></h2>
 <p>The statistics store retains daily rollups. Raw event and snapshot retention is
 configurable through <code>pm-stats</code>; the default keeps all rows. Clearing trade
 events default to a 90-day window, while current positions and daily summaries
@@ -8834,7 +8862,7 @@ ticks and require the row's <code>tick_decimals</code> to convert to display cur
 Index levels and some derived values are <code>REAL</code> values. Timestamps may be UTC
 ISO-8601 text or integer Unix nanoseconds; the generated reference shows each
 column's declared type, and the owning process defines its units.</p>
-<h2 id="engine-state-files-json">Engine State Files (JSON)<a class="headerlink" href="#engine-state-files-json" title="Permanent link">&para;</a></h2>
+<h2 id="engine-state-files-json">Engine state files (JSON)<a class="headerlink" href="#engine-state-files-json" title="Permanent link">&para;</a></h2>
 <p>The engine keeps its own state in small JSON files in the data directory,
 outside SQLite. Each is written with <code>atomic_write_text</code>: write a temporary file
 beside it, fsync, rename over the old one. A crash during a write therefore
@@ -8871,13 +8899,13 @@ leaves the previous version intact, never a truncated file.</p>
 <td><code>schedule_day.json</code></td>
 <td>with <code>gtc_orders.json</code>, once the scheduler has opened a day</td>
 <td>at startup</td>
-<td><code>{"schedule_day": "YYYY-MM-DD"}</code> — the schedule day of the last scheduler-driven <code>PRE_OPEN</code>: the session the resting DAY orders belong to (X62)</td>
+<td><code>{"schedule_day": "YYYY-MM-DD"}</code>: the schedule day of the last scheduler-driven <code>PRE_OPEN</code>: the session the resting DAY orders belong to (X62)</td>
 </tr>
 <tr>
 <td><code>engine_run_seq.json</code></td>
 <td>once, at every engine start</td>
 <td>at every engine start</td>
-<td><code>{"run_seq": N}</code> — the engine-run number in every trade id (<code>{run_seq:06d}-{n:09d}</code>). A corrupt file stops the engine rather than risk reissuing trade ids</td>
+<td><code>{"run_seq": N}</code>: the engine-run number in every trade id (<code>{run_seq:06d}-{n:09d}</code>). A corrupt file stops the engine rather than risk reissuing trade ids</td>
 </tr>
 <tr>
 <td><code>ref_data/engine_config.json</code></td>
@@ -8888,12 +8916,12 @@ leaves the previous version intact, never a truncated file.</p>
 </tbody>
 </table>
 <p>If <code>gtc_orders.json</code> or <code>gtc_combos.json</code> cannot be parsed at startup, the
-engine first copies it aside as <code>&lt;name&gt;.corrupt-&lt;UTC timestamp&gt;</code> — its first
-checkpoint will overwrite the original seconds later — and names the copy in a
+engine first copies it aside as <code>&lt;name&gt;.corrupt-&lt;UTC timestamp&gt;</code> (its first
+checkpoint will overwrite the original seconds later) and names the copy in a
 CRITICAL log line. Each index's state and structural history are kept in the
 files its <code>indexes:</code> entry names (<code>state_file</code>, a JSON checkpoint, and
 <code>history_file</code>, append-only JSON lines); <code>pm-index-cli</code> can check both.</p>
-<h2 id="sqlite-files-on-disk">SQLite Files on Disk<a class="headerlink" href="#sqlite-files-on-disk" title="Permanent link">&para;</a></h2>
+<h2 id="sqlite-files-on-disk">SQLite files on disk<a class="headerlink" href="#sqlite-files-on-disk" title="Permanent link">&para;</a></h2>
 <p><code>stats.db.lock</code> is a SQLite sidecar used only to hold the <code>pm-stats</code> writer
 lock; it contains no application tables. While a database is open in WAL mode,
 SQLite may also create <code>-wal</code> and <code>-shm</code> files. Keep these beside the database
@@ -8902,7 +8930,7 @@ while its owner is running and do not remove them independently.</p>
 Copying only the main database file while WAL writes are active can omit
 committed transactions. Confirm the effective path before inspecting or backing
 up a file.</p>
-<h2 id="keeping-the-schema-reference-current">Keeping the Schema Reference Current<a class="headerlink" href="#keeping-the-schema-reference-current" title="Permanent link">&para;</a></h2>
+<h2 id="keeping-the-schema-reference-current">Keeping the schema reference current<a class="headerlink" href="#keeping-the-schema-reference-current" title="Permanent link">&para;</a></h2>
 <p>The schema initializer used by a runtime owner is authoritative. After changing
 one, regenerate the reference and verify it:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>make<span class="w"> </span>dbdocs

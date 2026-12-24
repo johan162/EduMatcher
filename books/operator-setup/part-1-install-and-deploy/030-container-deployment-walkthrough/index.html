@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2451,10 +2451,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#nine-images-one-backend-dockerfile" class="md-nav__link">
+  <a href="#ten-images-one-backend-dockerfile" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Nine images, one backend Dockerfile
+        Ten images, one backend Dockerfile
       
     </span>
   </a>
@@ -2628,10 +2628,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#composeguisyaml-the-six-connected-web-guis" class="md-nav__link">
+  <a href="#composeguisyaml-the-seven-connected-web-guis" class="md-nav__link">
     <span class="md-ellipsis">
       
-        compose.guis.yaml: the six connected web GUIs
+        compose.guis.yaml: the seven connected web GUIs
       
     </span>
   </a>
@@ -6258,6 +6258,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9368,12 +9396,12 @@ each one means in an EduMatcher deployment.</p>
 <tr>
 <td><strong>Image</strong></td>
 <td>A read-only template: a file system plus a default command</td>
-<td>Nine of them: <code>edumatcher</code> (the whole exchange), <code>edumatcher-ai-sim</code> (the same exchange preset to trade by itself) and one per web GUI</td>
+<td>Ten of them: <code>edumatcher</code> (the whole exchange), <code>edumatcher-ai-sim</code> (the same exchange preset to trade by itself) and one per web GUI</td>
 </tr>
 <tr>
 <td><strong>Container</strong></td>
 <td>A running instance of an image, with its own processes, network interface and writable layer</td>
-<td>Up to eight run at once: the exchange container and seven GUI containers</td>
+<td>Up to nine run at once: the exchange container and eight GUI containers</td>
 </tr>
 <tr>
 <td><strong>Compose file</strong></td>
@@ -9460,7 +9488,7 @@ one builds it from source, the other runs the released images.</p>
 <p>Because they describe one system, the compose files in <code>deployment/curl/</code> are
 <strong>twins</strong> of those in <code>deployment/docker/</code>. They differ in only two ways:
 they name images on GHCR instead of having <code>build:</code> sections, and they put all
-seven GUIs in one file.</p>
+eight GUIs in one file.</p>
 <h3 id="what-is-in-each-directory">What is in each directory<a class="headerlink" href="#what-is-in-each-directory" title="Permanent link">&para;</a></h3>
 <p><code>deployment/docker/</code>:</p>
 <table>
@@ -9501,7 +9529,7 @@ seven GUIs in one file.</p>
 </tr>
 <tr>
 <td><code>compose.ai-sim.yaml</code></td>
-<td>A separate, self-contained stack: the AI-trader simulation and six GUIs</td>
+<td>A separate, self-contained stack: the AI-trader simulation and seven GUIs</td>
 </tr>
 <tr>
 <td><code>Makefile</code></td>
@@ -9544,7 +9572,7 @@ seven GUIs in one file.</p>
 </tr>
 <tr>
 <td><code>compose.yaml</code></td>
-<td>The exchange and all seven GUIs, from GHCR images</td>
+<td>The exchange and all eight GUIs, from GHCR images</td>
 </tr>
 <tr>
 <td><code>compose.zmq.yaml</code></td>
@@ -9556,7 +9584,7 @@ seven GUIs in one file.</p>
 </tr>
 <tr>
 <td><code>compose.guis.yaml</code></td>
-<td>The seven GUIs alone, pointed at a pipx exchange on the host (<code>install.sh --guis</code>)</td>
+<td>The eight GUIs alone, pointed at a pipx exchange on the host (<code>install.sh --guis</code>)</td>
 </tr>
 <tr>
 <td><code>.env.example</code> / <code>.env.sim.example</code> / <code>.env.guis.example</code></td>
@@ -9569,7 +9597,7 @@ seven GUIs in one file.</p>
 </tbody>
 </table>
 <h2 id="the-images">The images<a class="headerlink" href="#the-images" title="Permanent link">&para;</a></h2>
-<h3 id="nine-images-one-backend-dockerfile">Nine images, one backend Dockerfile<a class="headerlink" href="#nine-images-one-backend-dockerfile" title="Permanent link">&para;</a></h3>
+<h3 id="ten-images-one-backend-dockerfile">Ten images, one backend Dockerfile<a class="headerlink" href="#ten-images-one-backend-dockerfile" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -9802,7 +9830,7 @@ affect what goes into the image, not how it runs.</p>
 <p><code>compose.yaml</code> passes the last three from the variables of the same name in
 your <code>.env</code> or shell.</p>
 <h3 id="the-web-gui-images">The web GUI images<a class="headerlink" href="#the-web-gui-images" title="Permanent link">&para;</a></h3>
-<p>All seven GUI Dockerfiles follow one pattern, also in two stages:</p>
+<p>All eight GUI Dockerfiles follow one pattern, also in two stages:</p>
 <pre class="mermaid"><code>flowchart LR
     subgraph b["build stage: node:22-slim"]
         N1["npm ci\n(all dependencies)"] --&gt; N2["npm run build\n(React bundle)"] --&gt; N3["npm prune --omit=dev"]
@@ -9834,7 +9862,7 @@ to the build as <code>EDUMATCHER_VERSION</code>).</p>
 <h3 id="how-released-images-are-built">How released images are built<a class="headerlink" href="#how-released-images-are-built" title="Permanent link">&para;</a></h3>
 <p>You never need to do this yourself, but it explains what you pull. Publishing a
 GitHub release runs <code>.github/workflows/publish-images.yml</code>. It builds all
-nine images (<code>edumatcher</code>, <code>edumatcher-ai-sim</code> and the seven GUIs) natively on
+ten images (<code>edumatcher</code>, <code>edumatcher-ai-sim</code> and the eight GUIs) natively on
 an <code>amd64</code> and an <code>arm64</code> runner, and joins each pair into one multi-arch
 manifest. Both backend images and the log console get the release's own wheel
 in their <code>.wheel/</code> drop box, so their Python code is exactly the release. The
@@ -10180,8 +10208,8 @@ key files it does not own with mode <code>0600</code>. The container's host keys
 generated once and kept in <code>data/ssh-hostkeys/</code>, so recreating the container
 does not trigger a "host key changed" warning. No key material is ever built
 into the image.</p>
-<h3 id="composeguisyaml-the-six-connected-web-guis"><code>compose.guis.yaml</code>: the six connected web GUIs<a class="headerlink" href="#composeguisyaml-the-six-connected-web-guis" title="Permanent link">&para;</a></h3>
-<p>Adds six services in the <strong>same compose project</strong> as the exchange. That is
+<h3 id="composeguisyaml-the-seven-connected-web-guis"><code>compose.guis.yaml</code>: the seven connected web GUIs<a class="headerlink" href="#composeguisyaml-the-seven-connected-web-guis" title="Permanent link">&para;</a></h3>
+<p>Adds seven services in the <strong>same compose project</strong> as the exchange. That is
 the important part: being in one project puts them on one private network,
 where the exchange answers to the hostname <code>edumatcher</code>.</p>
 <pre class="mermaid"><code>flowchart LR
@@ -10333,7 +10361,7 @@ default. It needs no <code>.env</code> and no build.</p>
 </tr>
 <tr>
 <td>GUIs</td>
-<td>six (no config-gui)</td>
+<td>seven (no config-gui)</td>
 <td>Nothing to configure in a preset simulation</td>
 </tr>
 </tbody>
@@ -10976,7 +11004,7 @@ in
 <h3 id="edumatcher-simenv-curl-sim-install"><code>~/.edumatcher-sim/.env</code> (curl <code>--sim</code> install)<a class="headerlink" href="#edumatcher-simenv-curl-sim-install" title="Permanent link">&para;</a></h3>
 <p><code>EM_STACK=sim</code> (which tells <code>edumatcher.sh</code> to drive <code>compose.ai-sim.yaml</code>),
 <code>EM_VERSION</code>, <code>GHCR_OWNER</code>, <code>EM_SPEED</code>, <code>EM_START</code>, <code>EM_CONFIG_FILE</code>, <code>TZ</code>,
-<code>BIND_ADDR</code>, <code>EDUMATCHER_GATEWAY_BIND_HOST</code>, <code>PM_READONLY_API_KEY</code> and the six
+<code>BIND_ADDR</code>, <code>EDUMATCHER_GATEWAY_BIND_HOST</code>, <code>PM_READONLY_API_KEY</code> and the
 GUI ports.</p>
 <h3 id="variables-only-entrypointsh-reads">Variables only <code>entrypoint.sh</code> reads<a class="headerlink" href="#variables-only-entrypointsh-reads" title="Permanent link">&para;</a></h3>
 <table>
@@ -11059,7 +11087,7 @@ right files.</p>
 <tr>
 <td></td>
 <td><code>make build-guis [GUI=&lt;name&gt;]</code></td>
-<td>Rebuild all seven GUI images, or one. <code>log-gui</code> gets a wheel from your checkout (or PyPI with <code>PYPI=1</code> / <code>VERSION=</code>)</td>
+<td>Rebuild all eight GUI images, or one. <code>log-gui</code> gets a wheel from your checkout (or PyPI with <code>PYPI=1</code> / <code>VERSION=</code>)</td>
 </tr>
 <tr>
 <td></td>
@@ -11275,8 +11303,8 @@ selects <code>compose.ai-sim.yaml</code>; otherwise it uses <code>compose.yaml</
 </tr>
 <tr>
 <td><code>./edumatcher.sh urls</code> / <code>mounts</code></td>
-<td>: / <code>make mounts</code></td>
-<td></td>
+<td>— / <code>make mounts</code></td>
+<td>Print the browser addresses / the directory behind each container path</td>
 </tr>
 <tr>
 <td><code>./edumatcher.sh uninstall [--data]</code></td>

@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -6472,6 +6472,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../protocols-and-clients/part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -10024,7 +10052,7 @@ same <code>engine_config.yaml</code> file used by the engine. This block is not 
 <a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AUDIT</span>
 </code></pre></div>
 <p>Use this block to control where the RALF gateway listens and which external
-client roles it will accept. In the current implementation:</p>
+client roles it will accept:</p>
 <ul>
 <li><code>name</code> is the gateway id reported in <code>WELCOME</code></li>
 <li><code>bind_address</code> and <code>port</code> define the TCP listener for external subscribers</li>
@@ -10057,7 +10085,7 @@ is consumed by the CALF market-data gateway process itself.</p>
 <a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="w">  </span><span class="nt">depth_levels</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
 </code></pre></div>
 <p>Use this block to control whether the CALF gateway starts and how it serves
-subscribers. In the current implementation:</p>
+subscribers:</p>
 <ul>
 <li><code>enabled</code> controls whether <code>pm-md-gwy</code> starts serving clients</li>
 <li><code>name</code> is the gateway id reported in welcome/session payloads</li>
@@ -10070,7 +10098,7 @@ subscribers. In the current implementation:</p>
 <li><code>max_symbols_per_client</code> caps per-client subscription fanout</li>
 <li><code>max_client_queue</code> caps slow-client buffering</li>
 <li><code>depth_levels</code> sets how many aggregated price levels per side are sent on
-  the CALF <code>DEPTH</code> channel (see <a href="../../../protocols-and-clients/part-2-specifications/030-calf/">920-app-calf-protocol.md</a>)</li>
+  the CALF <code>DEPTH</code> channel (see <a href="../../../protocols-and-clients/part-2-specifications/030-calf/">CALF Protocol</a>)</li>
 </ul>
 <p>If you prefer to generate this block instead of writing it by hand,
 <code>pm-config-gen</code> can emit it with <code>--market-data-gateway</code> and optional
@@ -10288,7 +10316,7 @@ consumed by the REST/WebSocket API gateway process.</p>
 </code></pre></div>
 <p>Use this block to control where the REST API listens, whether Swagger is
 available, which bearer tokens are accepted, and how write rate limits and
-engine reply waits are applied. In the current implementation:</p>
+engine reply waits are applied:</p>
 <ul>
 <li><code>enabled</code> lets <code>pm-api-gwy</code> refuse startup when set to <code>false</code></li>
 <li><code>host</code> and <code>port</code> define the uvicorn HTTP listener</li>
@@ -10356,12 +10384,11 @@ consumed by the index calculation process.</p>
 <a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AAPL</span>
 <a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">MSFT</span>
 </code></pre></div>
-<p>Use this block to define one or more weighted-average price indices that
-<code>pm-index</code> tracks as trades print through the engine. In the current
-implementation:</p>
+<p>Use this block to define one or more cap-weighted indices that <code>pm-index</code>
+recalculates as trades print:</p>
 <ul>
 <li><code>id</code> is the unique index identifier used in events, history records, and derived file names</li>
-<li><code>description</code> is a human-readable label emitted in <code>INDEX_OPEN</code> and <code>INDEX_UPDATED</code> events</li>
+<li><code>description</code> is a human-readable label, for people reading the file</li>
 <li><code>base_value</code> is the divisor-normalized starting level; <code>1000.0</code> is the standard convention</li>
 <li><code>publish_interval_sec</code> throttles how frequently index updates are published to subscribers</li>
 <li><code>history_file</code> is a line-delimited JSON file where corporate-action and constituent events are persisted</li>
@@ -10558,8 +10585,8 @@ the full interface.</p>
 </tr>
 </tbody>
 </table>
-<p><code>pm-log-srv</code> therefore occupies a contiguous three-port block (
-<code>5600</code>/<code>5601</code>/<code>5602</code> by default) and all three must be different. It
+<p><code>pm-log-srv</code> therefore occupies a contiguous three-port block 
+(<code>5600</code>/<code>5601</code>/<code>5602</code> by default) and all three must be different. It
 refuses to start otherwise, and <code>pm-cverifier</code> reports the condition as
 <code>S102</code> before you ever get there. <code>pm-cverifier</code> also cross-checks the two
 LALF-PS ports against every other configured listener (<code>M018</code>) and rejects
@@ -10750,9 +10777,9 @@ to <code>true</code> and should normally remain enabled outside tests.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nt">auction_indicative_interval_sec</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
 </code></pre></div>
 <p>Throttle, in seconds, between republications of the indicative uncross price
-and quantity while a symbol is in an auction call phase (<code>PRE_OPEN</code> or
-<code>PRE_CLOSE</code>). Must be numeric and greater than zero; defaults to <code>1.0</code> when
-omitted.</p>
+and quantity while the session is in an auction call phase (<code>OPENING_AUCTION</code>
+or <code>CLOSING_AUCTION</code>). Must be numeric and greater than zero; defaults to
+<code>1.0</code> when omitted.</p>
 <h3 id="engine_tuning"><code>engine_tuning</code><a class="headerlink" href="#engine_tuning" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nt">engine_tuning</span><span class="p">:</span>
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="nt">snapshot_interval_sec</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.5</span>
@@ -10792,8 +10819,9 @@ memory for <code>QLEGS SHOW=RECENT</code> / <code>SHOW=ALL</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nt">engine_tuning</span><span class="p">:</span>
 <a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="w">  </span><span class="nt">drop_copy_buffer_size</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10000</span>
 </code></pre></div>
-<p>Controls how many drop-copy events are retained in memory for replay after a
-subscriber reconnects.</p>
+<p>Controls how many drop-copy events the engine keeps in memory. Only code inside
+the engine process can replay them; see
+<a href="../../90-backmatter/020-known-limitations/">Known Limitations</a>.</p>
 <p>Rules:</p>
 <ul>
 <li>must be an integer</li>
@@ -11628,7 +11656,7 @@ symbol's last trade price, so it never enters on the wrong side of the market.</
 <li><code>gateway_id</code> must reference a configured gateway with <code>role: MARKET_MAKER</code></li>
 <li><code>bid_price</code> must be lower than <code>ask_price</code></li>
 <li>quantities must be positive</li>
-<li>if any configured gateway has <code>role: MARKET_MAKER</code>, every symbol must define at least one quote seed</li>
+<li>if any configured gateway has <code>role: MARKET_MAKER</code>, every symbol must define at least one quote seed, unless <code>require_mm_seed_quotes: false</code></li>
 </ul>
 <p>Live quote legs are saved with the resting orders in <code>gtc_orders.json</code> and
 restored on the next start. <code>seed_once: true</code> skips injection when the gateway
@@ -11743,9 +11771,8 @@ the symbol has moved from its configured <code>last_buy_price</code> (else
 </table>
 <p>Combo leg values are passed to <code>ComboLeg.from_dict()</code>, so these are the only leg
 fields used by current config parsing. Unlike quote seeds, combo legs do not
-include a <code>gateway_id</code>; startup combo ownership is assigned by the engine's combo
-seed path, that combo-level <code>gateway_id</code> is what an omitted <code>smp_action</code> falls
-back through.</p>
+include a <code>gateway_id</code>; the combo's own <code>gateway_id</code> owns the seed, and
+that gateway's default applies to a leg without a <code>smp_action</code>.</p>
 <p>Prefer <code>tif: DAY</code> for repeatable demo seeds. <code>GTC</code> combo seeds can interact with
 restored <code>gtc_combos.json</code> state and duplicate intended startup liquidity if you
 are not managing persistence deliberately.</p>
@@ -11861,8 +11888,8 @@ for the full behavior breakdown by run mode.</p>
 <p><code>locale.session_timezone</code>: the IANA timezone (e.g. <code>"Europe/Stockholm"</code>,
 <code>"UTC"</code>) used to decide which calendar date, in that timezone, a
 UTC-timestamped event falls into. <code>pm-stats</code> and <code>pm-clearing</code> both read it
-from the <em>compiled</em> config to bucket events into trading days; neither takes
-a <code>--timezone</code> CLI flag any more.</p>
+from the <em>compiled</em> config to bucket events into trading days; neither has a
+<code>--timezone</code> option.</p>
 <table>
 <thead>
 <tr>
@@ -11897,7 +11924,7 @@ parsed from <code>engine_config.yaml</code>. Types follow Python conventions: <c
 string values exactly (case-insensitive during loading; stored in uppercase).</p>
 <p>For the auxiliary gateway processes (<code>pm-alf-gwy</code>, <code>pm-balf-gwy</code>, <code>pm-md-gwy</code>,
 <code>pm-ralf-gwy</code>, <code>pm-api-gwy</code>) and the full normative schema, see
-<a href="../030-formal-specification/">App Config Spec</a>, which governs if the two documents
+<a href="../030-formal-specification/">Engine Configuration Specification</a>, which governs if the two documents
 ever disagree.
 Ranges use mathematical interval notation: <code>(a, b)</code> is open (exclusive),
 <code>[a, b]</code> is closed (inclusive).</p>

@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5293,6 +5293,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#compatibility-within-calf1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compatibility within CALF1
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#supported-in-calf-100" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5558,7 +5569,7 @@
   <a href="#ref-per-symbol-display-precision" class="md-nav__link">
     <span class="md-ellipsis">
       
-        REF — per-symbol display precision
+        REF: per-symbol display precision
       
     </span>
   </a>
@@ -6314,6 +6325,34 @@
     
   
     RALF Protocol Spy (`pm-ralf-spy`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4-writing-clients/050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
   
 
     
@@ -9443,18 +9482,33 @@ for TCP clients.</p>
 <p>This appendix specifies the <strong>client-visible CALF protocol</strong>. It does not
 specify internal engine message schemas beyond what is needed to explain CALF
 behavior.</p>
+<h3 id="compatibility-within-calf1">Compatibility within CALF1<a class="headerlink" href="#compatibility-within-calf1" title="Permanent link">&para;</a></h3>
+<p>Within protocol version <code>CALF1</code>, later gateways may add channels, message
+types, fields, and values of enumerated fields such as <code>SESSION</code>, <code>STATUS</code>
+and <code>REASON</code>. They never remove or rename one, and never change what one
+means. A client MUST:</p>
+<ul>
+<li>ignore a message type it does not recognise, also on a channel it knows;</li>
+<li>still count the <code>SEQ</code> of such a message on its <code>(CH, SYM)</code> stream, so the
+  next message it does know is not taken for a gap;</li>
+<li>ignore a field it does not recognise;</li>
+<li>treat a value it does not recognise in an enumerated field as absent
+  rather than as an error.</li>
+</ul>
+<p>A new channel reaches only a client that subscribes to it. Before <code>WELCOME</code>
+the gateway sends only <code>ERR</code>.</p>
 <h3 id="supported-in-calf-100">Supported in CALF <code>1.0.0</code><a class="headerlink" href="#supported-in-calf-100" title="Permanent link">&para;</a></h3>
 <ul>
 <li>top-of-book updates (<code>MD</code>) by symbol</li>
 <li>trade prints (<code>TRADE</code>) by symbol</li>
 <li>state transitions (<code>STATE</code>) for session-wide and symbol-level changes</li>
 <li>index level updates (<code>IDX</code>) from <code>pm-index</code></li>
-<li>aggregated multi-level order book updates (<code>DEPTH</code>) — Level 2, not
+<li>aggregated multi-level order book updates (<code>DEPTH</code>): Level 2, not
   order-by-order</li>
-<li>auction uncross results (<code>AUCTION</code>) — equilibrium price, matched quantity,
+<li>auction uncross results (<code>AUCTION</code>): equilibrium price, matched quantity,
   and imbalance for open/close auctions and circuit-breaker reopening
   auctions</li>
-<li>full circuit-breaker halt/resume detail (<code>CB</code>) — trigger price, reference
+<li>full circuit-breaker halt/resume detail (<code>CB</code>): trigger price, reference
   price, ladder level, auto-resume time, and halt cause, alongside the
   coarse <code>STATE</code> transition</li>
 <li>point-in-time stream baselines (<code>SNAP</code>) for <code>TOP</code>, <code>STATE</code>, <code>INDEX</code>,
@@ -9467,7 +9521,7 @@ behavior.</p>
 </ul>
 <h3 id="out-of-scope-in-calf-100">Out of scope in CALF <code>1.0.0</code><a class="headerlink" href="#out-of-scope-in-calf-100" title="Permanent link">&para;</a></h3>
 <ul>
-<li>full order-by-order (Level 3) market data — <code>DEPTH</code> is Level 2
+<li>full order-by-order (Level 3) market data: <code>DEPTH</code> is Level 2
   (aggregated per price level), never per-order</li>
 <li><code>SYM=*</code> for <code>INDEX</code>, <code>DEPTH</code>, or <code>CB</code></li>
 <li>multicast / UDP transport</li>
@@ -9517,7 +9571,7 @@ behavior.</p>
 <p>If no <code>HELLO</code> is received within 5 seconds, the gateway sends
 <code>EXIT|REASON=auth_timeout</code> and closes the socket. Once the gateway has sent
 the line that ends a session (<code>ERR|CODE=AUTH_REQUIRED</code>, for example), it
-ignores anything more the client sends — a <code>HELLO</code> pipelined behind a
+ignores anything more the client sends: a <code>HELLO</code> pipelined behind a
 refused first line is not answered.</p>
 <h2 id="wire-format">Wire format<a class="headerlink" href="#wire-format" title="Permanent link">&para;</a></h2>
 <h3 id="line-structure">Line structure<a class="headerlink" href="#line-structure" title="Permanent link">&para;</a></h3>
@@ -9604,7 +9658,7 @@ contain half a line, one full line, or many lines.</p>
 </table>
 <p>Optional fields are omitted when not present. Empty required values are invalid.
 One optional field pair carries meaning when empty rather than being malformed:
-<code>MD</code>'s <code>BID</code>/<code>ASK</code>, where an empty value marks that book side as withdrawn —
+<code>MD</code>'s <code>BID</code>/<code>ASK</code>, where an empty value marks that book side as withdrawn;
 see <strong>Withdrawal of a book side</strong> under <code>MD</code>.</p>
 <h2 id="channel-model">Channel model<a class="headerlink" href="#channel-model" title="Permanent link">&para;</a></h2>
 <p>CALF groups market data into logical channels.</p>
@@ -9657,21 +9711,21 @@ see <strong>Withdrawal of a book side</strong> under <code>MD</code>.</p>
 <p><code>SNAP</code> is a message type, not a channel.</p>
 <p>A client does not subscribe to <code>SNAP</code> directly. The gateway auto-sends <code>SNAP</code>
 for new <code>SUB</code> requests on <code>TOP</code>, <code>STATE</code>, <code>INDEX</code>, <code>DEPTH</code>, and <code>CB</code>. <code>TRADE</code>
-and <code>AUCTION</code> have no baseline <code>SNAP</code> — only future events are delivered for
+and <code>AUCTION</code> have no baseline <code>SNAP</code>: only future events are delivered for
 those two channels, since neither has a persistent "current value" to
 snapshot.</p>
 <p><code>SYM=*</code> for <code>TOP</code> does not produce a single <code>SNAP|SYM=*</code>. Top-of-book has no
 meaningful "wildcard" value, so the gateway instead sends one real <code>SNAP</code> per
-currently known symbol, then live <code>MD</code> for any symbol — including ones that
-become known only after the <code>SUB</code> — via the same wildcard subscription entry.</p>
+currently known symbol, then live <code>MD</code> for any symbol (including ones that
+become known only after the <code>SUB</code>) via the same wildcard subscription entry.</p>
 <h3 id="subscription-rules">Subscription rules<a class="headerlink" href="#subscription-rules" title="Permanent link">&para;</a></h3>
 <ul>
 <li><code>SUB</code> may include multiple channels and symbols separated by commas.</li>
 <li>A multi-value <code>SUB</code> applies to the Cartesian product of channels and symbols.</li>
 <li><code>SYM=*</code> is valid when the channel set is a subset of
   <code>{STATE, TOP, TRADE, AUCTION}</code>, in any combination. <code>SYM=*</code> combined with
-  <code>INDEX</code>, <code>DEPTH</code>, or <code>CB</code> — alone or mixed with any other channel in the
-  same <code>SUB</code> — is invalid.</li>
+  <code>INDEX</code>, <code>DEPTH</code>, or <code>CB</code> (alone or mixed with any other channel in the
+  same <code>SUB</code>) is invalid.</li>
 <li>A wildcard subscription (<code>SYM=*</code>) counts as exactly one entry toward
   <code>max_symbols_per_client</code>, not one entry per known symbol.</li>
 <li>Re-subscribing an already active pair is idempotent.</li>
@@ -9682,7 +9736,7 @@ become known only after the <code>SUB</code> — via the same wildcard subscript
 <li>For non-<code>INDEX</code> channels, a non-wildcard <code>SYM</code> is validated against the
   gateway's known instrument list (populated from the engine's configured
   symbols at startup); an unrecognized symbol returns
-  <code>ERR|CODE=INVALID_SYMBOL</code>. <code>INDEX</code> is exempt from this check — index ids
+  <code>ERR|CODE=INVALID_SYMBOL</code>. <code>INDEX</code> is exempt from this check: index ids
   live in a separate namespace from tradable instrument symbols, so any
   non-empty id is accepted at <code>SUB</code> time regardless of whether a matching
   index is actually configured. The exemption is per pair: in
@@ -9704,7 +9758,7 @@ symbol count; <code>CB</code> halts/resumes are rare, per-symbol operator-releva
 events rather than a firehose use case. <code>AUCTION</code>, by contrast, allows
 <code>SYM=*</code>: auction events are extremely low frequency (at most a handful per
 symbol per trading day), so a wildcard subscription poses none of <code>DEPTH</code>'s
-bandwidth risk, and — like <code>TRADE</code> — <code>AUCTION</code> has no baseline <code>SNAP</code> to
+bandwidth risk, and, like <code>TRADE</code>, <code>AUCTION</code> has no baseline <code>SNAP</code> to
 burst per symbol on subscribe.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>SUB|CH=TOP,TRADE|SYM=AAPL,MSFT
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>SUB|CH=STATE|SYM=*
@@ -9844,7 +9898,7 @@ burst per symbol on subscribe.</p>
 <p><strong>Direction:</strong> Client -&gt; Gateway</p>
 <p><strong>Purpose:</strong> Session handshake.</p>
 <p><strong>Response:</strong> <code>WELCOME</code> on successful handshake, or <code>ERR|CODE=AUTH_REQUIRED</code>
-(connection closed) if <code>CLIENT</code>/<code>PROTO</code> fail validation — the same code
+(connection closed) if <code>CLIENT</code>/<code>PROTO</code> fail validation, the same code
 <code>pm-ralf-gwy</code> and <code>pm-dc-gwy</code> use.</p>
 <table>
 <thead>
@@ -9879,7 +9933,7 @@ burst per symbol on subscribe.</p>
 <blockquote>
 <p><strong>Changed:</strong> replay is no longer requested through a <code>RESUME=1</code> flag on
 <code>HELLO</code>. Because <code>HELLO</code> is only ever processed once per connection, that
-form could resume a single stream and no more — leaving any client that
+form could resume a single stream and no more: leaving any client that
 follows several streams, which is most of them, unable to recover the rest
 after a reconnect. Replay now has its own repeatable
 <a href="#resume"><code>RESUME</code></a> command, sent after the handshake.</p>
@@ -9923,17 +9977,17 @@ after a reconnect. Replay now has its own repeatable
 <tr>
 <td><code>SYMBOLS</code></td>
 <td>No</td>
-<td>Comma-separated snapshot of instrument symbols known to the gateway at connect time. Omitted when the gateway has no known symbols yet. The known-symbol set can grow after <code>WELCOME</code> is sent, as new <code>book.{SYMBOL}</code>/trade events arrive from the engine — this field is a point-in-time snapshot, not a fixed universe, and a symbol absent here may still become subscribable later without a new <code>WELCOME</code>.</td>
+<td>Comma-separated snapshot of instrument symbols known to the gateway at connect time. Omitted when the gateway has no known symbols yet. The known-symbol set can grow after <code>WELCOME</code> is sent, as new <code>book.{SYMBOL}</code>/trade events arrive from the engine: this field is a point-in-time snapshot, not a fixed universe, and a symbol absent here may still become subscribable later without a new <code>WELCOME</code>.</td>
 </tr>
 <tr>
 <td><code>REF</code></td>
 <td>No</td>
-<td>Per-symbol reference data as <code>SYM:DEC</code> tuples, where <code>DEC</code> is the instrument's display precision (<code>tick_decimals</code>). Covers exactly the symbols listed in <code>SYMBOLS=</code>, and is omitted whenever that field is. Absent entirely from gateways predating CALF <code>1.1.0</code> — a client detects support by its presence, not by <code>PROTO</code>, and falls back to <code>2</code> decimals when it is missing.</td>
+<td>Per-symbol reference data as <code>SYM:DEC</code> tuples, where <code>DEC</code> is the instrument's display precision (<code>tick_decimals</code>). Covers exactly the symbols listed in <code>SYMBOLS=</code>, and is omitted whenever that field is. Absent entirely from gateways predating CALF <code>1.1.0</code>: a client detects support by its presence, not by <code>PROTO</code>, and falls back to <code>2</code> decimals when it is missing.</td>
 </tr>
 <tr>
 <td><code>CH_SUPPORTED</code></td>
 <td>No</td>
-<td>Comma-separated list of channels this gateway build supports. Present on every CALF <code>1.0.0</code>+ gateway; omitted entirely by earlier gateways. A client uses its presence — not the <code>PROTO</code> value, which does not change — to detect whether <code>DEPTH</code>/<code>INDEX</code> and the <code>SYM=*</code> wildcard extension are available.</td>
+<td>Comma-separated list of channels this gateway build supports. Present on every CALF <code>1.0.0</code>+ gateway; omitted entirely by earlier gateways. A client uses its presence (not the <code>PROTO</code> value, which does not change) to detect whether <code>DEPTH</code>/<code>INDEX</code> and the <code>SYM=*</code> wildcard extension are available.</td>
 </tr>
 </tbody>
 </table>
@@ -10044,7 +10098,7 @@ old run must be resumed with the old run's epoch, so that the gateway answers
 <li>A stream the session does not yet hold that would take it past
   <code>max_symbols_per_client</code> is <code>ERR|CODE=SUB_LIMIT</code>, with nothing replayed.</li>
 <li>An unknown channel is <code>ERR|CODE=INVALID_CHANNEL</code>.</li>
-<li><code>SYM=*</code> is <code>ERR|CODE=INVALID_SYMBOL</code> on every channel — see
+<li><code>SYM=*</code> is <code>ERR|CODE=INVALID_SYMBOL</code> on every channel; see
   "Reconnect behavior".</li>
 </ul>
 <p>All of these leave the session open. A client recovering several streams
@@ -10091,17 +10145,17 @@ rather than sending it empty, so the two must not be conflated with a
 malformed reply.</p>
 <p><strong>Why this exists, given <code>WELCOME|SYMBOLS=</code>.</strong> That field is optional, sent
 once, and omitted entirely when the gateway was started without a readable
-engine config — a misconfiguration that otherwise looks, from the client side,
+engine config: a misconfiguration that otherwise looks, from the client side,
 exactly like an exchange with no instruments. The gateway's set also <em>grows</em>
 as symbols first appear on the engine bus, so a client that connected before a
 given instrument traded could not learn of it without reconnecting. <code>SYMBOLS</code>
 makes the universe both askable and refreshable.</p>
 <p>Repeatable at any time. A client that needs the universe up front should send
 it immediately after <code>WELCOME</code> rather than depending on the handshake field.</p>
-<h4 id="ref-per-symbol-display-precision"><code>REF</code> — per-symbol display precision<a class="headerlink" href="#ref-per-symbol-display-precision" title="Permanent link">&para;</a></h4>
+<h4 id="ref-per-symbol-display-precision"><code>REF</code>: per-symbol display precision<a class="headerlink" href="#ref-per-symbol-display-precision" title="Permanent link">&para;</a></h4>
 <p><code>REF</code> answers "how many decimal places does this instrument quote in?". The
 only other source is <code>GET /api/v1/reference/symbols</code> on the API gateway, which
-needs an API key and an HTTP client beside the CALF connection — so before this
+needs an API key and an HTTP client beside the CALF connection, so before this
 field existed every CALF client assumed the default of <code>2</code> and was quietly
 wrong about any instrument configured otherwise.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>REF=AAPL:2,MSFT:2,TSLA:4
@@ -10117,7 +10171,7 @@ wrong about any instrument configured otherwise.</p>
   <code>2</code> <em>knowingly</em> rather than by accident.</li>
 <li><strong>The tuple has room to grow.</strong> <code>SYM:DEC</code> reuses the colon-delimited grammar
   <code>DEPTH</code> already uses for <code>price:qty:count</code>, and extends to
-  <code>SYM:DEC:MULT:CCY</code> as further reference fields are defined — without another
+  <code>SYM:DEC:MULT:CCY</code> as further reference fields are defined, without another
   protocol change. Clients must ignore trailing components they do not
   recognise rather than treating the entry as malformed.</li>
 </ul>
@@ -10229,7 +10283,7 @@ default rather than omitted.</p>
 </tr>
 </tbody>
 </table>
-<p>A <code>SUB|CH=TOP|SYM=*</code> never produces a <code>SNAP</code> with a literal <code>SYM=*</code> — see
+<p>A <code>SUB|CH=TOP|SYM=*</code> never produces a <code>SNAP</code> with a literal <code>SYM=*</code>; see
 "Channel model" above. Each <code>SNAP</code> in the resulting burst has a real <code>SYM</code>
 and uses that symbol's own <code>(TOP, SYM)</code> sequence.</p>
 <p><code>CH=STATE</code> fields:</p>
@@ -10249,22 +10303,22 @@ and uses that symbol's own <code>(TOP, SYM)</code> sequence.</p>
 </tr>
 </tbody>
 </table>
-<p><code>CH=INDEX</code> fields: identical field set to the <code>IDX</code> message — see that
+<p><code>CH=INDEX</code> fields: identical field set to the <code>IDX</code> message; see that
 section below. Since CALF <code>1.0.0</code>, <code>SUB|CH=INDEX</code> sends a baseline <code>SNAP</code>
 before any live <code>IDX</code> updates, the same as <code>TOP</code>/<code>STATE</code>/<code>DEPTH</code>. A <code>SNAP</code>
 with no <code>LEVEL</code> (and no <code>SESSION</code>) means the gateway has received no level
 for that id since it started: pm-index publishes on change, so this is normal
 outside trading hours and for an id that does not exist. Wait for the first
 <code>IDX</code>.</p>
-<p><code>CH=DEPTH</code> fields: identical field set to the <code>DEPTH</code> message — see that
+<p><code>CH=DEPTH</code> fields: identical field set to the <code>DEPTH</code> message; see that
 section below. <code>BIDS</code>/<code>ASKS</code> are omitted entirely (not sent as empty
 strings) when a symbol's book has no resting orders on that side yet.</p>
-<p><code>CH=CB</code> fields: identical field set to the <code>CB</code> message — see that section
-below. Reflects the <strong>last known</strong> circuit-breaker status for the symbol —
+<p><code>CH=CB</code> fields: identical field set to the <code>CB</code> message; see that section
+below. Reflects the <strong>last known</strong> circuit-breaker status for the symbol:
 <code>STATUS=ACTIVE</code> with no further fields if the symbol has never halted.</p>
 <p><code>TRADE</code>/<code>AUCTION</code> stream note:</p>
 <ul>
-<li>Neither <code>CH=TRADE</code> nor <code>CH=AUCTION</code> has a <code>SNAP</code> variant in CALF <code>1.0.0</code> —
+<li>Neither <code>CH=TRADE</code> nor <code>CH=AUCTION</code> has a <code>SNAP</code> variant in CALF <code>1.0.0</code>:
   both are pure event streams with no persistent "current value."</li>
 <li>Delivery for both starts from events that occur after the subscription is
   active (plus any replay via <code>RESUME</code>, see "Sequence and recovery
@@ -10360,7 +10414,7 @@ them differently:</p>
 </tr>
 <tr>
 <td><code>BID=</code></td>
-<td>This side is now <strong>empty</strong> — discard the price</td>
+<td>This side is now <strong>empty</strong>: discard the price</td>
 </tr>
 <tr>
 <td><em>(absent)</em></td>
@@ -10376,7 +10430,7 @@ malformed.</p>
 </code></pre></div>
 <p>A client that treats a withdrawal as "unchanged" will display the last known
 price indefinitely, and will disagree with any client that reconnects and
-receives a fresh <code>SNAP</code> — which omits the side correctly. Merging code must
+receives a fresh <code>SNAP</code>, which omits the side correctly. Merging code must
 therefore <em>remove</em> the field on an empty value, not overwrite it.</p>
 <p><code>LAST</code>/<code>LASTSZ</code> are never withdrawn: once a symbol has traded, its last price
 persists for the session, so an empty value is not valid for those fields.</p>
@@ -10408,7 +10462,7 @@ other:</p>
 <p>A client that wants every print subscribes to <code>TRADE</code>; a client that only wants
 "what did this last trade at" can rely on <code>TOP</code> alone, including its <code>SNAP</code>
 baseline. Several trades inside one throttle window collapse to the latest
-price on <code>TOP</code> — that is the intended behaviour, not a dropped update.</p>
+price on <code>TOP</code>: that is the intended behaviour, not a dropped update.</p>
 <p>A <code>SNAP</code> reports a trade immediately, without waiting for the next book
 republish, so a client subscribing between the two is not handed a stale
 price. Gateway builds before this was fixed suppressed <code>LAST</code> from the
@@ -10568,7 +10622,7 @@ down to, and a time with no phase does not say what happens when it arrives.</p>
 no timetable, and the engine <em>clears</em> whatever the scheduler last advertised
 rather than leaving it in place: it has just moved somewhere the schedule did
 not predict, so the old target has stopped being a fact about anything. A
-client must render that as silence, not as a countdown to zero — and must not
+client must render that as silence, not as a countdown to zero, and must not
 substitute a schedule it read from configuration, which describes what
 <em>should</em> happen rather than what the engine is actually going to do.</p>
 <p><code>NEXTAT</code> may pass without the transition arriving, if the scheduler is late or
@@ -10578,7 +10632,7 @@ look identical.</p>
 <p><strong>An exchange transition is published twice: once as <code>SYM=*</code>, and once per
 symbol.</strong> A subscription matches on <code>SYM=*</code> <em>or</em> an exact symbol, so a client
 that subscribed to one instrument would otherwise see its halts and resumes
-but never the session around them — it would not learn the exchange had
+but never the session around them: it would not learn the exchange had
 opened or closed. Wildcard subscribers receive both forms; that is
 deliberate, and the <code>SYM=*</code> line remains the authoritative exchange-level
 event.</p>
@@ -10587,8 +10641,8 @@ outlives the phase it began in, and the engine publishes an explicit resume
 when it ends.</p>
 <p>A resume returns the symbol to whatever the exchange is doing <em>at that
 moment</em>, which is not necessarily <code>CONTINUOUS</code>. Circuit-breaker halts expire
-on elapsed time with no session check, so an L2 halt — 15 minutes by default
-— triggered shortly before the close resumes into <code>CLOSING_AUCTION</code> or
+on elapsed time with no session check, so an L2 halt, 15 minutes by default,
+triggered shortly before the close resumes into <code>CLOSING_AUCTION</code> or
 <code>CLOSED</code>.</p>
 <h3 id="idx"><code>IDX</code><a class="headerlink" href="#idx" title="Permanent link">&para;</a></h3>
 <p><strong>Direction:</strong> Gateway -&gt; Client</p>
@@ -10671,7 +10725,7 @@ fields (see <code>SNAP</code> above, including what a <code>SNAP</code> without 
 </code></pre></div>
 <h3 id="depth"><code>DEPTH</code><a class="headerlink" href="#depth" title="Permanent link">&para;</a></h3>
 <p><strong>Direction:</strong> Gateway -&gt; Client</p>
-<p><strong>Purpose:</strong> Aggregated, multi-level order book update — CALF's Level 2
+<p><strong>Purpose:</strong> Aggregated, multi-level order book update: CALF's Level 2
 view. Each level is an aggregate of every resting order at that price;
 individual order identity is never exposed (Level 3 is explicitly out of
 scope, see "Out of scope in CALF 1.0.0" above).</p>
@@ -10734,11 +10788,11 @@ levels actually changed since the previous <code>DEPTH</code>/<code>SNAP</code> 
 </code></pre></div>
 <p><code>PRICE</code> is decimal text, <code>QTY</code> is the aggregated resting quantity at that
 price, <code>COUNT</code> is the number of individual resting orders aggregated into
-it. <code>:</code> and <code>,</code> are ordinary field-value characters in CALF — the only
+it. <code>:</code> and <code>,</code> are ordinary field-value characters in CALF: the only
 reserved wire character is <code>|</code>.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>DEPTH|CH=DEPTH|SYM=AAPL|SEQ=2|TS=2026-07-11T14:32:00.512Z|LEVELS=10|BIDS=150.10:1400:4,150.09:800:2,150.08:400:1|ASKS=150.12:900:2,150.13:600:1,150.14:250:1
 </code></pre></div>
-<p><code>SYM=*</code> is invalid for <code>SUB|CH=DEPTH</code> — see "Subscription rules" above.</p>
+<p><code>SYM=*</code> is invalid for <code>SUB|CH=DEPTH</code>; see "Subscription rules" above.</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant C as Client
     participant G as pm-md-gwy
@@ -10754,7 +10808,7 @@ reserved wire character is <code>|</code>.</p>
     Note over G: no DEPTH message emitted — unchanged ladder is not resent</code></pre>
 <h3 id="auction"><code>AUCTION</code><a class="headerlink" href="#auction" title="Permanent link">&para;</a></h3>
 <p><strong>Direction:</strong> Gateway -&gt; Client</p>
-<p><strong>Purpose:</strong> Result of one auction uncross for a symbol — a scheduled
+<p><strong>Purpose:</strong> Result of one auction uncross for a symbol: a scheduled
 opening/closing auction, a circuit-breaker reopening auction, or the pass
 over restored GTC orders at engine startup. Published exactly once per
 uncross, even when there was no crossable interest at all.</p>
@@ -10819,11 +10873,11 @@ uncross, even when there was no crossable interest at all.</p>
 </tr>
 </tbody>
 </table>
-<p>Without <code>REASON</code> the five are indistinguishable — the fields are otherwise
-identical — so a client cannot tell a circuit-breaker reopening from the
+<p>Without <code>REASON</code> the five are indistinguishable (the fields are otherwise
+identical), so a client cannot tell a circuit-breaker reopening from the
 closing auction. Treat an unrecognised value as absent rather than as an
 error: it means a gateway newer than the client.</p>
-<p><code>AUCTION</code> has no baseline <code>SNAP</code> (see "Channel model" above) — a new
+<p><code>AUCTION</code> has no baseline <code>SNAP</code> (see "Channel model" above): a new
 subscriber only receives auction results from the next uncross onward,
 unless it also uses <code>RESUME</code> to replay recent history.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>AUCTION|CH=AUCTION|SYM=AAPL|SEQ=1|TS=2026-07-20T13:30:00.012Z|EQPX=150.10|EQQTY=48200|TRADES=37|IMBSIDE=BUY|IMBQTY=1400
@@ -10904,7 +10958,7 @@ now. Rendering it as a price of zero is wrong in the way that matters: it
 asserts a clearing level the book does not have.</p>
 <p><strong>Why publish it at all.</strong> An imbalance nobody can see before the uncross is
 an imbalance nobody can offset. Disseminating it is what lets participants
-supply the offsetting interest that resolves it — the same reasoning the
+supply the offsetting interest that resolves it: the same reasoning the
 circuit-breaker path already applies to a reopening, and it holds with more
 force at the open and the close, where the largest volume of the day prints.
 The field names are shared with that path deliberately: a reopening auction
@@ -10913,7 +10967,7 @@ one should not have to learn the other.</p>
 <p><strong>Cadence.</strong> A fixed interval, configurable engine-side
 (<code>auction_indicative_interval_sec</code>, default 1s), not one message per book
 change: bounded cost regardless of how heavy order entry gets. Every symbol
-is republished every interval, including ones whose reading has not changed —
+is republished every interval, including ones whose reading has not changed:
 otherwise a client cannot tell a stable indicative from a stalled feed.</p>
 <p><strong>Halted symbols are excluded.</strong> A halt is its own reopening auction with its
 own corridor, and the <code>CB</code> channel already carries an indicative for it. Two
@@ -10925,7 +10979,7 @@ waits at most one interval for the next reading.</p>
 </code></pre></div>
 <h3 id="cb"><code>CB</code><a class="headerlink" href="#cb" title="Permanent link">&para;</a></h3>
 <p><strong>Direction:</strong> Gateway -&gt; Client</p>
-<p><strong>Purpose:</strong> Full circuit-breaker halt/resume detail for one symbol —
+<p><strong>Purpose:</strong> Full circuit-breaker halt/resume detail for one symbol:
 trigger price, reference price, ladder level, scheduled auto-resume time,
 and what caused the halt. <code>STATE</code> (above) still carries the coarse
 <code>SESSION=HALTED</code>/<code>SESSION=CONTINUOUS</code> transition unchanged; <code>CB</code> is emitted
@@ -10983,7 +11037,7 @@ that also want the detail.</p>
 <tr>
 <td><code>RESUMEAT</code></td>
 <td>No</td>
-<td>Scheduled auto-resume time, UTC ISO-8601 with ms (same format as <code>TS</code>); present only for a timed halt currently in effect — absent for rest-of-day or manual/<code>ADMIN_*</code> halts</td>
+<td>Scheduled auto-resume time, UTC ISO-8601 with ms (same format as <code>TS</code>); present only for a timed halt currently in effect: absent for rest-of-day or manual/<code>ADMIN_*</code> halts</td>
 </tr>
 <tr>
 <td><code>CORRLO</code></td>
@@ -11018,7 +11072,7 @@ that also want the detail.</p>
 <tr>
 <td><code>IMB</code></td>
 <td>No</td>
-<td><code>BUY</code> or <code>SELL</code> — which side the imbalance ran. Extension events only</td>
+<td><code>BUY</code> or <code>SELL</code>, which side the imbalance ran. Extension events only</td>
 </tr>
 <tr>
 <td><code>REASON</code></td>
@@ -11039,7 +11093,7 @@ that also want the detail.</p>
 </table>
 <p><code>LEVEL</code>/<code>TRIGGERPX</code>/<code>REFPX</code>/<code>RESUMEAT</code>/<code>CORRLO</code>/<code>CORRHI</code>/<code>EXP</code> describe the
 halt that just ended and are always omitted on a resume event
-(<code>STATUS=ACTIVE</code>) — only <code>SRC</code> carries over, since what caused the halt is
+(<code>STATUS=ACTIVE</code>): only <code>SRC</code> carries over, since what caused the halt is
 meaningful on the way out as well as in.</p>
 <p><strong>Halts learnt from the engine's halt list.</strong> The gateway asks the engine for
 every halted symbol when it first hears from the engine and again after an
@@ -11054,7 +11108,7 @@ resume) gets resume events: <code>STATE</code> to the current phase and
 <h4 id="ace-corridor-expansions">ACE corridor expansions<a class="headerlink" href="#ace-corridor-expansions" title="Permanent link">&para;</a></h4>
 <p>A halt does not necessarily end when <code>RESUMEAT</code> arrives. If the indicative
 uncross price falls outside <code>[CORRLO, CORRHI]</code>, the symbol stays halted, the
-corridor widens by one ladder rung and a fresh call phase begins — see
+corridor widens by one ladder rung and a fresh call phase begins; see
 <a href="../../../operator-market/part-1-open-the-market/040-risk-controls/#automated-corridor-expansion-ace">Risk Controls - Automated Corridor Expansion</a>.</p>
 <p>The gateway publishes this as a further <code>CB</code> event with <code>STATUS=HALTED</code> and an
 updated <code>RESUMEAT</code>, <code>CORRLO</code>, <code>CORRHI</code> and <code>EXP</code>. <strong>A client that ignores these
@@ -11063,7 +11117,7 @@ to reopen.</strong> No <code>STATE</code> event accompanies an extension: the sy
 before and is halted after, so the coarse session state has not changed.</p>
 <p><code>INDICPX</code>/<code>INDICQTY</code>/<code>IMB</code> are carried on extension events only. They are
 computed once, at the instant the call phase ends, so they are deliberately
-absent from the <code>SNAP</code> baseline — replaying them later would assert a stale
+absent from the <code>SNAP</code> baseline: replaying them later would assert a stale
 price for a book that has kept moving. Disseminating them at all mirrors the
 order-imbalance indicator real venues publish during a reopening, which is
 what lets participants supply the offsetting interest that resolves the halt.</p>
@@ -11090,7 +11144,7 @@ present); the second is an ADMIN exchange-wide halt (<code>trigger</code>/<code>
 <code>resume</code> all omitted, matching the engine's <code>None</code> values for that path);
 the third is the resume that follows the first halt (<code>STATUS=ACTIVE</code>, only
 <code>SRC</code> retained).</p>
-<p>An ACE sequence — halt, one extension, then a reopen inside the widened
+<p>An ACE sequence: halt, one extension, then a reopen inside the widened
 corridor:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>CB|CH=CB|SYM=AAPL|SEQ=4|TS=2026-07-20T13:30:00.010Z|STATUS=HALTED|LEVEL=L1|TRIGGERPX=122.00|REFPX=100.00|RESUMEAT=2026-07-20T13:35:00.000Z|CORRLO=90.00|CORRHI=110.00|EXP=0|SRC=CB
 <a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>CB|CH=CB|SYM=AAPL|SEQ=5|TS=2026-07-20T13:35:00.010Z|STATUS=HALTED|LEVEL=L1|TRIGGERPX=122.00|REFPX=100.00|RESUMEAT=2026-07-20T13:37:00.000Z|CORRLO=80.00|CORRHI=120.00|EXP=1|SRC=CB|INDICPX=122.00|INDICQTY=500|IMB=BUY
@@ -11100,7 +11154,7 @@ corridor:</p>
 corridor boundary rather than at the equilibrium:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>CB|CH=CB|SYM=AAPL|SEQ=9|TS=2026-07-20T16:05:00.010Z|STATUS=ACTIVE|SRC=CB|REASON=CLOSING_BACKSTOP|CLAMPED=1|PRINTPX=120.00
 </code></pre></div>
-<p><code>SYM=*</code> is invalid for <code>SUB|CH=CB</code> — see "Subscription rules" above.</p>
+<p><code>SYM=*</code> is invalid for <code>SUB|CH=CB</code>; see "Subscription rules" above.</p>
 <pre class="mermaid"><code>sequenceDiagram
     participant E as pm-engine
     participant G as pm-md-gwy
@@ -11215,7 +11269,7 @@ corridor boundary rather than at the equilibrium:</p>
 </tr>
 <tr>
 <td><code>INVALID_SYMBOL</code></td>
-<td>Symbol not in the gateway's known instrument list (does not apply to <code>INDEX</code>, which has no known-id check — see "Subscription rules"), <code>SYM=*</code> used with <code>INDEX</code>/<code>DEPTH</code>/<code>CB</code> on <code>SUB</code> (alone or mixed with any other channel), <code>SYM=*</code> used at all on <code>RESUME</code> (every channel, including <code>TOP</code>/<code>TRADE</code>/<code>STATE</code>/<code>AUCTION</code>), a <code>SUB</code> with no <code>SYM</code> at all, or <code>CH=INDEX</code> combined with an empty symbol</td>
+<td>Symbol not in the gateway's known instrument list (does not apply to <code>INDEX</code>, which has no known-id check; see "Subscription rules"), <code>SYM=*</code> used with <code>INDEX</code>/<code>DEPTH</code>/<code>CB</code> on <code>SUB</code> (alone or mixed with any other channel), <code>SYM=*</code> used at all on <code>RESUME</code> (every channel, including <code>TOP</code>/<code>TRADE</code>/<code>STATE</code>/<code>AUCTION</code>), a <code>SUB</code> with no <code>SYM</code> at all, or <code>CH=INDEX</code> combined with an empty symbol</td>
 </tr>
 <tr>
 <td><code>SUB_LIMIT</code></td>
@@ -11281,8 +11335,8 @@ that the gateway is ending the session, and why.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>EXIT
 <a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>EXIT|REASON=idle_timeout|TS=2026-06-07T10:16:05.000Z
 </code></pre></div>
-<p>When the gateway ends a session — <code>EXIT</code>, <code>SLOW_CLIENT</code>, a refused <code>HELLO</code>,
-an oversized line — the final line is the last thing sent; the gateway then
+<p>When the gateway ends a session (<code>EXIT</code>, <code>SLOW_CLIENT</code>, a refused <code>HELLO</code>,
+an oversized line), the final line is the last thing sent; the gateway then
 closes the socket once it has drained, or after at most 5 seconds if the
 client has stopped reading. This is the same close behaviour as
 <code>pm-ralf-gwy</code> and <code>pm-dc-gwy</code>.</p>
@@ -11310,7 +11364,7 @@ client has stopped reading. This is the same close behaviour as
 <li>Client stores <code>last_seq[(CH,SYM)] = SNAP.SEQ</code>.</li>
 <li>Next incremental event for that stream must be <code>SEQ + 1</code>.</li>
 </ol>
-<p><code>TRADE</code> and <code>AUCTION</code> have no step 1 — see the <code>SNAP</code> section above.</p>
+<p><code>TRADE</code> and <code>AUCTION</code> have no step 1; see the <code>SNAP</code> section above.</p>
 <h3 id="reconnect-behavior-resume">Reconnect behavior (<code>RESUME</code>)<a class="headerlink" href="#reconnect-behavior-resume" title="Permanent link">&para;</a></h3>
 <p><code>RESUME</code> applies to one stream per message, and may be sent as many times as
 there are streams to recover. Reconnect therefore looks like: <code>HELLO</code>, then
@@ -11322,7 +11376,7 @@ it wants that it has no sequence position for.</p>
 <li>An <code>EPOCH</code> that is not the current run's is answered <code>ERR|CODE=REPLAY_MISS</code>
   (plus a <code>SNAP</code> where the channel has one): the gateway restarted, its
   sequences began again at 1, and nothing it holds continues the old
-  position — even when its own stream has already passed <code>LASTSEQ</code>.</li>
+  position, even when its own stream has already passed <code>LASTSEQ</code>.</li>
 <li><code>CH</code> and <code>SYM</code> must each contain exactly one value.</li>
 <li><code>LASTSEQ</code> must be a positive base-10 integer.</li>
 <li>If missing events are inside replay window, gateway replays in order then
@@ -11331,18 +11385,18 @@ it wants that it has no sequence position for.</p>
   A fresh <code>SNAP</code> follows on <code>TOP</code>/<code>STATE</code>/<code>INDEX</code>/<code>DEPTH</code>/<code>CB</code>. It does <strong>not</strong>
   on <code>TRADE</code> or <code>AUCTION</code>: those carry discrete events, and there is no
   snapshot of a print that already happened, so the missed events are simply
-  gone. Do not wait for a baseline that will not arrive — and if you are
+  gone. Do not wait for a baseline that will not arrive, and if you are
   talking to an older gateway that sends one anyway, discard it: it is an
   envelope with no payload, and a decoder keyed on <code>CH</code> alone will read it as
   a print of zero shares at zero price.</li>
 <li><strong>A <code>SNAP</code> re-baselines the stream; it is never a gap.</strong> Whatever <code>SEQ</code> it
   carries becomes your new <code>last_seq</code> for that stream, with no gap check. Gap
   checking a <code>SNAP</code> would ask to replay history it just superseded, and on the
-  replay-miss path — whose answer <em>is</em> a <code>SNAP</code> — loops <code>RESUME</code> against a
+  replay-miss path, whose answer <em>is</em> a <code>SNAP</code>, loops <code>RESUME</code> against a
   window already known to be too old.</li>
 <li><strong>A replay is not disjoint from live delivery.</strong> <code>RESUME|LASTSEQ=n</code> returns
   every buffered message with <code>SEQ &gt; n</code>, and <code>n</code> is your position from <em>before</em>
-  the gap — so the reply re-sends the message that revealed the gap, plus
+  the gap, so the reply re-sends the message that revealed the gap, plus
   anything delivered live while your request was in flight. Replayed and live
   lines share one ordered connection, so duplicates always arrive after their
   originals. <strong>Discard any message at or below the <code>SEQ</code> you have already
@@ -11351,7 +11405,7 @@ it wants that it has no sequence position for.</p>
   backfill you asked for from a print you already have.</li>
 <li>Zero replay lines and no error mean exactly one thing: <code>LASTSEQ</code> is the
   stream's current sequence, so nothing was missed. Every other case the
-  gateway cannot serve is a <code>REPLAY_MISS</code> — including a stream whose
+  gateway cannot serve is a <code>REPLAY_MISS</code>, including a stream whose
   retained events have all aged out, and a <code>LASTSEQ</code> ahead of the stream
   (or on a stream this gateway has never emitted).</li>
 <li><code>SYM=*</code> is always invalid for <code>RESUME</code>, for every channel, even for
@@ -11365,7 +11419,7 @@ it wants that it has no sequence position for.</p>
   after reconnecting.</li>
 <li>Beyond the wildcard rule above, <code>RESUME</code>'s <code>SYM</code> value is otherwise
   <strong>not</strong> checked against the gateway's known-symbol list the way <code>SUB</code>'s
-  is — a resume for a symbol the gateway doesn't currently know about is
+  is: a resume for a symbol the gateway doesn't currently know about is
   still accepted and added to the session's subscriptions; it simply won't
   match any live event until the gateway learns about that symbol.</li>
 </ul>
@@ -11522,7 +11576,7 @@ it wants that it has no sequence position for.</p>
 <td><code>market_data_gateway.depth_levels</code></td>
 <td>Integer, <code>&gt; 0</code></td>
 <td><code>10</code></td>
-<td>Number of price levels per side included in <code>DEPTH</code>/<code>SNAP(CH=DEPTH)</code> messages. There is no separate enable/disable flag — <code>DEPTH</code> is on by default in CALF <code>1.0.0</code>; this only tunes ladder depth.</td>
+<td>Number of price levels per side included in <code>DEPTH</code>/<code>SNAP(CH=DEPTH)</code> messages. There is no separate enable/disable flag: <code>DEPTH</code> is on by default in CALF <code>1.0.0</code>; this only tunes ladder depth.</td>
 </tr>
 </tbody>
 </table>
@@ -11540,7 +11594,7 @@ it wants that it has no sequence position for.</p>
 <li><code>max_client_queue</code> controls slow-client backpressure behavior.</li>
 <li><code>depth_levels</code> affects <code>DEPTH</code> message size and bandwidth; lower it on
   bandwidth-constrained deployments rather than expecting clients to request
-  fewer levels — there is no per-client <code>LEVELS=</code> override in CALF <code>1.0.0</code>.</li>
+  fewer levels: there is no per-client <code>LEVELS=</code> override in CALF <code>1.0.0</code>.</li>
 </ul>
 <p><strong>Example:</strong></p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a><span class="nt">market_data_gateway</span><span class="p">:</span>
@@ -11565,20 +11619,20 @@ it wants that it has no sequence position for.</p>
   receive <code>ERR|CODE=AUTH_REQUIRED</code>.</li>
 <li>Keep <code>SNAP</code> semantics explicit: it is a message type, not a subscribable
   channel; <code>TOP</code>, <code>STATE</code>, <code>INDEX</code>, <code>DEPTH</code>, and <code>CB</code> subscriptions
-  auto-trigger <code>SNAP</code> — <code>TRADE</code> and <code>AUCTION</code> never do.</li>
+  auto-trigger <code>SNAP</code>; <code>TRADE</code> and <code>AUCTION</code> never do.</li>
 <li>For a wildcard <code>TOP</code> subscription, do not call the per-symbol snapshot
-  builder with a literal <code>SYM="*"</code> — it has no meaningful per-symbol state
+  builder with a literal <code>SYM="*"</code>: it has no meaningful per-symbol state
   and will silently produce an empty snapshot. Iterate known symbols and send
   one real <code>SNAP</code> each.</li>
 <li>Enforce <code>SYM=*</code> constraints exactly (<code>STATE</code>, <code>TOP</code>, <code>TRADE</code>, <code>AUCTION</code>
-  only — never <code>INDEX</code>, <code>DEPTH</code>, or <code>CB</code>, and never when mixed with any of
+  only, never <code>INDEX</code>, <code>DEPTH</code>, or <code>CB</code>, and never when mixed with any of
   those three in the same <code>SUB</code>) and validate multi-value <code>SUB</code> as Cartesian
   stream requests.</li>
 <li><code>DEPTH</code> is a full-ladder replace per message, not a per-level diff like
   <code>MD</code>. Do not attempt incremental per-level patching on either the gateway
   or client side.</li>
 <li><code>CB</code> and <code>STATE</code> are emitted from the same underlying
-  <code>circuit_breaker.halt.*</code>/<code>circuit_breaker.resume.*</code> engine event — do not
+  <code>circuit_breaker.halt.*</code>/<code>circuit_breaker.resume.*</code> engine event: do not
   let <code>CB</code>'s richer detail leak into <code>STATE</code>'s field set, and do not let a
   <code>CB</code> normaliser failure suppress the <code>STATE</code> emission (or vice versa);
   both should be independent <code>_emit_stream_event</code> calls from the same handler.</li>
@@ -11589,7 +11643,7 @@ it wants that it has no sequence position for.</p>
 <li>Treat <code>RESUME</code> as single-stream only and validate <code>CH</code>, <code>SYM</code>, and
   <code>LASTSEQ</code> strictly.</li>
 <li>Bound replay by configured window and emit deterministic <code>REPLAY_MISS</code>
-  behavior when outside window — with a fresh <code>SNAP</code> only on the channels that
+  behavior when outside window, with a fresh <code>SNAP</code> only on the channels that
   have one (<code>TOP</code>/<code>STATE</code>/<code>INDEX</code>/<code>DEPTH</code>/<code>CB</code>), never on <code>TRADE</code>/<code>AUCTION</code>.</li>
 <li>Apply slow-client backpressure deterministically: queue overflow must produce
   <code>SLOW_CLIENT</code> and disconnect.</li>
@@ -11603,8 +11657,8 @@ it wants that it has no sequence position for.</p>
 <li><code>HELLO</code> is mandatory before any subscription command.</li>
 <li><code>SNAP</code> is a message type, not a subscribable channel.</li>
 <li>Sequence tracking is per <code>(CH, SYM)</code> stream.</li>
-<li><code>SYM=*</code> is valid for <code>STATE</code>, <code>TOP</code>, <code>TRADE</code>, and <code>AUCTION</code> subscriptions
-   — never for <code>INDEX</code>, <code>DEPTH</code>, or <code>CB</code>.</li>
+<li><code>SYM=*</code> is valid for <code>STATE</code>, <code>TOP</code>, <code>TRADE</code>, and <code>AUCTION</code> subscriptions,
+   never for <code>INDEX</code>, <code>DEPTH</code>, or <code>CB</code>.</li>
 <li>A wildcard <code>TOP</code> subscription never yields a <code>SNAP</code> with a literal
    <code>SYM=*</code>; it yields one real <code>SNAP</code> per known symbol.</li>
 <li>Replay resume is single-stream per <code>RESUME</code>; send one per stream.</li>
@@ -11613,36 +11667,36 @@ it wants that it has no sequence position for.</p>
    price level in isolation.</li>
 <li><code>WELCOME|CH_SUPPORTED=</code>, not <code>PROTO</code>, is how a client detects whether a
     gateway build supports <code>DEPTH</code>, <code>INDEX</code>, <code>AUCTION</code>, <code>CB</code>, or the <code>SYM=*</code>
-    wildcard extension — <code>PROTO=CALF1</code> does not change across CALF <code>1.0.0</code>.</li>
+    wildcard extension: <code>PROTO=CALF1</code> does not change across CALF <code>1.0.0</code>.</li>
 <li>Heartbeats and ping/pong are separate liveness mechanisms.</li>
 <li>A <code>SLOW_CLIENT</code> error indicates disconnect and reconnect is required.</li>
 <li>Protocol values and keys are uppercase by convention and should be emitted
     uppercase for interoperability.</li>
 <li><code>CB</code> is always emitted alongside <code>STATE</code> for the same halt/resume engine
-    event, never instead of it — a client that only wants the coarse
+    event, never instead of it: a client that only wants the coarse
     transition can ignore <code>CB</code> entirely and keep using <code>STATE</code> exactly as
     before this extension.</li>
 <li><code>AUCTION</code> fires exactly once per uncross, including when there was no
-    crossable interest — absence of <code>EQPX</code>/<code>IMBSIDE</code> signals "no cross" or
+    crossable interest: absence of <code>EQPX</code>/<code>IMBSIDE</code> signals "no cross" or
     "balanced," not a suppressed/missing event.</li>
 </ol>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <p><strong>In this book:</strong></p>
 <ul>
-<li><a href="../../part-4-writing-clients/040-the-spy-tools-calf/">CALF Protocol Spy (pm-calf-spy)</a> — read-only CLI for inspecting the live wire format</li>
-<li><a href="../../part-1-choosing-and-connecting/010-protocols-overview/">External Protocols Overview</a> — ALF/BALF/CALF/RALF at a glance</li>
+<li><a href="../../part-4-writing-clients/040-the-spy-tools-calf/">CALF Protocol Spy (pm-calf-spy)</a>: read-only CLI for inspecting the live wire format</li>
+<li><a href="../../part-1-choosing-and-connecting/010-protocols-overview/">External Protocols Overview</a>: ALF/BALF/CALF/RALF at a glance</li>
 </ul>
 <p><strong>Operator's Guide:</strong></p>
 <ul>
-<li><a href="../../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway/">Market Data Feed (CALF)</a> — operational guide and client examples</li>
-<li><a href="../../../operator-market/part-1-open-the-market/040-risk-controls/">Risk Controls</a> — circuit-breaker engine behavior behind the <code>CB</code> channel</li>
-<li><a href="../../../operator-market/part-1-open-the-market/030-sessions-and-scheduling/">Session Scheduling and Auctions</a> — auction uncross mechanics behind the <code>AUCTION</code> channel</li>
-<li><a href="../../../operator-market/part-2-measure-and-close/070-market-index/">Market Index</a> — the index levels behind the <code>INDEX</code> channel</li>
+<li><a href="../../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway/">Market Data Feed (CALF)</a>: operational guide and client examples</li>
+<li><a href="../../../operator-market/part-1-open-the-market/040-risk-controls/">Risk Controls</a>: circuit-breaker engine behavior behind the <code>CB</code> channel</li>
+<li><a href="../../../operator-market/part-1-open-the-market/030-sessions-and-scheduling/">Session Scheduling and Auctions</a>: auction uncross mechanics behind the <code>AUCTION</code> channel</li>
+<li><a href="../../../operator-market/part-2-measure-and-close/070-market-index/">Market Index</a>: the index levels behind the <code>INDEX</code> channel</li>
 </ul>
 <p><strong>Reference Manual:</strong></p>
 <ul>
-<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a> — where <code>pm-md-gwy</code> sits in the process model</li>
-<li><a href="../../../reference-manual/part-3-configuration/030-formal-specification/#63-market_data_gateway-pm-md-gwy-calf">Engine Config Specification</a> — <code>market_data_gateway</code> field law</li>
+<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a>: where <code>pm-md-gwy</code> sits in the process model</li>
+<li><a href="../../../reference-manual/part-3-configuration/030-formal-specification/#63-market_data_gateway-pm-md-gwy-calf">Engine Config Specification</a>: <code>market_data_gateway</code> field law</li>
 </ul>
 
 

@@ -25,7 +25,7 @@
       
       
       <link rel="icon" href="../../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../../../stylesheets/tabs-dropdown.css">
     
-    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -5783,6 +5783,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../050-the-mcp-server/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The MCP Server: AI Agents as Clients
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8876,8 +8904,8 @@
 <h2 id="what-this-tool-is">What this tool is<a class="headerlink" href="#what-this-tool-is" title="Permanent link">&para;</a></h2>
 <p><code>pm-calf-spy</code> is a read-only command-line client for <code>pm-md-gwy</code>. It opens
 one CALF TCP session, sends <code>HELLO</code> and <code>SUB</code> on your behalf, and prints
-every line the gateway sends back — <code>WELCOME</code>, <code>SNAP</code>, live data
-(<code>MD</code>/<code>TRADE</code>/<code>STATE</code>/<code>IDX</code>/<code>DEPTH</code>/<code>AUCTION</code>/<code>CB</code>), <code>HB</code>, and <code>ERR</code> — either
+every line the gateway sends back, <code>WELCOME</code>, <code>SNAP</code>, live data
+(<code>MD</code>/<code>TRADE</code>/<code>STATE</code>/<code>IDX</code>/<code>DEPTH</code>/<code>AUCTION</code>/<code>CB</code>), <code>HB</code>, and <code>ERR</code>, either
 as a colourised, human-readable log line or as one JSON object per line.</p>
 <pre class="mermaid"><code>flowchart LR
     G["pm-md-gwy\nTCP :5570"] --&gt;|"WELCOME / SNAP / MD / TRADE /\nSTATE / IDX / DEPTH / AUCTION / CB / HB / ERR"| S1["pm-calf-spy\n(terminal 1)"]
@@ -8886,12 +8914,12 @@ as a colourised, human-readable log line or as one JSON object per line.</p>
 actually send when X happens?" without writing a client or reading
 <code>docs/examples/calf/calf_subscriber.py</code>. It never places orders, never
 mutates exchange state, and it is safe to run any number of instances
-against the same gateway at once — <code>pm-md-gwy</code> accepts an arbitrary number
+against the same gateway at once: <code>pm-md-gwy</code> accepts an arbitrary number
 of concurrent TCP connections (up to <code>market_data_gateway.max_connections</code>),
 and each <code>pm-calf-spy</code> process has its own independent subscription set.</p>
 <h2 id="why-not-the-example-subscriber">Why not the example subscriber?<a class="headerlink" href="#why-not-the-example-subscriber" title="Permanent link">&para;</a></h2>
 <p><code>docs/examples/calf/calf_subscriber.py</code> (see
-<a href="../../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway/#run-the-bundled-examples">Market Data Feed — Python subscriber example</a>)
+<a href="../../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway/#run-the-bundled-examples">Market Data Feed: Python subscriber example</a>)
 is a <em>library-style</em> example meant to be read and adapted: it hard-codes a
 fixed channel set (<code>TOP</code>, <code>TRADE</code>, <code>STATE</code>, <code>DEPTH</code>, optionally <code>INDEX</code>) and
 formats output for a specific demo. <code>pm-calf-spy</code> is a <em>general-purpose
@@ -8951,7 +8979,7 @@ handshake to succeed, but you will not see any live data until it is.</p>
 <tr>
 <td><code>--channels</code></td>
 <td><code>*</code></td>
-<td>Comma-separated channels, e.g. <code>TOP,TRADE,CB</code>. <code>*</code> subscribes to every channel in <code>WELCOME\|CH_SUPPORTED=</code> (falling back to <code>TOP,TRADE,STATE</code> if that field is absent — see <a href="../../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway/#step-1-send-hello">pre-1.0.0 gateway note</a>)</td>
+<td>Comma-separated channels, e.g. <code>TOP,TRADE,CB</code>. <code>*</code> subscribes to every channel in <code>WELCOME\|CH_SUPPORTED=</code> (falling back to <code>TOP,TRADE,STATE</code> if that field is absent; see <a href="../../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway/#step-1-send-hello">pre-1.0.0 gateway note</a>)</td>
 </tr>
 <tr>
 <td><code>--symbols</code></td>
@@ -8961,13 +8989,13 @@ handshake to succeed, but you will not see any live data until it is.</p>
 <tr>
 <td><code>--resume</code></td>
 <td><em>(none)</em></td>
-<td>One-shot <code>CH:SYM:LASTSEQ:EPOCH</code>, e.g. <code>TRADE:AAPL:1042:3f9a01bc</code> — requests single-stream replay just after the handshake (sends <code>RESUME\|CH=..\|SYM=..\|LASTSEQ=..\|EPOCH=..</code>). <code>EPOCH</code> is the <code>WELCOME\|EPOCH=</code> of the gateway run <code>LASTSEQ</code> was seen on (shown on the spy's <code>WELCOME</code> line); a restarted gateway answers <code>REPLAY_MISS</code></td>
+<td>One-shot <code>CH:SYM:LASTSEQ:EPOCH</code>, e.g. <code>TRADE:AAPL:1042:3f9a01bc</code>: requests single-stream replay just after the handshake (sends <code>RESUME\|CH=..\|SYM=..\|LASTSEQ=..\|EPOCH=..</code>). <code>EPOCH</code> is the <code>WELCOME\|EPOCH=</code> of the gateway run <code>LASTSEQ</code> was seen on (shown on the spy's <code>WELCOME</code> line); a restarted gateway answers <code>REPLAY_MISS</code></td>
 </tr>
 </tbody>
 </table>
 <p><code>--channels</code>/<code>--symbols</code> are applied as a single <code>SUB</code> for the full
-Cartesian product. If a requested combination is invalid — <code>SYM=*</code> on a
-channel that rejects it (<code>INDEX</code>, <code>DEPTH</code>, <code>CB</code>), or an unknown symbol —
+Cartesian product. If a requested combination is invalid, <code>SYM=*</code> on a
+channel that rejects it (<code>INDEX</code>, <code>DEPTH</code>, <code>CB</code>), or an unknown symbol,
 the gateway's <code>ERR</code> line is printed like any other line rather than aborting
 the whole session, so you can see exactly what was rejected and why. Pass
 explicit symbols for <code>INDEX</code>/<code>DEPTH</code>/<code>CB</code> rather than relying on <code>*</code>.</p>
@@ -9009,7 +9037,7 @@ explicit symbols for <code>INDEX</code>/<code>DEPTH</code>/<code>CB</code> rathe
 </tbody>
 </table>
 <p><strong>Diagnostics:</strong> <code>--log-level</code>, <code>-v</code>/<code>--verbose</code>, <code>-q</code>/<code>--quiet</code>, <code>--version</code>,
-<code>--help</code> — same conventions as every other <code>pm-*</code> process (see
+<code>--help</code>, with the same conventions as every other <code>pm-*</code> process (see
 <a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/#environment-variables">Reference Manual → Environment variables</a>).</p>
 <h2 id="keeping-the-connection-alive">Keeping the connection alive<a class="headerlink" href="#keeping-the-connection-alive" title="Permanent link">&para;</a></h2>
 <p><code>pm-calf-spy</code> is purely a listener: after the initial <code>HELLO</code>/<code>SUB</code>
@@ -9017,7 +9045,7 @@ handshake it has nothing more to say. <strong>This is fine, and needs no help fr
 you.</strong> <code>pm-md-gwy</code>'s idle timer counts traffic in either direction, and the
 gateway's own heartbeats keep the session alive, so a receive-only client
 stays connected indefinitely without sending a thing (see
-<a href="../../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway/">Market Data Feed — Configuration</a>).</p>
+<a href="../../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway/">Market Data Feed: Configuration</a>).</p>
 <blockquote>
 <p>Earlier gateway builds advanced the idle timer only on <em>inbound</em> bytes, so
 a silent listener really was dropped every <code>idle_timeout_sec</code>. The
@@ -9026,7 +9054,7 @@ diagnostic convenience rather than a requirement.</p>
 </blockquote>
 <p><code>pm-calf-spy</code> still sends <code>PING</code> from a background thread every
 <code>--ping-interval</code> seconds (default <code>60</code>), and the gateway replies with a
-<code>PONG</code> (suppressed from the default view the same way <code>HB</code> is — pass
+<code>PONG</code> (suppressed from the default view the same way <code>HB</code> is: pass
 <code>--show-heartbeats</code> to see both). It is a useful explicit round-trip check
 that the session is genuinely alive rather than merely un-errored. Pass <code>0</code>
 to disable it.</p>
@@ -9057,7 +9085,7 @@ the rendering against the actual bytes:</p>
 <p><code>--format json</code> prints one JSON object per line for market-data records,
 straightforward to pipe into <code>jq</code>, log to a file, or feed into another
 program. It does <strong>not</strong> suppress the connect banner or the closing
-"connection closed" line — both still print to the same stdout stream in
+"connection closed" line; both still print to the same stdout stream in
 every <code>--format</code>, so a strict line-oriented JSON consumer (e.g. <code>jq -R</code>
 reading raw lines, or a <code>.jsonl</code> file written via shell redirection) will
 see one non-JSON line at the start and one at the end. The envelope fields (<code>CH</code>, <code>SYM</code>, <code>SEQ</code>) are lifted to top-level
@@ -9088,47 +9116,47 @@ filtering one firehose:</p>
 </code></pre></div>
 <p>None of these interfere with each other or with any other CALF client
 (a real trading bot, <code>calf_subscriber.py</code>, etc.) already connected to the
-same gateway — <code>pm-md-gwy</code> fans out independently per session.</p>
+same gateway: <code>pm-md-gwy</code> fans out independently per session.</p>
 <h2 id="connection-and-protocol-errors">Connection and protocol errors<a class="headerlink" href="#connection-and-protocol-errors" title="Permanent link">&para;</a></h2>
 <ul>
 <li>If the initial TCP connect fails (gateway not running, wrong host/port),
   <code>pm-calf-spy</code> prints <code>pm-calf-spy: could not connect to HOST:PORT: ...</code>
-  and exits <code>1</code> — no retry loop.</li>
+  and exits <code>1</code>, no retry loop.</li>
 <li>If the gateway rejects the handshake itself (<code>ERR|CODE=AUTH_REQUIRED</code> in
-  reply to <code>HELLO</code> — e.g. a <code>--client-name</code> over 32 characters), the spy
+  reply to <code>HELLO</code>: e.g. a <code>--client-name</code> over 32 characters), the spy
   prints <code>pm-calf-spy: gateway rejected HELLO: AUTH_REQUIRED ...</code> and exits
   <code>1</code>.</li>
 <li>If the connection closes before any reply to <code>HELLO</code>, the spy reports
-  <code>connection closed before WELCOME (is the gateway at max_connections?)</code> —
+  <code>connection closed before WELCOME (is the gateway at max_connections?)</code>:
   a gateway at <code>market_data_gateway.max_connections</code> accepts a connection and
   closes it without a line.</li>
 <li>Once connected, any <code>ERR</code> the gateway sends in response to <code>SUB</code> (bad
   channel, bad symbol, wildcard misuse, subscription limit) is printed like
-  any other line — the session stays open so you can see the rejection
+  any other line: the session stays open so you can see the rejection
   and keep watching whatever subscriptions <em>did</em> succeed.</li>
 <li>If the gateway ends the session (<code>EXIT|REASON=idle_timeout</code>, after writes
   to the spy stopped succeeding; or <code>ERR|CODE=SLOW_CLIENT</code>), the line is
   printed and the spy exits once the gateway closes the socket.</li>
-<li>Ctrl-C (or reaching <code>--count</code>) ends the session with <code>EXIT</code> — the gateway
-  flushes and closes — and prints <code>pm-calf-spy: connection closed.</code></li>
+<li>Ctrl-C (or reaching <code>--count</code>) ends the session with <code>EXIT</code> (the gateway
+  flushes and closes) and prints <code>pm-calf-spy: connection closed.</code></li>
 </ul>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <p><strong>In this book:</strong></p>
 <ul>
-<li><a href="../../part-2-specifications/030-calf/">Appendix — CALF Protocol</a> — normative wire format, full field tables, sequencing rules</li>
-<li><a href="../040-the-spy-tools/">Drop-Copy Spy (pm-dc-spy)</a> — the analogous inspection tool for the per-participant fill feed</li>
+<li><a href="../../part-2-specifications/030-calf/">Appendix: CALF Protocol</a>: normative wire format, full field tables, sequencing rules</li>
+<li><a href="../040-the-spy-tools/">Drop-Copy Spy (pm-dc-spy)</a>: the analogous inspection tool for the per-participant fill feed</li>
 </ul>
 <p><strong>Operator's Guide:</strong></p>
 <ul>
-<li><a href="../../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway/">Market Data Feed (CALF)</a> — operational guide, wire examples, and the Python/C example subscribers</li>
+<li><a href="../../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway/">Market Data Feed (CALF)</a>: operational guide, wire examples, and the Python/C example subscribers</li>
 </ul>
 <p><strong>Reference Manual:</strong></p>
 <ul>
-<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a> — where <code>pm-calf-spy</code> sits in the process model</li>
+<li><a href="../../../reference-manual/part-1-command-line/010-processes-environment-and-ports/">Processes, Environment, and Ports</a>: where <code>pm-calf-spy</code> sits in the process model</li>
 </ul>
 <p><strong>Training Guide:</strong></p>
 <ul>
-<li><a href="../../../training-guide/230-calf/">CALF Market-Data Gateway Protocol Training</a> — hands-on exercises using <code>nc</code> and the example subscribers</li>
+<li><a href="../../../training-guide/230-calf/">CALF Market-Data Gateway Protocol Training</a>: hands-on exercises using <code>nc</code> and the example subscribers</li>
 </ul>
 
 
