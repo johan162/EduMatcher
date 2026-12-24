@@ -165,13 +165,15 @@ Each row shows, per symbol: `open_price`, `high_price`, `low_price`,
 
 ## What gets recorded
 
-`pm-stats` writes to four tables (see
+These four tables of `stats.db` hold what this chapter used (see
 [Statistics and Reporting](../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md)
-for the full column reference):
+for the full column reference). Others hold the index levels of
+[chapter 26](250-index.md), the instruments' tick sizes and any gaps in the
+feed:
 
 | Table | Stored Fields |
 |-------|--------------|
-| `trade_log` | `ts`, `trade_id`, `symbol`, `price`, `quantity`, `buy_gateway_id`, `sell_gateway_id`: one row per trade, no aggregation |
+| `trade_log` | `ts`, `trade_id`, `symbol`, `price`, `quantity`, `aggressor_side`, `buy_gateway_id`, `sell_gateway_id`: one row per trade, no aggregation |
 | `price_snapshots` | `ts`, `symbol`, `mid_price`, `best_bid`, `best_ask`, `pct_change`: periodic intraday snapshots at `--snapshot-interval` (default 15 min) |
 | `daily_stats` | `date`, `symbol`, `open/high/low/close_price`, `volume`, `trade_count`, `vwap`, plus open/close bid-ask and largest-trade fields: one row per symbol per day |
 | `order_events` | Per-gateway private order lifecycle events (`ACK`, `FILL`, `AMEND`, `CANCEL`, etc.): see `pm-stats-cli order-events` |

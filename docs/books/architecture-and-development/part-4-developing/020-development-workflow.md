@@ -10,7 +10,7 @@
     - How to run a web application on your own machine, with hot reload, against
       the exchange running in containers — and why that works without any
       configuration
-    - Exactly what each of the seven applications needs from a running backend:
+    - Exactly what each of the eight applications needs from a running backend:
       which ports, which files, which credentials
     - Which of the three loops to reach for, given the change you are making
     - The handful of things that will waste an afternoon if you do not know them
@@ -59,7 +59,7 @@ Everything below assumes this has been done once.
 ```bash
 cd deployment/docker
 make build            # backend image, from a wheel built from your checkout
-make up-all           # the exchange and six GUIs; builds any missing GUI image
+make up-all           # the exchange and seven GUIs; builds any missing GUI image
 ```
 
 The first run is slow (every GUI image runs `npm ci` and a Vite build) and needs
@@ -94,7 +94,7 @@ builds an image that does not exist yet, so an image tagged
 is in the working tree, not in the image, and nothing warns you.
 
 The reason it is not simply `--build` by default: that re-evaluates seven build
-contexts on every start (the six GUIs plus the backend), which turns a
+contexts on every start (the seven GUIs plus the backend), which turns a
 three-second start into a multi-minute one. Building is a separate decision
 from starting.
 
@@ -112,7 +112,7 @@ make up-all BUILD=1 GUI=terminal-gui
 make up-all BUILD=1                  # all six
 ```
 
-`make build-guis` with no `GUI=` rebuilds all six. It builds through
+`make build-guis` with no `GUI=` rebuilds all of them. It builds through
 `compose.yaml -f compose.guis.yaml -f compose.config-gui.yaml`, so config-gui
 is always buildable here whether or not you start it with `CONFIG_GUI=1`.
 

@@ -22,14 +22,15 @@ The 30 chapters (00–29) form **one sequence**. Each chapter's
 *Prerequisites* section names what it needs, and for almost every chapter that
 is everything before it: later exercises reuse the configuration, the
 processes and the orders that earlier ones set up. Work through the chapters
-in order and stop when you have covered what you need: [Choose your path](#choose-your-path) below shows where. Three chapters can be
+in order and stop when you have covered what you need;
+[Choose your path](#choose-your-path) below shows where. Three chapters can be
 taken early:
 
 - **18: Exchange Observer Processes** needs only chapters 00–03. Taking it
   straight after chapter 03 gives you the viewers and monitors for every
   later chapter.
 - **26: Market Index** needs only chapters 00–03 (plus `pm-stats` from
-  chapter 15 for Exercise 9).
+  chapter 15 for Exercises 8 and 9).
 - **29: IPO Valuation** needs only chapter 00 for its first six exercises;
   the last two also need 00–03 and 07.
 

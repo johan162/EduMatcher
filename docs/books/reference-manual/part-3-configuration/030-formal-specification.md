@@ -124,6 +124,8 @@ sessions_enabled:           ? Bool = true
 enforce_collars:            ? Bool = true
 enforce_circuit_breakers:   ? Bool = true
 require_mm_seed_quotes:     ? Bool = true
+simulation:                 ? Bool = false                     # announced in system.startup; matching is unchanged
+time_scale:                 ? Int = 1  ∈ >= 1                  # divides the circuit-breaker durations at compile time
 auction_indicative_interval_sec: ? Float = 1.0  ∈ > 0
 engine_tuning:               ? EngineTuningSpec
 mm_obligation_defaults:     ? MMObligationDefaultsSpec
@@ -395,8 +397,8 @@ auditable as a requirement.
 An order breaching `max_order_qty` is rejected with reject code
 `MAX_ORDER_QTY`; one breaching `max_order_value` (`quantity × price`, in
 display money) with `MAX_ORDER_VALUE`. `max_order_value` is **not** evaluated
-for an order that carries no price on the wire (MARKET, IOC): the same orders
-the collar's price bands already skip. Both caps are re-checked on `order.amend`
+for an order that carries no price (`MARKET`, `STOP`, `TRAILING_STOP`): the
+same orders the collar's price bands skip. Both caps are re-checked on `order.amend`
 against the amended quantity and price, so the control cannot be bypassed by
 entering small and amending up.
 
@@ -531,6 +533,8 @@ Unlike most sections, an unrecognised key under `participant_defaults` is **reje
 | `enforce_collars` | `Bool` | – | `true` | global collar enforcement toggle |
 | `enforce_circuit_breakers` | `Bool` | – | `true` | global circuit-breaker enforcement toggle |
 | `require_mm_seed_quotes` | `Bool` | – | `true` | when `true`, CV3 applies; when `false`, a `MARKET_MAKER` gateway may exist with no `market_maker_quotes` entries, for a genuinely empty book at startup |
+| `simulation` | `Bool` | – | `false` | marks the deployment as a simulation; announced in `system.startup`, no effect on matching |
+| `time_scale` | `Int` | – | `1` | `>= 1`; above `1` it needs `simulation: true` (`S136`). Compiling divides every circuit-breaker duration by it; `pm-config-deploy --time-scale` replaces it |
 
 > NOTE: `sessions_enabled` default: the engine loader applies `true` when the key
 > is omitted from a *present* file. (A completely absent config file runs
@@ -796,7 +800,7 @@ schema tree (§3).
 | `audit_db` | `Path` | – | resolved `audit_index.db` | `~` expanded. Read-only; only `GET /admin/orders/{order_id}/audit` uses it, and that endpoint returns 503 when the file is absent |
 | `clearing_db` | `Path` | – | resolved `clearing.db` | `~` expanded. Read-only; supplies the session/MTD/YTD realized P&L on `GET /positions`, which report `null` when the file is absent, and every `/clearing` route, which answers `503 CLEARING_DB` then |
 | `eod_db` | `Path` | – | resolved `eod.db` | `~` expanded. Read-only; `pm-eod`'s ledger for `/clearing/settlements` and `/clearing/balances` (absent: they answer `eod_db_available: false`; unreadable: `503 EOD_DB`). The roster with the opening balances is `ref_data/roster.yaml` in the same directory |
-| `audit_collections` | `List<AuditCollectionSpec>` | – | one collection `default`: the data directory | At least one entry when present; ids are 1-32 letters, digits, `_` or `-` and unique. Each `path` (relative paths resolve in the data directory) holds an `audit.log` and its `audit/` parts and archives, read read-only by the Audit GUI routes, which name a collection by id, never by path |
+| `audit_collections` | `List<AuditCollectionSpec>` | – | one collection `default`: the data directory | At least one entry when present; ids are 1-32 letters, digits, `_` or `-` and unique. Each `path` (relative paths resolve in the data directory) holds an `audit.log` and its `audit/` parts and archives. The Audit GUI routes open them read-only and name a collection by id, never by path |
 | `order_retention_sec` | `Int` | – | `3600` | `>= 0`. Seconds a terminal order stays in the in-memory cache; `0` disables eviction |
 | `market_data_cache_sec` | `Int` | – | `60` | `>= 0`. TTL for cached market-data reads served by this instance |
 | `engine_pull_addr` | `Str` | – | `tcp://<engine host>:5555` | ZeroMQ endpoint the gateway sends orders to; `<engine host>` is `EDUMATCHER_ENGINE_HOST` (default `127.0.0.1`). Not validated; normally left unset |

@@ -29,8 +29,9 @@ You will practice:
 
 ## Prerequisites
 
-- Chapters 01–25 completed. This chapter generates its own configuration;
-  stop the processes of chapter 25 first.
+- Chapters 00–03 completed, and [chapter 15](150-statistics-reporting.md) for
+  Exercises 8 and 9. This chapter generates its own configuration; stop the
+  processes of the previous chapter first.
 - Every constituent symbol must have `outstanding_shares` set in `symbols:`.
 - For Exercise 8 (level/EOD queries via `pm-stats-cli`), `pm-stats` must
   also be running (see [Chapter 15](150-statistics-reporting.md)): it needs to
@@ -193,10 +194,11 @@ Connect your TRADER01 gateway and run the `INDEX` command:
 [TRADER01]> INDEX
 ```
 
-`pm-index` publishes a level when a constituent trades (and once at the end of
-the day), not on a timer. Until the first trade, `INDEX` answers
-`No index data received yet. Is pm-index running?`: that does not mean
-`pm-index` is down. Come back to this exercise's output after Exercise 4's first
+`pm-index` publishes a level when it starts, when a constituent trades, when you
+change the index and once at the end of the day, not on a timer. A console
+usually misses the first one, because its connection to `pm-index` is not up
+yet. Until the first trade, `INDEX` then answers `No index data received yet. Is pm-index running?`: that does
+not mean `pm-index` is down. Come back to this exercise's output after Exercise 4's first
 trade. Expected response (close to 1000, because the market maker quotes
 around the seeded reference prices the index started from):
 
@@ -215,8 +217,8 @@ Fields shown:
 | O / H / L | Day open, high, low (empty before continuous trading begins) |
 | Session state | Current engine session state |
 
-The `INDEX` command works in `pm-alf-console` under any authenticated gateway
-role (TRADER, ADMIN, or read-only). The separate `pm-admin` operator console
+The `INDEX` command works in `pm-alf-console` for every role (`TRADER`,
+`MARKET_MAKER` or `ADMIN`). The separate `pm-admin` operator console
 has no `INDEX` command (`Unknown command 'INDEX'`); use
 `pm-alf-console --id OPS01` when you want it as the operator. It prints only
 the **most recent** index update this console has received, as a single line,
@@ -342,7 +344,7 @@ aggregate cap is 2 000. With a divisor of 2 the level is 1 000.
 3. What has to happen in the market for the level to stay at 1 000 after
    the next trade?
 
-??? success "Answers"
+!!! tip "Answers"
     1. 200 × 5.00 + 100 × 10.00 = 2 000. The cap is unchanged, so the
        divisor stays at 2 and the level at 1 000.
     2. 200 × 10.00 + 100 × 10.00 = 3 000, so the level jumps to 1 500, a
@@ -580,8 +582,8 @@ pm-index --reset
 
 Both indices start at their base value (`pm-index -v` prints
 `index ready index_id=EDU100 … level=1000.0` and
-`index ready index_id=TECH2 … level=500.0`), but nothing is published until a
-constituent trades. Make two trades in MSFT a few seconds apart (re-quote
+`index ready index_id=TECH2 … level=500.0`). After that first update nothing
+more is published until a constituent trades. Make two trades in MSFT a few seconds apart (re-quote
 `MM01` if its quote has gone; `TECH2` publishes at most every 2 seconds, so the
 first trade right after the restart may only reach `EDU100`), then run
 `INDEX` in the TRADER terminal:
@@ -689,7 +691,7 @@ day. Exact timestamp bounds on the history request are inclusive.
 | Intraday level snapshots | `pm-stats-cli index-snapshots --index-id ID` |
 | Daily OHLC (EOD) rollup | `pm-stats-cli index-daily [--index-id ID]` |
 | List indices seen by pm-stats | `pm-stats-cli index-ids` |
-| CSV export (structural events) | `pm-index-cli --config … events --format csv > out.csv` |
+| CSV export (structural events) | `pm-index-cli --config … --format csv events > out.csv` |
 | CSV export (daily OHLC) | `pm-stats-cli --format csv index-daily > out.csv` |
 
  
@@ -708,12 +710,13 @@ not apply a split, however carefully it adjusts its divisor?
 
 **Operator's Guide:**
 
-- Market Index, Operator's Guide, full reference for config fields, formulas, and history record types
-- Index Admin CLI: full `pm-index-admin-cli` subcommand reference, `--dry-run`, and confirmation-prompt behaviour
-- pm-index-cli reference: `events`/`indices` subcommands, column descriptions, and output-format options
-- Statistics and Reporting: `pm-stats-cli index-daily` / `index-snapshots` / `index-ids` reference
-- Engine Configuration: `indices:` YAML field reference
+- [Market Index](../operator-market/part-2-measure-and-close/070-market-index.md): config fields, formulas and history record types
+- [Index Administration](../operator-market/part-2-measure-and-close/080-index-administration.md): every `pm-index-admin-cli` subcommand, `--dry-run` and the confirmation prompt
+- [Statistics and Reporting](../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md): `pm-stats-cli index-daily`, `index-snapshots` and `index-ids`
 
 **Reference Manual:**
 
-- Process Reference, pm-index, socket layout and message types
+- [`pm-index`](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-index-index-calculation-process), [`pm-index-cli`](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-index-cli-index-structuralaudit-history-query-tool): options, sockets and output formats
+- [Configuration Schema](../reference-manual/part-3-configuration/010-schema-and-process-blocks.md): the `indices:` fields
+
+**Next:** [27 — ALF TCP Gateway](260-alf-gwy.md)

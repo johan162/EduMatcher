@@ -1174,7 +1174,7 @@ with ExchangeCommandClient("GW_ADMIN") as client:
 | `book_depth(symbol)`            | symbol                        | Any connected GW | `book.snapshot_request`           | `book.{SYMBOL}`                            |
 | `order_list(target)` / `orders_reply(target)` | target GW ID  | Any connected GW | `order.orders_request`            | `order.orders.{target}`                    |
 | `price_level_orders(sym, price?)` | symbol, optional price      | **ADMIN**         | `order.price_level_orders_request` | `order.price_level_orders.{GW}`           |
-| `symbol_list()` / `tick_decimals(symbol)` |: / symbol      | Any connected GW | `system.symbols_request`          | `system.symbols.{GW}`                      |
+| `symbol_list()` / `tick_decimals(symbol)` | — / symbol      | Any connected GW | `system.symbols_request`          | `system.symbols.{GW}`                      |
 | `session_advance(state)`        | target state string           | Any connected GW | `session.transition`              | `session.transition_ack.{GW}`              |
 | `session_status()`              | —                             | Any connected GW | `system.session_state_request`    | `system.session_status.{GW}`               |
 | `session_schedule()`            | —                             | Any connected GW | `system.session_schedule_request` | `system.session_schedule.{GW}`             |
@@ -1189,7 +1189,7 @@ with ExchangeCommandClient("GW_ADMIN") as client:
 | `kill_switch_global(note?)`     | optional note                 | **ADMIN**        | `risk.kill_switch_global`         | `risk.kill_switch_global_ack.{GW}`         |
 | `reference_reload()`            | —                             | **ADMIN**        | `system.reference_reload`         | `system.reference_reload_ack.{GW}`         |
 | `quote_bootstrap(target, symbol?)` | target GW ID, optional symbol | Any connected GW | `system.quote_bootstrap_request` | `system.quote_bootstrap.{target}`        |
-| `index_history(index, from, to, types?)` | index ID, time range, optional type filter |: (no auth on `pm-index`'s socket) | `index.history_request` | `index.history.{GW}` |
+| `index_history(index, from, to, types?)` | index ID, time range, optional type filter | — (no auth on `pm-index`'s socket) | `index.history_request` | `index.history.{GW}` |
 | `index_corp_action(index, action, symbol, ...)` | index ID, action, symbol, action params | — | `index.corp_action` | `index.corp_action_ack.{GW}` |
 | `index_delist(index, symbol)`   | index ID, symbol              | —                | `index.constituent_change`        | `index.constituent_change_ack.{GW}`        |
 | `index_add_constituent(index, symbol, shares, price)` | index ID, symbol, shares, price | — | `index.constituent_change` | `index.constituent_change_ack.{GW}` |

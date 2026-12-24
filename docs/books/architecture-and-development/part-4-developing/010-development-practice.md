@@ -379,26 +379,27 @@ poetry run pm-stats
 poetry run pm-clearing
 ```
 
-An easier way to start all basic exchange processes is to use the admin command `pm-opctl-cli` (OPerationall Control Client)
+An easier way to start all basic exchange processes is `pm-opctl-cli`
+(operational control CLI):
 
 ```
 pm-opctl-cli start
 ```
 
-to then check all processes are running
+Check that all processes are running:
 
 ```
 pm-opctl-cli list
 ```
 
-and finally to stop all processes
+Stop them all again:
 
 ```
 pm-opctl-cli stop
 ```
 
 
-#### Start obersvers
+#### Start observers
 
 ```bash
 # Terminal 9 — live order book

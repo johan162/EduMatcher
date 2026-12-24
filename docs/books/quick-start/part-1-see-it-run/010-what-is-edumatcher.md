@@ -12,8 +12,8 @@
 
 ## A working exchange, built for learning
 
-MarketSim is an educational simulation of a stock exchange that really works. It has a
-matching engine, order books, a trading day with opening and closing
+MarketSim is an educational simulation of a stock exchange that really works.
+It has a matching engine, order books, a trading day with opening and closing
 auctions, market makers, risk controls, statistics, profit-and-loss tracking,
 an audit trail, external gateways and market-data feeds, monitoring tools and
 automated trading bots. Its architecture and behavior stay close to those of
@@ -30,8 +30,8 @@ That makes it useful for three kinds of learning:
   feeds, logging and recovery are separated in a system of cooperating
   processes.
 
-Some things are deliberately simplyfied so that they do
-not get in the way of learning: authentication is minimal, there is no member
+Some things are deliberately simplified so that they do not get in the way of
+learning: authentication is minimal, there is no member
 or user hierarchy, and there is no failover system or other fault tolerance.
 The Reference Manual's
 [Known Limitations](../../reference-manual/90-backmatter/020-known-limitations.md)
@@ -39,18 +39,19 @@ lists the rest. EduMatcher is for teaching and experimenting: **never use it
 for real money**.
 
 !!! note "MarketSim vs. EduMatcher"
-    *MarketSim* refers to the entire system with simulation. *EduMatcher* refers to 
-    the the core matching engine and exchange part of the system.
+    *MarketSim* is the name of the whole system, the simulation included.
+    *EduMatcher* is the exchange inside it: the matching engine and the
+    `pm-*` programs around it.
 
 !!! tip "The documentation is large; your first steps should not be"
-    EduMatcher covers a whole exchange, so its documentation is large, 12 books in fact. You do
-    not need most of it to begin. One process, one symbol and two orders are
+    EduMatcher covers a whole exchange, so its documentation is large: twelve
+    books. You do not need most of it to begin. One process, one symbol and two orders are
     enough for a first trade, and that is where this guide takes you next.
 
 ## Two ways to use it
 
-You can run MarketSim/EduMatcher in two ways. Both are the same exchange underneath;
-what differs is who else is trading.
+You can run it in two ways. Both are the same exchange underneath; what
+differs is who else is trading.
 
 | | **The exchange** | **The market simulation** |
 |---|---|---|
@@ -82,7 +83,8 @@ browser displays. The container installation in the next chapter starts all
 of them for you with one command.
 
 Why split it up this way? Real exchanges do, for the same reasons: each part
-can fail, restart or be replaced without stopping the others, and the engine, the part that must be correct and fast, stays small. The Architecture and
+can fail, restart or be replaced without stopping the others, and the engine,
+the part that must be correct and fast, stays small. The Architecture and
 Developer Guide tells that story in
 [Architecture](../../architecture-and-development/part-1-architecture/010-architecture-overview.md).
 

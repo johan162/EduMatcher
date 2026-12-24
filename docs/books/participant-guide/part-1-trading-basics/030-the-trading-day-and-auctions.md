@@ -49,7 +49,7 @@ This structure exists because:
 | `OPENING_AUCTION` | Yes | No | + `TIF=ATO` (At-The-Open) |
 | `CONTINUOUS` | Yes | Yes | All types including MARKET, FOK, IOC |
 | `CLOSING_AUCTION` | Yes | No | + `TIF=ATC` (At-The-Close) |
-| `CLOSED` | No | No |: all orders rejected |
+| `CLOSED` | No | No | None: every order is rejected |
 
 
 
@@ -191,6 +191,7 @@ lower price: see [Session Scheduling → Equilibrium Price](../../operator-marke
 Here surplus happens to be tied too, so the lower price decides directly.)
 
 All crossable orders execute at $149.80:
+
 - GW01's ATO 500-share buy fills **in full**: the only buy order willing to
   pay $149.80 or more.
 - GW03's 400-share sell fills **in full**: its $149.50 limit is the better
@@ -253,6 +254,7 @@ The closing auction works exactly like the opening auction, but for the end of
 the day. The `TIF=ATC` (At-The-Close) order type is only valid in this phase.
 
 The closing price is particularly important because:
+
 - **Index rebalancing**: index funds must buy/sell to match new index weights
   at the close, generating predictable large order flow.
 - **Fund NAV calculation**: mutual funds value their portfolios at the

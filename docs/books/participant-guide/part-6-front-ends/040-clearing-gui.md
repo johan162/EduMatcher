@@ -438,7 +438,7 @@ settlement. See [Your End-of-Day Statement](../part-5-positions-and-results/020-
 | The GUI says | Cause | Check |
 |---|---|---|
 | *Cannot reach the API gateway* / top bar *API unreachable* | `pm-api-gwy` down, or the proxy target wrong | `API_PROXY_TARGET`; `curl http://<gateway>:8080/api/v1/healthz` |
-| *Gateway reached, but the engine did not answer* (login) | `pm-engine` not running | `pm-opctl-cli status` |
+| *Gateway reached, but the engine did not answer* (login) | `pm-engine` not running | `pm-opctl-cli list` |
 | `CLEARING_DB: … unavailable: not found` | `clearing_db` points at no file | the gateway's `clearing_db`; `pm-clearing-cli health --extended` |
 | `CLEARING_DB: … database is locked` | a read waited out a long write | usually transient; retry |
 | `EOD_DB: … unavailable` | unreadable `eod.db` or malformed roster | `pm-eod status`; the gateway log names the roster line. A missing `eod.db` before the first run is *No EOD run yet*, not an error |
@@ -448,7 +448,7 @@ settlement. See [Your End-of-Day Statement](../part-5-positions-and-results/020-
 | *No new clearing write for at least N s* | no trades during continuous trading, or `pm-clearing` not writing | Health's process line; `pm-clearing-cli health` |
 | *The last EOD run … ended failed* | `pm-eod` failed for that day | EOD Settlement's run steps; `pm-eod status` |
 | *Trading day … is closed but not settled* | `pm-eod` has not run yet for the day | normal just after close; otherwise check the scheduler and `pm-eod` |
-| Times end in *UTC*; phase *unknown* | `GET /api/v1/session` failed: the engine did not answer | `pm-opctl-cli status` |
+| Times end in *UTC*; phase *unknown* | `GET /api/v1/session` failed: the engine did not answer | `pm-opctl-cli list` |
 | *The replay ends at …, but clearing's daily row holds …* | the stored position disagrees with a replay of its own trades | rebuild into a new file and compare: `pm-clearing-cli rebuild --from-audit DATA_DIR --output NEW.db` |
 
 The gateway logs every unreadable store as a WARNING (`clearing: cannot read

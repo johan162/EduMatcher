@@ -94,7 +94,7 @@ ls "$EX/news"          # the four scenarios: chip-race, earnings-surprise, rumou
 
 (In the container shell `python` is the right interpreter; in a Poetry checkout
 use `poetry run python`; with `pipx` use
-`~/.local/pipx/venvs/edumatcher/bin/python`.)
+`"$(pipx environment --value PIPX_LOCAL_VENVS)/edumatcher/bin/python"`.)
 
 Restart `pm-engine` (and reopen the market in a moment), then start the gateway the AI traders log on through,
 the market model, and a market maker for all 150 symbols that quotes around

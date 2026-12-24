@@ -113,8 +113,8 @@ end of this guide gives a reading path for each role.
 - `~/.edumatcher` means the folder `.edumatcher` in your home directory
   (`~` is short for your home directory, for example `/home/anna` or
   `/Users/anna`).
-- Every command and output in this book was run on a fresh installation of
-  release 0.92.0. If something differs on yours, see
+- Every command in this book was run on a fresh installation before release
+  1.0.0. If something differs on yours, see
   [When Something Does Not Work](../90-backmatter/020-when-something-does-not-work.md),
   which also says how to report it.
 

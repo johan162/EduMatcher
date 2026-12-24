@@ -651,8 +651,8 @@ nanosecond the uncross runs, the last order in (placed with full sight of the
 book, too late for anyone to react) is strictly advantaged. This is why real
 venues randomise the end of a call phase.
 
-ACE Is modelled after the Deusche Börse Xetra. The mechanism is publically described 
-in [Market Model for the Trading Venue Deutsche Börse Xetra](https://www.cashmarket.deutsche-boerse.com/resource/blob/4942824/7f80f5406aab402eb2e5e2436ce0821a/data/T7_Release_14.1_-_Market_Model%20_Xetra.pdf)
+ACE is modelled on Deutsche Börse's Xetra, which describes the mechanism in its
+public [Market Model for the Trading Venue Deutsche Börse Xetra](https://www.cashmarket.deutsche-boerse.com/resource/blob/4942824/7f80f5406aab402eb2e5e2436ce0821a/data/T7_Release_14.1_-_Market_Model%20_Xetra.pdf).
 
 It has two independent halves.
 
@@ -1583,8 +1583,8 @@ quantity that SMP would skip or cancel does not count as eligible liquidity:
    have resolved it: `CANCEL_RESTING`/`CANCEL_BOTH` cancel the conflicting
    resting orders; `CANCEL_AGGRESSOR`/`CANCEL_BOTH` cancel the FOK itself,
 and the FOK is finalised as `CANCELLED` (`SELF_MATCH_PREVENTED`) only for
-   `CANCEL_AGGRESSOR`/`CANCEL_BOTH` with a same-gateway conflict; otherwise (
-including `CANCEL_RESTING`, and a genuine shortfall with no same-gateway
+   `CANCEL_AGGRESSOR`/`CANCEL_BOTH` with a same-gateway conflict; otherwise
+(including `CANCEL_RESTING`, and a genuine shortfall with no same-gateway
    liquidity involved) it is `REJECTED`.
 3. Only if eligible liquidity is sufficient does the FOK proceed into the
    normal sweep, which then also enforces SMP level by level as above (a

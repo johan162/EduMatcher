@@ -132,7 +132,7 @@ price fits. Your orders keep resting throughout. Auction prices never trip the
 breaker themselves.
 
 !!! tip "Use the halt"
-    A halt is time to think, not just a pause. Check the news, look at the
+    Use a halt to think. Check the news, look at the
     book, and cancel or re-price resting orders you no longer want filled at
     the reopening. A limit order placed during the halt takes part in the
     reopening auction.

@@ -26,15 +26,15 @@ The first question is whether you want to **run** EduMatcher or **change** it.
 
 | Mode | Best for | Needs on your machine | What you get | Command style |
 |---|---|---|---|---|
-| **Containers, one command** | Running a venue: classroom, demo, self-study | Podman or Docker | The exchange **and** all seven web GUIs | `./edumatcher.sh start` |
+| **Containers, one command** | Running a venue: classroom, demo, self-study | Podman or Docker | The exchange **and** all eight web GUIs | `./edumatcher.sh start` |
 | **Containers from source** | Changing the code and seeing it run as a system | Podman/Docker, Poetry, Node | The same, built from your checkout | `make up-all` |
 | **VM bootstrap** | Workshops where host setup must stay untouched | Multipass, `curl` | Backend inside a Multipass VM | `multipass shell ems` |
 | **pipx** | Students running processes by hand, one per terminal | Python 3.14, `pipx` | `pm-*` commands on your PATH | `pm-engine` |
-| **pipx + GUI containers** | Running the exchange natively but still wanting the browser applications | Python 3.14, `pipx`, Podman or Docker | The pipx exchange, plus the seven web GUIs as ready-built containers | `./edumatcher.sh start` |
+| **pipx + GUI containers** | Running the exchange natively but still wanting the browser applications | Python 3.14, `pipx`, Podman or Docker | The pipx exchange, plus the eight web GUIs as ready-built containers | `./edumatcher.sh start` |
 | **Poetry checkout** | Developing, running the test suite | Python 3.14, Poetry | Repository plus dev dependencies | `poetry run pm-engine` |
 
 The container modes give you the whole system (engine, gateways, REST API and
-the seven browser applications) with one command. The pipx and Poetry modes
+the eight browser applications) with one command. The pipx and Poetry modes
 give you the individual processes to start yourself, which is what the rest of
 this guide assumes when it shows a bare `pm-*` command. In Poetry mode, prefix
 those commands with `poetry run`. The browser applications are not part of
@@ -78,7 +78,7 @@ curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment
 
 Then open <http://localhost:8090>.
 
-That starts a complete exchange plus seven web applications, from images built
+That starts a complete exchange plus eight web applications, from images built
 and published by the project. Nothing is compiled on your machine: no Python,
 no Node, no checkout. The only requirement is Podman or Docker.
 
@@ -102,7 +102,7 @@ no Node, no checkout. The only requirement is Podman or Docker.
    `.env.example` **from that release's tag**, so the files and the images
    always come from one commit.
 4. Writes `.env`, creating `data/` and `config/` beside it.
-5. Pulls the eight images (the exchange and the seven web GUIs) and starts them.
+5. Pulls the nine images (the exchange and the eight web GUIs) and starts them.
 
 Step 3 is worth noting: the support files come from the release tag being
 installed, not from a branch, so the compose file and the images can never
@@ -112,7 +112,7 @@ describe different systems.
 
 | Option | Default | Effect |
 |---|---|---|
-| `--version X.Y.Z` | newest release | Install one specific release. All eight images carry this tag, so it pins the whole system |
+| `--version X.Y.Z` | newest release | Install one specific release. All nine images carry this tag, so it pins the whole system |
 | `--config NAME` | `s10-basic` | Deploy a bundled example configuration |
 | `--config FILE` | — | ...or a path to an `engine_config.yaml` of your own |
 | `--dir PATH` | `~/.edumatcher` | Where to install |
@@ -127,7 +127,7 @@ Because the script is read from a pipe, options need `bash -s --` so that the
 shell hands them to the script rather than consuming them itself:
 
 ```bash
-curl -fsSL .../install.sh | bash -s -- --config s10-nominal --version 1.0.0rc3
+curl -fsSL .../install.sh | bash -s -- --config s10-nominal --version 1.0.0
 ```
 
 For example, to install the bundled simulation with 300 AI traders:
@@ -159,7 +159,7 @@ into this file.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `EM_VERSION` | *(the installed release)* | Which release to run. All eight images carry this tag, so one value pins the whole system. `latest` follows the newest release |
+| `EM_VERSION` | *(the installed release)* | Which release to run. All nine images carry this tag, so one value pins the whole system. `latest` follows the newest release |
 | `GHCR_OWNER` | `johan162` | The GHCR namespace the images are pulled from. Change it only for a fork |
 | `EM_CONFIG` | `s10-basic` | Which bundled example configuration the exchange deploys |
 | `EM_CONFIG_FILE` | *(empty)* | Set to `/config/engine_config.yaml` when you run a configuration of your own. Non-empty wins over `EM_CONFIG` |
@@ -277,7 +277,7 @@ whole edit-test loop. Switching back to a bundled example is
 ## Containers from the source checkout
 
 Use this when you are changing EduMatcher and want to see your change running
-as a whole system. It builds the same eight images from your working tree.
+as a whole system. It builds the same nine images from your working tree.
 
 ```bash
 git clone https://github.com/johan162/EduMatcher.git
@@ -702,7 +702,7 @@ deployed configuration and `pm-opctl-cli` ready to start the stack.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh | \
-    bash -s -- --version 1.0.0rc3 --snapshot
+    bash -s -- --version 1.0.0 --snapshot
 
 multipass shell ems
 cd /home/ubuntu/session
@@ -725,7 +725,7 @@ To read the script before running it:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh -o curl_setup_vm.sh
 less curl_setup_vm.sh
-bash curl_setup_vm.sh --version 1.0.0rc3 --snapshot
+bash curl_setup_vm.sh --version 1.0.0 --snapshot
 ```
 
 
@@ -856,7 +856,7 @@ cd ~/.edumatcher-guis
 ```
 
 This downloads `compose.guis.yaml`, `edumatcher.sh` and a `.env` into
-`~/.edumatcher-guis`, pulls the seven images from `ghcr.io` and starts them. The
+`~/.edumatcher-guis`, pulls the eight images from `ghcr.io` and starts them. The
 installer reads the exchange's data directory from `EDUMATCHER_DATA_DIR` in the
 shell you run it from, and from `~/.local/share/edumatcher` when that is not
 set, so run it in a shell where your `pm-*` commands work. If you set the

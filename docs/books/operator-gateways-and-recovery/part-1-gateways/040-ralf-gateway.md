@@ -475,8 +475,8 @@ Use `nc` (or `telnet`) to validate the line protocol from the command line
 before writing any code:
 
 !!! tip "Prefer a ready-made client?"
-    [`pm-ralf-spy`](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-ralf.md) does everything below for you (
-handshake, subscribe, and pretty-print every line) without
+    [`pm-ralf-spy`](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-ralf.md) does everything below for you
+(handshake, subscribe, and pretty-print every line) without
     hand-typing protocol messages: `pm-ralf-spy --role CLEARING`.
 
 ```bash

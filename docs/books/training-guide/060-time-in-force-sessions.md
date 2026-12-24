@@ -33,13 +33,13 @@ Different TIF values control when orders are active and when they expire.
 | TIF | Meaning | Valid During |
 |-----|---------|--------------|
 | `DAY` | Lives until the end of the trading day (expires at CLOSED) | PRE_OPEN, OPENING_AUCTION, CONTINUOUS, CLOSING_AUCTION |
-| `GTC` | Good-Till-Cancelled; survives session boundaries | Any |
+| `GTC` | Good-Till-Cancelled; survives session boundaries | PRE_OPEN, OPENING_AUCTION, CONTINUOUS, CLOSING_AUCTION; a resting one also stays through CLOSED |
 | `ATO` | At-The-Open only; participates in opening auction | OPENING_AUCTION |
 | `ATC` | At-The-Close only; participates in closing auction | CLOSING_AUCTION |
 
  
 
-!!! note "A DAY order's \"end of session\" is not the same as \"the engine process exits\""
+!!! note "The end of the session is not the end of the engine process"
     The table above describes the session-scheduler's rule: `pm-scheduler`
     driving the session into `CLOSED` cancels every resting `DAY` order at
     that moment, published as `order.expired`. That is unchanged.
@@ -284,12 +284,13 @@ summary below and the rule you saw in Exercise 4.
 | OPENING_AUCTION | DAY, GTC, ATO | ATO (unfilled, on **exit** to any other phase) |
 | CONTINUOUS | DAY, GTC (not ATO or ATC) | — |
 | CLOSING_AUCTION | DAY, GTC, ATC | ATC (unfilled, on **exit** to CLOSED) |
-| CLOSED |: (no new orders accepted) | DAY (all, on entry to CLOSED) |
+| CLOSED | none: every new order is rejected | DAY (all, on entry to CLOSED) |
 
 Notes:
 
 - The four values above are the whole of `TIF=`: **DAY, GTC, ATO, ATC**.
-  `IOC` and `FOK` are *order types* (`TYPE=`), not time-in-force values: a common confusion, since all six describe "how long does this live".
+  `IOC` and `FOK` are *order types* (`TYPE=`), not time-in-force values. The
+  two are easy to confuse, since all six say how long an order lives.
 - `ATO` is only accepted while the session state is exactly
   `OPENING_AUCTION`, not during `PRE_OPEN`, even though `PRE_OPEN` accepts
   orders generally.

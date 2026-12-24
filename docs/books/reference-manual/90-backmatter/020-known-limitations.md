@@ -6,7 +6,6 @@
     - What the exchange **deliberately does not do** today: the boundaries of
       the model, collected in one table with a pointer to the chapter that
       explains each
-
     - A real historical bug in how the engine reported fills for orders that
       sweep **multiple price levels** in a single execution
     - Why the bug affected only the **average cost** (and therefore unrealized
@@ -30,15 +29,15 @@ explains the detail.
 
 | Area | Boundary | What to do instead / why |
 |---|---|---|
-| **Combo orders** | A combo is a parent with independent child orders on separate books, so it has **leg risk**: if one leg fills and the other never does, the combo ends `FAILED`, the other leg is cancelled, and the fill that happened stays a real, committed trade. There is no atomic combo book | An `AON` combo only guards the *entry*: if every leg could fill completely right now the legs are matched, otherwise none is matched on entry and all rest as interest. It is not an atomic guarantee for later fills, so size legs with the risk in mind. See [Guided Tour](../../architecture-and-development/part-1-architecture/020-guided-tour.md) |
+| **Combo orders** | A combo is a parent with independent child orders on separate books, so it has **leg risk**: if one leg fills and the other never does, the combo ends `FAILED`, the other leg is cancelled, and the fill that happened stays a real, committed trade. There is no atomic combo book | An `AON` combo only guards the *entry*: if every leg could fill completely right now the legs are matched. Otherwise none is matched: all legs rest as interest, or, if one of them would trade at once, the combo is refused. It is not an atomic guarantee for later fills, so size legs with the risk in mind. See [Guided Tour](../../architecture-and-development/part-1-architecture/020-guided-tour.md) |
 | **Implied / synthetic orders** | No spread book and no implied quotes. Combo handling is parent/child tracking over the outright books | See [Implied Orders](../../participant-guide/part-2-orders/040-implied-orders.md), which describes the mechanism as a concept only |
 | **Amending** | Only resting `LIMIT` and `ICEBERG` orders can be amended. A stop, trailing stop or any other type answers `Cannot amend <TYPE> orders` | Cancel and re-enter. An amend that raises the quantity or changes the price loses time priority by design. See [The Order Book: Deep Dive](../../architecture-and-development/part-2-inside-the-engine/010-order-book-deep-dive.md#amending-amend_order) |
 | **Stops before the first trade** | A stop is compared with `last_trade_price` only. In a session with no trade yet every stop is armed, however near its trigger is to the market | See the deep dive, *Stop Orders* |
-| **Instruments** | One order book per symbol, priced on an integer tick grid of 0–8 decimals. No contract multipliers (a design proposal only), no per-price tick table | Model a different size with `outstanding_shares` and `tick_decimals` |
+| **Instruments** | One order book per symbol, priced on an integer tick grid of 0–8 decimals. No contract multipliers (a design proposal only), no per-price tick table | Quantities count single shares or units; apply a multiplier outside the exchange if an exercise needs one |
 | **Positions and P&L** | P&L is gross (no fees or commissions), tracked per gateway ID with no netting across gateways of one participant, and marked intraday. Settlement dates (T+1/T+2) are not tracked | See [Positions and P&L](../../participant-guide/part-5-positions-and-results/010-positions-and-pnl.md) |
 | **Engine concurrency** | The engine is one single-threaded event loop and the single writer for a data directory: no hot standby and no failover. One data directory is one exchange | A deliberate choice: it removes locks and makes matching deterministic. Restarting restores resting orders and combos from the persisted state. See [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md) |
-| **Lossy event bus** | The `PUB`/`SUB` feeds drop messages for a subscriber that falls behind its high-water mark, silently. The engine's inbound `PULL` queue can also fill | Every published message carries a per-topic sequence number in its envelope, so a consumer can detect a gap; the drop-copy feed adds a `from_seq` replay. See [Architecture Overview](../../architecture-and-development/part-1-architecture/010-architecture-overview.md) and [Order Flow End to End](../../architecture-and-development/part-2-inside-the-engine/020-order-flow-end-to-end.md) |
-| **Drop-copy replay** | The replay buffer holds the last `drop_copy_buffer_size` events (default `10000`). A consumer that was away longer receives only the subset still buffered | Fill the gap from the audit log. See [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md) |
+| **Lossy event bus** | The `PUB`/`SUB` feeds drop messages for a subscriber that falls behind its high-water mark, silently. The engine's inbound `PULL` queue can also fill | Every published message carries a per-topic sequence number in its envelope, so a consumer can detect a gap. The TCP gateways for market data (CALF) and post-trade data (RALF) can replay recent messages to their clients. See [Architecture Overview](../../architecture-and-development/part-1-architecture/010-architecture-overview.md) and [Order Flow End to End](../../architecture-and-development/part-2-inside-the-engine/020-order-flow-end-to-end.md) |
+| **Drop-copy replay** | None for clients. The engine keeps the last `drop_copy_buffer_size` events (default `10000`), but only code inside the engine process can replay them; there is no request message, and `pm-dc-gwy` has no replay | Detect the gap by `seq` and fill it from the audit log. See [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md) |
 | **Security** | The internal bus has no authentication or encryption and binds to `127.0.0.1` by default. The `pm-index` command socket accepts any non-empty `gateway_id` and uses it only to route acks. The engine's position and open-orders queries carry no requester, so any client that can reach the engine's `PULL` socket can read any participant's orders and positions. BALF has no protocol-level encryption | Keep the bus on a private interface; put external gateways behind TLS or a tunnel. See [Environment variables](../part-1-command-line/010-processes-environment-and-ports.md#network-variables) |
 | **BALF 1.0.0** | No OCO, no multi-leg combos, no market-data broadcast, no sequence recovery (reconnect on a gap), no order query, symbols of at most 8 ASCII characters; a `pm-balf-gwy` restart forgets the `order_id`s of orders left on the book | Use ALF for OCO and combos, `pm-md-gwy` for market data. See [BALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md) |
 | **Indices** | At most 5 indices, cap-weighted | See the `indices` block in [Configuration Schema](../part-3-configuration/010-schema-and-process-blocks.md) |
@@ -100,7 +99,7 @@ After matching, the publish loop walks `events` and emits an `order.fill`
 message for each fill. Because the aggressor object was appended N times (once
 per price level it consumed), a guard (a `seen` set in `_publish_dispatch`,
 tagged H5) ensures the engine still sends **exactly one** `order.fill` message
-for the aggressor instead of N duplicates, that part of the design was correct
+for the aggressor instead of N duplicates. That part of the design was correct
 from the start and is unchanged today. What *that* single message reported was the bug:
 
 ```python
@@ -297,9 +296,9 @@ fallback price to reach for.
 
 This is cheaper than it looks: `trades` for a single dispatch is small (one
 entry per price level swept, rarely more than a handful), so building the
-per-order map costs one pass over data the book already produced:
-no additional allocation on the matching path itself, and **no change** to
-how many messages a gateway receives per order. The dedup guard (H5) that
+per-order map costs one pass over data the book already produced, outside the
+matching loop itself, and there is **no change** to how many messages a
+gateway receives per order. The dedup guard (H5) that
 ensures exactly one `order.fill` per order is unchanged; only the *price* it
 carries is now correct.
 

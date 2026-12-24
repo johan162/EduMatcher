@@ -7,7 +7,7 @@ CLI tools, the example parser libraries, and the interactive example clients.
 
 You will practise:
 
-- hand-writing an `alf_gateway:` config section (`pm-config-gen` has no `--alf-gateway` flag)
+- generating an `alf_gateway:` config section with `pm-config-gen`
 - starting `pm-alf-gwy` and verifying the port is listening using OS tools
 - testing connectivity and the full session lifecycle manually with `nc` and `telnet`
 - submitting, amending, and cancelling orders over a raw TCP session
@@ -69,39 +69,45 @@ In this chapter, the most important operational ideas are:
 
 ## Exercise 1: Generate a Config That Enables pm-alf-gwy
 
-Unlike `post_trade_gateway`, `market_data_gateway`, `api_gateways`, and
-`balf_gateway`, `pm-config-gen` has **no `--alf-gateway*` flags**: there is
-no CLI generator support for the `alf_gateway:` section. Generate the base
-config (`--no-mm-seed-quotes` because `MM01` is a market maker and the generator
-would otherwise emit price-less seed stubs that `pm-config-deploy` refuses),
-then add `alf_gateway:` by hand:
+Generate `engine_config.yaml` with the `alf_gateway:` section enabled.
+`--no-mm-seed-quotes` is there because `MM01` is a market maker, and the
+generator would otherwise write seed quotes without prices, which
+`pm-config-deploy` refuses:
 
 ```bash
 pm-config-gen \
   --symbols AAPL MSFT \
   --participants TRADER01 TRADER02 OPS01:ADMIN MM01:MARKET_MAKER \
   --no-mm-seed-quotes \
+  --alf-gateway \
+  --alf-port 5565 \
   --output engine_config.yaml --force
 ```
 
-Append the `alf_gateway:` section yourself:
+Inspect the generated section:
+
+```bash
+grep -A12 '^alf_gateway:' engine_config.yaml
+```
 
 ```yaml
 alf_gateway:
   enabled: true
-  name: "alf-gwy01"
-  bind_address: "0.0.0.0"          # all interfaces; use 127.0.0.1 if you do not want other machines to reach it
+  name: alf-gwy01
+  bind_address: 0.0.0.0
   port: 5565
   heartbeat_interval_sec: 5
   handshake_timeout_sec: 10
   idle_timeout_sec: 30
+  max_connections: 1024
+  max_client_queue: 10000
+  max_commands_per_second: 100
+  max_errors_before_disconnect: 50
+  error_window_sec: 60
 ```
 
-Inspect the section:
-
-```bash
-grep -A10 '^alf_gateway:' engine_config.yaml
-```
+`0.0.0.0` listens on all interfaces; add `--alf-bind-address 127.0.0.1` if
+other machines should not reach the gateway.
 
 See [ALF TCP Gateway → Configuration](../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#configuration)
 for the full field reference and defaults (the section is optional: omitting
@@ -631,7 +637,7 @@ for the integration checklist.
 
 You can now:
 
-- Hand-write the `alf_gateway:` config section and start `pm-alf-gwy`.
+- Generate the `alf_gateway:` config section and start `pm-alf-gwy`.
 - Verify a TCP port is listening using `lsof`, `ss`, and `netstat` on macOS and Linux.
 - Test the complete ALF session lifecycle manually with `nc` and `telnet` before writing any code.
 - Submit, amend, and cancel orders over a raw TCP session and read `ACK`, `AMENDED`, and `CANCELLED` responses.
@@ -669,10 +675,8 @@ following:
 
 ## Handoff for Chapter 28
 
-This completes the external gateway protocol series. `pm-engine`,
-`pm-alf-gwy`, and any other running processes can remain up if you want to
-continue a live session, or you can stop them and start fresh for the next
-chapter.
+One external protocol is left, the binary BALF of chapter 28. It generates its
+own configuration, so stop `pm-alf-gwy` and `pm-engine` before you start it.
 
  
 
@@ -683,3 +687,5 @@ chapter.
 - [ALF Console (pm-alf-console)](../participant-guide/part-2-orders/010-the-trader-console.md): interactive command reference for `pm-alf-console`
 - [Protocol Support Library Examples](../protocols-and-clients/part-4-writing-clients/030-example-libraries.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)
+
+**Next:** [28 — BALF TCP Gateway](270-balf-gwy.md)

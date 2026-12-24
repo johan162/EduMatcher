@@ -251,7 +251,7 @@ every role; below a divider, the role-specific screens from the matrix above.
 
 A thin strip appears under the top bar whenever the live connection degrades:
 amber *"Reconnecting to the exchange… live data is paused."* or red
-*"Disconnected from the exchange: is pm-api-gwy / the engine running? Live
+*"Disconnected from the exchange — is pm-api-gwy / the engine running? Live
 prices and events are stale until the connection returns."* It makes a stalled
 gateway visible everywhere rather than leaving individual screens silently
 stale.
@@ -344,7 +344,7 @@ The reference board, available regardless of role. Columns:
 
 Live prices come from an always-on broad book/trades subscription; the derived
 columns come from the polled rollup and **degrade gracefully**, if the stats
-database is unavailable you get *"Daily rollup unavailable, Chg %/Volume
+database is unavailable you get *"Daily rollup unavailable — Chg %/Volume
 hidden"* in the header and blank cells, not a broken table.
 
 The table is paged (10, 30, 50 or 100 rows, or all) and virtualised, so a few
@@ -546,8 +546,8 @@ Notes worth knowing before you place an order:
   that self-match prevention would filter out, so a FOK can reject with
   *"Insufficient liquidity"* even when the visible book total looks
   sufficient, if much of it is your own.
-- **IOC requires a price**: it isn't a bare sweep like MARKET, it's a
-  price-limited immediate execution with no resting remainder.
+- **IOC requires a price**: it trades at once up to that price, and nothing
+  rests afterwards.
 - **MARKET, FOK and IOC are the "cannot rest" types**, and that single fact
   explains most of their special-casing: they are rejected outright outside
   continuous trading (pre-open and both auctions) and on a halted symbol,
@@ -773,7 +773,7 @@ A Replace can fail in two ways, and the dialog stays open and says which:
 - *"Replace refused: `{reason}`: nothing was sent."* The engine refused to
   cancel the original, typically because it filled first. No replacement was
   submitted.
-- *"The cancel was not confirmed and no replacement was sent: check the
+- *"The cancel was not confirmed and no replacement was sent — check the
   blotter: the original may still be working."* The cancel's outcome did not
   come back in time. The gateway never sends a replacement for an unconfirmed
   cancel, so you cannot end up with two orders, but the original may still be
@@ -862,7 +862,7 @@ Price, Remaining, Trade ID and Order ID. A fill that swept several price
 levels shows the first trade id with a `+N` badge for the rest. Clicking the
 Order ID opens the Order Detail drawer.
 
-Without `pm-stats` the page shows *"Could not load fills: is the stats DB
+Without `pm-stats` the page shows *"Could not load fills — is the stats DB
 available?"*; live fills for the current session still appear.
 
 ### Positions and Flatten
@@ -1226,7 +1226,7 @@ gateways' orders. It therefore needs `pm-audit` running **and** its index
 built by hand with `pm-audit-cli index`. The index is a snapshot: an order
 newer than its last build has no audited events until it is built again.
 
-- Without the index, the modal says *"Audit trail unavailable: pm-audit is
+- Without the index, the modal says *"Audit trail unavailable — pm-audit is
   not running or its index has not been built."*
 - For an unknown id it says *"No audited events for this order."*
 
@@ -1266,7 +1266,7 @@ the relevant field. Nothing reached the gateway.
 | "Visible qty must be less than total qty" | ICEBERG visible quantity ≥ total quantity |
 | "Trail offset required" | TRAILING_STOP with no trail offset |
 | "Price required for a LIMIT leg" / "Stop price required for a STOP leg" | OCO or Combo leg missing its required price field |
-| "Market is closed: no orders accepted" | Submitting while the phase is `CLOSED` |
+| "Market is closed — no orders accepted" | Submitting while the phase is `CLOSED` |
 | "`{TYPE}` not accepted outside continuous trading" / "`{SYMBOL}` is halted: `{TYPE}` orders not accepted" | MARKET / FOK / IOC in pre-open, an auction, or on a halted symbol |
 | "Price must be a positive number" | Amend dialog, non-numeric or non-positive price |
 | "Quantity must be a positive integer" | Amend dialog, blank / zero / negative / fractional quantity |
@@ -1331,7 +1331,7 @@ wording:
 | Session transition | *"Transition submitted: awaiting engine confirmation"* |
 | CB halt | *"Halt submitted for `{symbol}`: awaiting confirmation"* |
 | CB resume | *"Resume submitted for `{symbol}`: awaiting confirmation"* |
-| Mass cancel | *"Mass cancel submitted: awaiting engine confirmation"* |
+| Mass cancel | *"Mass cancel submitted — awaiting engine confirmation"* |
 
 Amend, cancel, group and quote cancels, and Flatten don't wait: the gateway
 answers at once and the outcome arrives in the blotter. Any error on them,
@@ -1376,16 +1376,16 @@ language rather than failing:
 
 | Where | Message | Cause |
 |---|---|---|
-| Market Overview | *"Daily rollup unavailable: Chg %/Volume hidden"* | No stats database; live prices unaffected |
-| Order Detail drawer | *"History unavailable: the stats database is not running. Live events below still update."* | No stats database |
-| Trade History | *"Could not load fills: is the stats DB available?"* | No stats database |
+| Market Overview | *"Daily rollup unavailable — Chg %/Volume hidden"* | No stats database; live prices unaffected |
+| Order Detail drawer | *"History unavailable — the stats database is not running. Live events below still update."* | No stats database |
+| Trade History | *"Could not load fills — is the stats DB available?"* | No stats database |
 | Stats tab | *"No daily statistics for `{symbol}` yet"* | No trade has printed this session |
 | Auction tab | *"The engine has not published an indicative uncross for this symbol yet."* | Call phase just started |
 | Company tab | *"The company database is not available on this venue (pm-compdb-cli init builds it)."* | No `companies.db` where `pm-api-gwy` looks for it |
 | Company tab | *"No company profile for `{symbol}`."* | The company database has no row for this symbol |
 | Auction badge / panel | `no cross` | A real reading: the book would not cross at any price |
 | Quote Bootstrap | The degraded-leg note | The gateway served `/quotes/legs` from its warm cache |
-| Index Administration | *"Index history unavailable: the stats database is not running."* | No stats database |
+| Index Administration | *"Index history unavailable — the stats database is not running."* | No stats database |
 | Admin order drill-down | *"Audit trail unavailable…"* | No audit index: `pm-audit-cli index` builds it |
 | Connection banner | *"Reconnecting…"* / *"Disconnected…"* | A live socket is down; screens are stale, not wrong |
 

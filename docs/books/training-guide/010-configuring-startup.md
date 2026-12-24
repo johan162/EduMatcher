@@ -3,15 +3,14 @@
 ## Objective
 
 By the end of this chapter you will have a working exchange with at least one
-gateway and three tradeable symbols, ready to accept orders.
-In addition you have become familiar with the three tools:
+gateway and three tradeable symbols, ready to accept orders. You will also know
+the three configuration tools:
 
-- **`pm-config-gen`** used to automatically generate configuration file based on options and flags. 
-- **`pm-cverifier`**  used to verify an existing (possibly hand-crafterd) configuration file for errors or missing settings
-- **`pm-config-deploy`** used to compile a verified configuration file and install it as the artifact `pm-engine`/`pm-scheduler` actually read
-
- 
-
+- **`pm-config-gen`** generates a configuration file from command-line options.
+- **`pm-cverifier`** checks a configuration file, generated or hand-written,
+  for errors and missing settings.
+- **`pm-config-deploy`** compiles a configuration file and installs it as the
+  artifact that `pm-engine`, `pm-scheduler` and every other process read.
 
 !!! abstract "Background reading"
     - [The Configuration Workflow](../operator-setup/part-2-configure/010-the-configuration-workflow.md)
@@ -107,10 +106,10 @@ refused with `Gateway already connected: GW_ADMIN`.
     is never enforced, which is exactly the trap Chapter 11 Exercise 2 depends
     on avoiding.
 
-    Keys the engine does not recognise (`tick_size`, `last_price`,
-    `description` on a *symbol*) are silently ignored rather than rejected, so
-    a typo here fails quietly. `pm-cverifier` in Exercise 3 is how you catch
-    that.
+    A key EduMatcher does not know (`tick_size`, `last_price`, `description`
+    on a *symbol*) is an error, not something it skips: `pm-cverifier` in
+    Exercise 3 reports it as `S121` with a suggestion, and `pm-config-deploy`
+    refuses the file, so a typo cannot go unnoticed.
 
 :material-checkbox-blank-outline: **Checkpoint:** file saved, YAML is valid (no tabs!).
 
@@ -138,13 +137,14 @@ pm-config-gen \
   --output generated.yaml --force
 ```
 
-This writes `generated.yaml` beside your hand-written file, it does **not**
-replace it, with:
+This writes `generated.yaml` beside your hand-written file, which it does
+**not** replace. The new file has:
 
 - Three symbols (AAPL, MSFT, TSLA) with 2-decimal tick precision.
 - Two trader gateways and two admin gateways (one for each operator client).
 - Static and dynamic price collars pre-configured.
-- Session schedule enabled (PRE_OPEN → CONTINUOUS → CLOSED).
+- Sessions enabled, so the exchange follows a trading day from `PRE_OPEN` to
+  `CLOSED`.
 
 Inspect the generated file:
 
@@ -156,9 +156,8 @@ Compare it with your hand-written `engine_config.yaml`. Two differences
 matter. The generated file spells out many settings you left to their
 defaults, with a comment on each: a good way to discover what can be
 configured. And it has **no reference prices** (`last_buy_price` /
-`last_sell_price`): `pm-config-gen` cannot know what a stock is worth, and the
-verifier warns about it (`C001`): run `pm-cverifier generated.yaml` once you
-have met the verifier in the next exercise. Price collars and
+`last_sell_price`), because `pm-config-gen` cannot know what a stock is worth.
+The verifier warns about that (`C001`), as you will see in the next exercise. Price collars and
 several later exercises need those prices, so **keep using your hand-written
 `engine_config.yaml`** for the rest of the training; `generated.yaml` is for
 reference.
@@ -179,7 +178,9 @@ reference.
       --output mm-example.yaml --force
     ```
 
-    Chapter 02 explains what a market maker needs in the configuration.
+    This file is a draft: each market maker's starting quote is written
+    without prices, and `pm-config-deploy` refuses it until they are filled
+    in. Chapter 02 shows both ways to do that.
 
 :material-checkbox-blank-outline: **Checkpoint:** `generated.yaml` has the same three symbols and four participants as your hand-written `engine_config.yaml`.
 
@@ -250,7 +251,7 @@ You should see only one finding:
 
 Where are the missing admin gateways? The verifier works in layers (YAML
 syntax, then the schema of every field (`S` codes), then the rules *between*
-fields (`M` codes), then completeness advice (`C` codes)) and it stops after
+fields (`M` codes), then completeness advice (`C` codes)). It stops after
 the first layer that finds an error, because later checks would be judging a
 file it already knows is broken. Fix `tick_decimals` and run it again: now
 you see
@@ -751,8 +752,8 @@ state which of the two blocks startup and which only warns.
 ## Exercise 13: Weekday / weekend / holiday scheduling
 
 Exercise 2's `--sessions-enabled` config (and your hand-written one) used the
-built-in default schedule: the same five times every day, Monday through Friday, with
-Saturday, Sunday and bank holidays all `CLOSED`. Real exchanges are rarely
+built-in default schedule: the same five times every day, Monday through
+Friday, with Saturday, Sunday and bank holidays all `CLOSED`. Real exchanges are rarely
 that uniform: some run a short Friday, some trade weekends, and all of them
 close (or shorten hours) on bank holidays that fall on an otherwise-ordinary
 weekday. `pm-config-gen` can generate all three variations, and this

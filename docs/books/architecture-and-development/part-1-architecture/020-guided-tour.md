@@ -60,7 +60,7 @@ Terms you will encounter throughout this document, defined up front:
 |**Tick**            |The minimum price increment for an instrument (e.g. $0.01 for US equities)                                                                    |
 |**Aggressor side**  |Which side (BUY or SELL) was the incoming aggressive order in a fill                                                                          |
 |**Leg risk**        |The risk that one part of a multi-leg order fills while another part does not, leaving an unintended position                                 |
-|**GC**              |Garbage Collection — Python’s automatic memory reclamation; frequent allocation of large objects increases GC pressure (time spent collecting)|
+|**GC**              |Garbage Collection — Python's automatic memory reclamation; frequent allocation of large objects increases GC pressure (time spent collecting)|
 |**BST**             |Binary Search Tree — a tree data structure where each node has at most two children and values are stored in sorted order for O(log n) search |
 
 
@@ -125,13 +125,13 @@ explicit about what is missing), but it models every core concept faithfully.
 
 ## The Limit Order: The Atom of Trading
 
-A **limit order** is a participant saying: *“I want to buy X shares of AAPL, but
-I will not pay more than $150.00.”* Or the reverse: *“I want to sell X shares but
-I will not accept less than $151.00.”*
+A **limit order** is a participant saying: *"I want to buy X shares of AAPL, but
+I will not pay more than $150.00."* Or the reverse: *"I want to sell X shares but
+I will not accept less than $151.00."*
 
 The key word is **limit** — the participant places a maximum (for a buy) or minimum
 (for a sell) on the price they will accept. This is not the same as saying
-“buy at $150.00” — it means “buy at $150.00 *or better*.”
+"buy at $150.00" — it means "buy at $150.00 *or better*."
 
 In EduMatcher, this translates directly to the `Order` dataclass. The field names
 and types below are the **original**, pre-tick-migration ones — simplest to teach
@@ -227,7 +227,7 @@ In this example, the cheapest you can buy immediately is $211.00. The most you c
 sell immediately is $210.00.
 
 **When does a match occur?** Two orders can trade when their prices *cross* — the
-buyer’s limit price is at or above the seller’s limit price. In the diagram above,
+buyer's limit price is at or above the seller's limit price. In the diagram above,
 if a new buy order arrived at $211.00 or higher, it would match against the resting
 sell at $211.00. The book would be crossed and a trade would happen.
 
@@ -372,9 +372,9 @@ def _sweep(self, aggressor, opposite_heap, price_limit, trades, events, now):
         _apply_fill(aggressor, best, fill_qty, fill_price, trades, events, now)
 ```
 
-The fill price is **always the resting order’s price**, not the aggressor’s price.
+The fill price is **always the resting order's price**, not the aggressor's price.
 This is a fundamental exchange rule: the passive order (sitting in the book) sets
-the price. Our buyer offered up to $215 but paid $211 — the resting seller’s price.
+the price. Our buyer offered up to $215 but paid $211 — the resting seller's price.
 This is beneficial to the aggressive side (buyer pays less than maximum) and is how
 all continuous limit order markets work.
 
@@ -414,7 +414,7 @@ def _apply_fill(self, aggressor, passive, fill_qty, fill_price, trades, events, 
 ```
 
 The result: a `Trade` object is produced and added to the `trades` list. The engine
-will publish this to all subscribers on the message bus. The passive order’s heap
+will publish this to all subscribers on the message bus. The passive order's heap
 entry is marked `valid = False` so `_peek` will skip it next time (lazy deletion —
 explained fully in [Data Structures: Why Heaps?](#data-structures-why-heaps)).
 
@@ -464,8 +464,8 @@ The next buy order that matches $211.00 would fill against those remaining 50 sh
 
 ### The Problem
 
-The matching engine’s inner loop asks one question thousands of times per second:
-*“What is the best resting order right now?”*
+The matching engine's inner loop asks one question thousands of times per second:
+*"What is the best resting order right now?"*
 
 For bids: best = highest price. For asks: best = lowest price. The structure must
 support:
@@ -482,7 +482,7 @@ heap with lazy deletion and a flat index**.
 
 ### The Heap
 
-Python’s `heapq` module implements a **min-heap**: a list where `list[0]` is always
+Python's `heapq` module implements a **min-heap**: a list where `list[0]` is always
 the smallest element. Insert and pop are O(log n); reading `list[0]` is O(1).
 
 For asks (we want cheapest first) this is natural. For bids (we want most expensive
@@ -504,7 +504,7 @@ client supplies and could back-date to jump the queue (see [The Order Model: Eve
 
 ### The `_HeapEntry` Wrapper
 
-`Order` objects cannot be compared directly (should a BUY be “less than” a SELL?).
+`Order` objects cannot be compared directly (should a BUY be "less than" a SELL?).
 The `_HeapEntry` wrapper carries the sort key separately:
 
 ```python
@@ -524,12 +524,12 @@ class _HeapEntry:
 in the system, one per resting order. Without slots, each instance carries a
 `__dict__` with three keys, using ~200 bytes. With slots: ~72 bytes and ~30% faster
 attribute access. In a book with 5,000 resting orders this saves ~640KB of memory
-and reduces GC (Garbage Collection — Python’s automatic memory reclamation) pressure
+and reduces GC (Garbage Collection — Python's automatic memory reclamation) pressure
 significantly.
 
 ### Lazy Deletion
 
-Python’s `heapq` has no `remove()` operation. Finding and removing an element from
+Python's `heapq` has no `remove()` operation. Finding and removing an element from
 the middle of a heap would require an O(n) scan plus O(log n) re-heapification —
 O(n) total. For a high-frequency system, this is unacceptable.
 
@@ -574,7 +574,7 @@ only once per entry. In a busy book where orders are frequently cancelled before
 they fill, this approach replaces O(n) remove operations with O(log n) cleanup
 spread across many `_peek` calls.
 
-**What “amortised” means for `_peek`:** In the *worst* case, a single `_peek`
+**What "amortised" means for `_peek`:** In the *worst* case, a single `_peek`
 call could pop many stale entries before finding a valid one — O(k log n) where k
 is the number of stale entries. But each stale entry is popped exactly once, by
 the single `_peek` call that removes it, so over time the work is O(log n) per
@@ -596,10 +596,10 @@ self._entry_index:  dict[str, _HeapEntry] # order_id → heap entry
 
 These answer different questions:
 
-- `_order_index`: “Given an order ID, give me the Order object.” Used for cancel
+- `_order_index`: "Given an order ID, give me the Order object." Used for cancel
   and amend operations that arrive from the outside with just an order ID.
-- `_entry_index`: “Given an order ID, give me its heap entry so I can mark it
-  invalid.” Used by the lazy deletion pattern.
+- `_entry_index`: "Given an order ID, give me its heap entry so I can mark it
+  invalid." Used by the lazy deletion pattern.
 
 Without `_order_index`, cancelling an order requires scanning the heap — O(n).
 With it, cancel is two O(1) dict lookups plus setting a boolean.
@@ -629,12 +629,12 @@ self._bid_qty: dict[int, int]  # price_ticks → total qty at that bid level
 self._ask_qty: dict[int, int]  # price_ticks → total qty at that ask level
 ```
 
-This index is maintained in sync with the heap and answers: *“How much total
-quantity is available at price X?”*
+This index is maintained in sync with the heap and answers: *"How much total
+quantity is available at price X?"*
 
 It makes depth statistics and best bid/ask cheap:
 
-**Depth metrics** — computing how much volume sits within 1% of mid price doesn’t
+**Depth metrics** — computing how much volume sits within 1% of mid price doesn't
 require iterating all resting orders, just the price-level dict.
 
 ### Summary: Why This Combination?
@@ -726,16 +726,16 @@ own order is about to trade against your other order:
   artificial volume, potentially manipulative) but sometimes used in testing or by
   systems that manage their own SMP at a higher level.
 - **`CANCEL_AGGRESSOR`** — cancel the incoming order. The resting order stays. Use
-  this when you want to protect your standing orders: “I am quoting at $150 and I
-  do not want my own algorithmic orders sweeping my own quotes.” The resting order
+  this when you want to protect your standing orders: "I am quoting at $150 and I
+  do not want my own algorithmic orders sweeping my own quotes." The resting order
   continues to be available to other participants.
 - **`CANCEL_RESTING`** — cancel the resting order instead, and continue sweeping
   the next order in the queue. Use this when your aggressive order is more important
-  than your resting order: “I am sending a new best price and it should supersede
-  my old price, not bounce off it.” The sweep loop calls `continue` to look at the
+  than your resting order: "I am sending a new best price and it should supersede
+  my old price, not bounce off it." The sweep loop calls `continue` to look at the
   next resting order, which may belong to a different participant.
-- **`CANCEL_BOTH`** — cancel both. Use when you want to clean up: “Neither of these
-  orders should exist simultaneously.”
+- **`CANCEL_BOTH`** — cancel both. Use when you want to clean up: "Neither of these
+  orders should exist simultaneously."
 
 `CANCEL_AGGRESSOR` is the most common default in practice.
 
@@ -818,7 +818,7 @@ dispatch alone. Writing slot values directly via `__new__` eliminates this.
 
 ### Market Order
 
-A market order says “buy/sell at whatever price is available right now.” No price
+A market order says "buy/sell at whatever price is available right now." No price
 limit. In `_match_market`:
 
 ```python
@@ -882,7 +882,7 @@ limit order) when the market price reaches the stop price.
 - **Buy stop** — triggers when price **rises** to `stop_price`. Used to buy into
   upward momentum or to limit losses on a short position.
 - **Sell stop** — triggers when price **falls** to `stop_price`. Used to cut losses
-  on a long position (“stop-loss”).
+  on a long position ("stop-loss").
 
 Stop orders rest in separate heaps, not the bid/ask book:
 
@@ -933,7 +933,7 @@ When a stop order triggers, it converts into a different order type. The choice 
 a significant risk implication:
 
 - **STOP** → converts to a **MARKET** order. It will fill at whatever price is
-  available. If the market has moved sharply (“gapped”), you might fill at a much
+  available. If the market has moved sharply ("gapped"), you might fill at a much
   worse price than your stop. For example: your sell stop is at $145. The last trade
   is at $140 (a $5 gap down overnight). Your stop triggers and converts to a market
   sell — you fill at $140, not $145.
@@ -980,7 +980,7 @@ are typically short.
 ### Iceberg Orders
 
 An iceberg order hides most of its quantity. It shows only a `visible_qty` (the
-“tip”) in the public book; the hidden reserve is not visible to other participants.
+"tip") in the public book; the hidden reserve is not visible to other participants.
 
 **Why use an iceberg?** A participant wanting to buy 10,000 shares of a thinly
 traded stock faces a problem: if they show 10,000 shares as a resting buy, other
@@ -993,7 +993,7 @@ better prices.
 and fills those 100 shares. The iceberg replenishes: a new 100-share peak is
 created from the remaining 900 hidden shares. This continues until either all
 1,000 shares fill or the order is cancelled. Each replenishment assigns a fresh `arrival_seq`,
-putting the iceberg at the back of its price level’s queue.
+putting the iceberg at the back of its price level's queue.
 
 ```python
 # Resting: only displayed_qty is shown to the market
@@ -1082,7 +1082,7 @@ The `VALID_TRANSITIONS` dict enforces that the engine cannot jump from, say,
 (or a test script that sends transitions in the wrong order) could put the engine
 in an impossible state — for example, jumping from `CLOSED` directly to
 `CONTINUOUS`, skipping the pre-open in which orders are collected before the
-day trades. Encoding the valid transitions explicitly ensures the engine’s
+day trades. Encoding the valid transitions explicitly ensures the engine's
 session logic can never be violated by external inputs.
 
 The table does not force an opening auction: `PRE_OPEN → CONTINUOUS` is a legal
@@ -1209,9 +1209,9 @@ that link multiple orders together at the engine level.
 ### OCO (One-Cancels-Other)
 
 An OCO pair consists of two orders linked together. When either fills — or is
-otherwise cancelled — the other is automatically cancelled too. A typical use: “I
+otherwise cancelled — the other is automatically cancelled too. A typical use: "I
 bought AAPL at $200 and I want to automatically take profit at $215, but also
-automatically cut my loss if price falls to $185.” Both legs of an OCO pair must be
+automatically cut my loss if price falls to $185." Both legs of an OCO pair must be
 on the **same symbol** (and share the same quantity and TIF); the engine takes one
 `symbol` for the whole pair, not one per leg, so a position cannot be hedged OCO-style
 by an order on a different, correlated symbol.
@@ -1323,7 +1323,7 @@ The combo is registered before its first leg is posted, so a leg that is
 rejected or cancelled on entry fails the combo through the same follow-up as
 any later event, and the legs after it are never posted.
 
-When a child fills, the engine updates the parent combo’s status. When all legs
+When a child fills, the engine updates the parent combo's status. When all legs
 fill, the combo is marked `MATCHED`:
 
 ```python
@@ -1350,7 +1350,7 @@ def _check_combo_after_child_event(self, order: Order) -> None:
 **Important limitation:** this implementation has **leg risk** — the risk that one
 leg fills while another does not, leaving an unintended open position. Child orders
 are posted to independent books. If Leg A fills but Leg B never fills, the combo
-reaches `FAILED` and Leg B is cancelled — but Leg A’s fill is a real, committed
+reaches `FAILED` and Leg B is cancelled — but Leg A's fill is a real, committed
 trade. It cannot be reversed. True atomic combo matching requires a dedicated combo
 book where both sides must match simultaneously. This is not implemented.
 
@@ -2228,7 +2228,7 @@ timestamp, it would appear to have arrived *later* than the fill that triggered 
 which is technically accurate but creates a subtle inconsistency: all the events
 produced by one incoming message would have slightly different timestamps, making
 the audit log harder to reason about. Using the same `now` for the entire cascade
-means “all events caused by message X happened at time T.”
+means "all events caused by message X happened at time T."
 
 Savings: 2-4 `now_ns()` calls eliminated per aggressive order with stops ≈
 0.6-2µs per order.
@@ -2241,7 +2241,7 @@ The reasoning is the same for all: these are the objects accessed most frequentl
 in the inner loop. `__slots__` eliminates the per-object `__dict__`, making
 attribute access ~30% faster and reducing memory by ~40% per instance. This also
 reduces GC (Garbage Collection) pressure — with fewer and smaller objects allocated
-per order, Python’s garbage collector runs less frequently.
+per order, Python's garbage collector runs less frequently.
 
 ### Pre-Built Enum Lookup Dicts
 
@@ -2251,7 +2251,7 @@ _TYPE_MAP:   dict[str, OrderType] = {v.value: v for v in OrderType}
 # ... etc
 ```
 
-Python’s `Enum("BUY")` constructor iterates all members doing string comparisons.
+Python's `Enum("BUY")` constructor iterates all members doing string comparisons.
 For a 5-member enum this is ~600-800ns. A dict lookup is ~50ns. With 5 enum
 constructions per `Order.from_dict()`, this saves ~3-4µs per inbound order.
 
@@ -2265,7 +2265,7 @@ o.side = _SIDE_MAP[d["side"]]
 ```
 
 The dataclass-generated `__init__` with 27 keyword arguments spends ~400ns on
-Python’s argument parsing and dispatch machinery. Bypassing it via `__new__` and
+Python's argument parsing and dispatch machinery. Bypassing it via `__new__` and
 direct slot writes reduces `from_dict` from ~1400ns to ~1000ns — a 29% improvement
 on the deserialization hot path.
 
@@ -2350,7 +2350,7 @@ def _flush_snapshots(self) -> None:   # trimmed
     self._dirty_symbols -= sent
 ```
 
-Books are marked “dirty” when any order changes their state. Snapshots are
+Books are marked "dirty" when any order changes their state. Snapshots are
 published at most every 500ms per symbol, regardless of fill rate. This decouples
 snapshot publishing cost from order throughput.
 
@@ -2562,8 +2562,8 @@ class Ledger:
 
 When a trade arrives:
 
-1. The buyer’s position increases by `trade.quantity`
-1. The seller’s position decreases by `trade.quantity`
+1. The buyer's position increases by `trade.quantity`
+1. The seller's position decreases by `trade.quantity`
 1. If this closes or reduces a position, realised P&L is computed
 1. The trade and the updated position/daily rows are batched and flushed to
    `clearing.db` (SQLite) — not to a CSV file. `clearing_report.csv` was v1's
@@ -2627,14 +2627,14 @@ In a real exchange, clearing is far more complex:
   capital to cover potential defaults.
 - **Margin requirements** — participants must deposit collateral (margin) to cover
   their potential losses. The CCP calculates and collects this daily.
-- **Settlement (T+2 delivery)** — “T+2” means the actual transfer of shares and
+- **Settlement (T+2 delivery)** — "T+2" means the actual transfer of shares and
   money happens two business days after the trade date (Trade date + 2). This delay
   exists because settlement systems need time to confirm and coordinate the transfers.
-- **Netting** — rather than settling each trade individually, a participant’s many
+- **Netting** — rather than settling each trade individually, a participant's many
   buys and sells in the same stock across the day are aggregated. Only the net
   position change is settled, dramatically reducing the number of actual transfers.
 
-EduMatcher’s clearing is educational — it shows the concept without the regulatory
+EduMatcher's clearing is educational — it shows the concept without the regulatory
 and legal infrastructure.
 
 
@@ -2700,7 +2700,7 @@ id with `GATEWAY_NOT_CONFIGURED`.
 reach port 5555 can submit orders as any configured `gateway_id`; the engine
 trusts what a gateway forwards. That is safe only because the bus binds loopback
 by default, so only processes on the exchange host can reach it. `ParticipantSession` is a
-dataclass that records each connected gateway’s role (`ParticipantRole.TRADER`,
+dataclass that records each connected gateway's role (`ParticipantRole.TRADER`,
 `ParticipantRole.MARKET_MAKER`, or `ParticipantRole.ADMIN`) and its disconnect
 behaviour (whether to cancel its orders or leave them resting when the gateway
 disconnects). These roles control what message types the gateway may submit (e.g.
@@ -2725,7 +2725,7 @@ process is who it claims to be.
 network can read order messages, trade data, and fill reports.
 
 **What production requires:** TLS (Transport Layer Security — the same encryption
-that secures HTTPS web traffic) or ZMQ’s built-in **CurveZMQ** (a lightweight
+that secures HTTPS web traffic) or ZMQ's built-in **CurveZMQ** (a lightweight
 elliptic-curve cryptography layer built directly into ZeroMQ, which provides both
 encryption and authentication without a full TLS certificate infrastructure)
 encryption on all sockets.
@@ -2755,7 +2755,7 @@ systems (e.g. central clearing houses).
 **Apache Kafka** — a distributed event streaming platform that stores messages in
 an ordered, persistent, replicated log) before being processed. The secondary
 replays from the log. Failover is a matter of the secondary catching up to the
-primary’s position in the log and activating. Clean and auditable.
+primary's position in the log and activating. Clean and auditable.
 
 The specific challenge for an exchange: during failover, gateways must reconnect to
 the secondary site without losing their session state (open orders, pending fills).
@@ -2836,7 +2836,7 @@ the queue; both components are integers either way, so comparison is exact.
 - **PTP (IEEE 1588 Precision Time Protocol)** — a standard for synchronising clocks
   across a network to sub-microsecond accuracy. Without PTP, timestamps from
   different machines can differ by milliseconds or more, making cross-process
-  timestamp comparisons unreliable. GW01’s timestamp and the engine’s received-at
+  timestamp comparisons unreliable. GW01's timestamp and the engine's received-at
   timestamp may diverge significantly if their system clocks are not synchronised.
 - **Timestamping at the wire** — hardware timestamps captured in the network card
   at the moment a packet arrives, rather than when software processes it. Required
@@ -2873,7 +2873,7 @@ split).
 
 ### Network Level: FIX Protocol
 
-**What is missing:** EduMatcher’s gateway uses a simplified text protocol
+**What is missing:** EduMatcher's gateway uses a simplified text protocol
 (`NEW|SYM=AAPL|SIDE=BUY|...`). Real exchanges use the **FIX (Financial Information
 eXchange) protocol** — an industry standard for order submission that has been in
 use since 1992.
@@ -2896,7 +2896,7 @@ tracking, resend request handling), support for multiple FIX versions (4.2, 4.4,
 **What is missing:** Depending on jurisdiction, an exchange must:
 
 - **Report all trades** to a trade repository within milliseconds. **MiFID II**
-  (Markets in Financial Instruments Directive II — the EU’s primary regulation
+  (Markets in Financial Instruments Directive II — the EU's primary regulation
   governing trading venues, in force since 2018) and **Regulation NMS** (National
   Market System — the US regulation requiring best execution across all US equity
   exchanges) both mandate near-real-time trade reporting.
@@ -2913,7 +2913,7 @@ tracking, resend request handling), support for multiple FIX versions (4.2, 4.4,
     related party) to generate artificial volume — detected by SMP but requiring
     broader surveillance to catch across different accounts
 - **Circuit breakers** mandated by regulation — **Limit Up-Limit Down (LULD)** is
-  the US equity market circuit breaker rule: if a stock’s price moves more than a
+  the US equity market circuit breaker rule: if a stock's price moves more than a
   defined percentage in a short window, trading is paused for 15 minutes to prevent
   cascading crashes
 - **Pre- and post-trade transparency** — publish order book data in real time
@@ -2951,7 +2951,7 @@ in clean Python that exposes the underlying decisions.
 What it teaches:
 
 - **Price-time priority** and how a heap encodes it in a single tuple key
-- **Lazy deletion** as the right solution to the “no remove in a heap” problem
+- **Lazy deletion** as the right solution to the "no remove in a heap" problem
 - **Single-writer architecture** as the simplest correct path to thread safety
 - **Publish-subscribe messaging** as the decoupling pattern that lets each component
   evolve independently

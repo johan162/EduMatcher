@@ -1046,6 +1046,7 @@ Ask  101.00  qty=10
 ```
 
 Result:
+
 - Trade: 10 × 100.00
 - IOC order: FILLED
 - No resting order added to the book
@@ -1066,6 +1067,7 @@ Ask  101.00  qty=10  ← above IOC limit, not swept
 ```
 
 Result:
+
 - Trade: 5 × 100.00
 - IOC order: remaining 5 units **CANCELLED**
 - 5 asks at 101.00 remain on the book
@@ -1081,6 +1083,7 @@ NEW|SYM=AAPL|SIDE=BUY|TYPE=IOC|QTY=10|PRICE=100.00
 Book state (asks): empty (or all asks above limit)
 
 Result:
+
 - No trade
 - IOC order: all 10 units **CANCELLED** immediately
 
@@ -1102,6 +1105,7 @@ Ask  102.00  qty=3
 ```
 
 Result:
+
 - Trade: 3 × 99.00, 3 × 100.00, 3 × 101.00
 - IOC order: FILLED
 - 3 asks at 102.00 remain untouched
@@ -1328,7 +1332,7 @@ NEW|SYM=AAPL|SIDE=SELL|TYPE=TRAILING_STOP|QTY=100|TRAIL=2.00
 |----------|-----------|
 | No `TRAIL=` supplied | **REJECTED** |
 | No `STOP=` and no prior trade | **REJECTED** (engine cannot compute initial stop) |
-| Submitted during auction phase | **Accepted**: rests until the auction uncroses, then evaluated on next trade |
+| Submitted during auction phase | **Accepted**: rests until the auction uncrosses, then evaluated on next trade |
 | Large `trail_offset` relative to price | Stop may never trigger if the market doesn't move that far |
 | Triggered by the uncross print | Converted to MARKET and executed after the uncross, not inside it |
 | The closing auction's or the closing backstop's print | Neither triggers nor ratchets it; a `GTC` trailing stop carries its stop price into the next session |
@@ -1618,6 +1622,7 @@ compete, only one can survive.
 #### Example 1: Classic take-profit + stop-loss bracket (SELL side)
 
 You are long 100 AAPL at $150. You want to:
+
 - Sell at $160 (take profit) if the stock rallies, **or**
 - Sell at $140 (stop-loss) if the stock drops.
 

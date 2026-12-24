@@ -3,13 +3,13 @@
 !!! note "Learning objectives"
     After reading this page you will understand:
 
-    - How the nine container images, the compose overlays and the three layers
+    - How the ten container images, the compose overlays and the three layers
       of Makefile fit together
     - Where networking responsibility actually sits, and which of the several
       `127.0.0.1`/`0.0.0.0` knobs controls what
     - What is baked into an image at build time versus decided at start time,
       and the precedence order between the ways of setting each
-    - How a release turns one git tag into a wheel and nine multi-architecture
+    - How a release turns one git tag into a wheel and ten multi-architecture
       images
     - What maintenance this design will demand as the system grows, and where
       it will drift first
@@ -18,7 +18,7 @@
 
 ## Summary
 
-EduMatcher ships as **nine container images**. The backend and the six
+EduMatcher ships as **ten container images**. The backend and the seven
 backend-connected GUIs run as **one Compose project** (`config-gui` is opt-in,
 and `edumatcher-ai-sim` runs in a project of its own):
 
@@ -33,7 +33,7 @@ and `edumatcher-ai-sim` runs in a project of its own):
 | `edumatcher-dash-gui` | `web-apps/dash-gui/` | Operator Dashboard (`pm-dash`), port 8095 |
 | `edumatcher-clearing-gui` | `web-apps/clearing-gui/` | Clearing client (`pm-clearing-ui`), port 8096 |
 | `edumatcher-audit-gui` | `web-apps/audit-gui/` | Audit review client (`pm-audit-ui`, ADMIN keys only), port 8097 |
-| `edumatcher-ai-sim` | `deployment/docker/`, stage `ai-sim` | The `edumatcher` image with the AI-trader simulation's defaults (`s300-sim`, profile `ai-sim`); run by `compose.ai-sim.yaml` with six of the GUIs, in a compose project of its own ([The Simulation Container](../../ai-traders/part-3-run-it/110-the-simulation-container.md)) |
+| `edumatcher-ai-sim` | `deployment/docker/`, stage `ai-sim` | The `edumatcher` image with the AI-trader simulation's defaults (`s300-sim`, profile `ai-sim`); run by `compose.ai-sim.yaml` with seven of the GUIs, in a compose project of its own ([The Simulation Container](../../ai-traders/part-3-run-it/110-the-simulation-container.md)) |
 
 The backend is one container by design — the engine's ZeroMQ bus binds
 loopback by default, so every `pm-*` process must share a network namespace,
@@ -77,13 +77,13 @@ There are three families of compose files. Only the first is for development.
 | File | Role | Standalone? | Started by |
 |---|---|---|---|
 | `deployment/docker/compose.yaml` | Base: the one `edumatcher` backend container, ports, `./data` volume, bind hosts | Yes | `make up`, `make up-all` |
-| `deployment/docker/compose.guis.yaml` | Overlay: the six backend-connected GUIs, built from `web-apps/`, in the **same project** so they reach `edumatcher:<port>` | No, needs the base | `make up-all` |
+| `deployment/docker/compose.guis.yaml` | Overlay: the seven backend-connected GUIs, built from `web-apps/`, in the **same project** so they reach `edumatcher:<port>` | No, needs the base | `make up-all` |
 | `deployment/docker/compose.config-gui.yaml` | Overlay: `config-gui`, which needs no backend | No | `make up-all CONFIG_GUI=1` |
 | `deployment/docker/compose.zmq.yaml` | Overlay: publish the raw ZeroMQ bus (5555-5559, 5601/5602, 5611) | No | `ZMQ=1` |
 | `deployment/docker/compose.ssh.yaml` | Overlay: sshd on `SSH_PORT` (default 2222) | No | `SSH=1` |
-| `deployment/docker/compose.ai-sim.yaml` | The AI-trader simulation and six GUIs, images from GHCR (the backend can be built locally with `LOCAL=1`) | Yes, ignores `.env` | `make up-sim` |
+| `deployment/docker/compose.ai-sim.yaml` | The AI-trader simulation and seven GUIs, images from GHCR (the backend can be built locally with `LOCAL=1`) | Yes, ignores `.env` | `make up-sim` |
 | `deployment/curl/compose.yaml`, `compose.zmq.yaml`, `compose.ai-sim.yaml` | Released twins of the files above, build-free, images from GHCR | Same as the twin; `compose.yaml` already includes the GUIs | `edumatcher.sh` |
-| `deployment/curl/compose.guis.yaml` | **Only** the seven GUIs, for an exchange running on the host (pipx install). Despite the name this is *not* a twin of the docker overlay | Yes | `edumatcher.sh` with `EM_STACK=guis` |
+| `deployment/curl/compose.guis.yaml` | **Only** the eight GUIs, for an exchange running on the host (pipx install). Despite the name this is *not* a twin of the docker overlay | Yes | `edumatcher.sh` with `EM_STACK=guis` |
 | `web-apps/<app>/docker-compose.yml` (+ `docker-compose.linux.yml`) | One GUI alone, talking to a backend **outside** compose via `host.docker.internal` (the Linux overlay adds the `host-gateway` mapping) | Yes | `make up` in the app, or `make up` in `web-apps/` |
 
 The decisive difference is networking. In the `deployment/` families every
@@ -118,7 +118,7 @@ flowchart TD
     C5["web-apps/book-gui/Makefile"]
     C6["web-apps/dash-gui/Makefile"]
 
-    A -->|"compose build/up across\nthe eight build contexts"| IMGS["nine images"]
+    A -->|"compose build/up across\nthe nine build contexts"| IMGS["ten images"]
     B -->|"make -C, one per app"| C1
     B --> C2
     B --> C3
@@ -134,8 +134,8 @@ flowchart TD
 
 | Layer | File | Owns | Use it when |
 |---|---|---|---|
-| **System** | `deployment/docker/Makefile` | The backend image, the web-app images (`build-guis`), and Compose across all six services. Data directory, profiles, configuration deployment, publishing | You want a working exchange with GUIs |
-| **Group** | `web-apps/Makefile` | Fanning out to three GUI Makefiles with a shared `VM_BACKEND_IP` | You run the GUIs against a backend that is *not* in the same Compose project — a Multipass VM, or a host install |
+| **System** | `deployment/docker/Makefile` | The backend image, the web-app images (`build-guis`), and Compose across all the services. Data directory, profiles, configuration deployment, publishing | You want a working exchange with GUIs |
+| **Group** | `web-apps/Makefile` | Fanning out to the GUI Makefiles with a shared `VM_BACKEND_IP` | You run the GUIs against a backend that is *not* in the same Compose project — a Multipass VM, or a host install |
 | **App** | `web-apps/<gui>/Makefile` | One application: npm workspace, its own image, its own compose file | You are developing that one GUI |
 
 The system layer does **not** call the group layer. It reaches the same
@@ -446,7 +446,7 @@ from `web-apps/log-gui/.wheel/` (its Diagnostics view runs `pm-log-cli`), and
 ```bash
 cd deployment/docker
 make build          # backend image from a wheel built out of this checkout
-make up-all         # exchange + the six backend-connected GUIs
+make up-all         # exchange + the seven backend-connected GUIs
 make down-all       # stop and remove everything
 ```
 
@@ -501,8 +501,8 @@ continues and warns. The live CALF feed needs no key; only history does.
 
 ## Part 5 — The release process
 
-One git tag produces a wheel and nine multi-architecture images, all carrying
-the same version. That coupling is what lets `install.sh --version 1.0.0rc3`
+One git tag produces a wheel and ten multi-architecture images, all carrying
+the same version. That coupling is what lets `install.sh --version 1.0.0`
 pin an entire system with one number.
 
 ```mermaid
@@ -530,7 +530,7 @@ Points a developer needs to know:
 
 **Each image is built twice, natively.** A single-runner build with
 `platforms: linux/amd64,linux/arm64` would emulate the foreign architecture
-under QEMU — seven Node images each running `npm ci` and a Vite build, which
+under QEMU — eight Node images each running `npm ci` and a Vite build, which
 turns a release into hours. Instead each `(image, arch)` pair builds on its own
 native runner and pushes **by digest only**; a merge job then joins the two
 digests into a manifest list and applies the tags. arm64 hosted runners are
@@ -538,7 +538,7 @@ generally available and free for public repositories.
 
 **The merge job selects digests by exact image prefix.** Each build job uploads
 its digest as an artifact named `digests-<image>-<arch>`, and the merge job
-collects them with a glob. `edumatcher` is a prefix of all six
+collects them with a glob. `edumatcher` is a prefix of all eight
 `edumatcher-*-gui` names, so that glob over-matches: the backend's merge job
 receives every image's digests. It therefore filters the downloaded files —
 each is named `<image>@<hex>` — by exact prefix, and asserts it ended up with
@@ -560,19 +560,19 @@ never becomes what a new user gets by default. That is the same test
 
 **`mkghrelease.sh` waits but does not push.** Its PHASE 6B polls
 `gh run view` for the image workflow — bounded by `IMAGE_WAIT_MINUTES`
-(default 30), skippable with `--skip-images` — and reports the nine image
+(default 30), skippable with `--skip-images` — and reports the ten image
 references. If the workflow fails the GitHub release still exists; only the
 images are missing, and `gh workflow run publish-images.yml -f tag=vX.Y.Z`
 re-runs just that part.
 
 ### The manual escape hatch
 
-`make ghcr-push` in `deployment/docker/` builds the eight images other than `edumatcher-ai-sim` from your
+`make ghcr-push` in `deployment/docker/` builds the nine images other than `edumatcher-ai-sim` from your
 checkout and pushes them. It exists for when the workflow cannot run at all.
 
 ```bash
 export GITHUB_USER=<you> GHCR_TOKEN=<token with write:packages>
-make ghcr-push                              # all six, tagged :dev
+make ghcr-push                              # all nine, tagged :dev
 make ghcr-push TAG=0.20.6 FORCE=1 LATEST=1  # as a release tag
 ```
 
@@ -591,7 +591,7 @@ tag, and `latest` never moving unless asked.
 | GHCR packages left private | Everyone except the maintainer, who is already authenticated | Installing from a machine with no credentials |
 | A package that predates the workflow | Only that one image, and only in CI | `permission_denied: read_package` on push |
 
-A newly created GHCR package is private. Until each of the nine is made public
+A newly created GHCR package is private. Until each of the ten is made public
 in its package settings, `podman pull` fails for every user but you.
 
 ### A package the workflow did not create
@@ -685,7 +685,7 @@ PY
 ### Standing costs
 
 **Version coupling.** Every image carries the EduMatcher release version, so
-every release republishes all nine even when only the backend changed. That is
+every release republishes all ten even when only the backend changed. That is
 the price of "one tag names a coherent set" and is almost certainly the right
 trade — but it means a GUI-only fix still needs a full release.
 
@@ -694,8 +694,8 @@ They still drive `make cdist` and per-app `cpush`. If that divergence starts
 causing confusion, the fix is to stop versioning the apps independently rather
 than to reintroduce per-app tags into the release.
 
-**Build minutes grow linearly with images.** Eighteen build jobs today (nine
-images, two architectures); one more image makes it twenty. The GitHub Actions cache is scoped per
+**Build minutes grow linearly with images.** Twenty build jobs today (ten
+images, two architectures); one more image makes it twenty-two. The GitHub Actions cache is scoped per
 `(image, arch)`, so an unchanged app is cheap, but the matrix is not free.
 
 **The credential-lookup snippet is the fragile one.** It reads a specific shape

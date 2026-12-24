@@ -363,7 +363,7 @@ price discovery can begin from a known starting point.
     listed symbol: the exchange equivalent of an IPO. It should straddle the
     symbol's opening reference price (`last_buy_price` / `last_sell_price`) so
     the book and both risk-control references agree at the open. With
-    `seed_once: true` (the default) the MM effectively “takes over” from day 2
+    `seed_once: true` (the default) the MM effectively "takes over" from day 2
     onwards. See
     [Configuration - Adding or Removing Symbols](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#adding-or-removing-symbols)
     and [Risk Controls - Day one (IPO) behaviour](../../operator-market/part-1-open-the-market/040-risk-controls.md#day-one-ipo-behaviour).

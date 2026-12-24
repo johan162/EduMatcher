@@ -226,7 +226,7 @@ post_trade_gateway:
 ```
 
 Use this block to control where the RALF gateway listens and which external
-client roles it will accept. In the current implementation:
+client roles it will accept:
 
 - `name` is the gateway id reported in `WELCOME`
 - `bind_address` and `port` define the TCP listener for external subscribers
@@ -266,7 +266,7 @@ market_data_gateway:
 ```
 
 Use this block to control whether the CALF gateway starts and how it serves
-subscribers. In the current implementation:
+subscribers:
 
 - `enabled` controls whether `pm-md-gwy` starts serving clients
 - `name` is the gateway id reported in welcome/session payloads
@@ -279,7 +279,7 @@ subscribers. In the current implementation:
 - `max_symbols_per_client` caps per-client subscription fanout
 - `max_client_queue` caps slow-client buffering
 - `depth_levels` sets how many aggregated price levels per side are sent on
-  the CALF `DEPTH` channel (see [920-app-calf-protocol.md](../../protocols-and-clients/part-2-specifications/030-calf.md))
+  the CALF `DEPTH` channel (see [CALF Protocol](../../protocols-and-clients/part-2-specifications/030-calf.md))
 
 If you prefer to generate this block instead of writing it by hand,
 `pm-config-gen` can emit it with `--market-data-gateway` and optional
@@ -420,7 +420,7 @@ api_gateways:
 
 Use this block to control where the REST API listens, whether Swagger is
 available, which bearer tokens are accepted, and how write rate limits and
-engine reply waits are applied. In the current implementation:
+engine reply waits are applied:
 
 - `enabled` lets `pm-api-gwy` refuse startup when set to `false`
 - `host` and `port` define the uvicorn HTTP listener
@@ -496,12 +496,11 @@ indices:
       - MSFT
 ```
 
-Use this block to define one or more weighted-average price indices that
-`pm-index` tracks as trades print through the engine. In the current
-implementation:
+Use this block to define one or more cap-weighted indices that `pm-index`
+recalculates as trades print:
 
 - `id` is the unique index identifier used in events, history records, and derived file names
-- `description` is a human-readable label emitted in `INDEX_OPEN` and `INDEX_UPDATED` events
+- `description` is a human-readable label, for people reading the file
 - `base_value` is the divisor-normalized starting level; `1000.0` is the standard convention
 - `publish_interval_sec` throttles how frequently index updates are published to subscribers
 - `history_file` is a line-delimited JSON file where corporate-action and constituent events are persisted
@@ -601,8 +600,8 @@ log_server:
 | `max_pending_rows` | `20000` | Per-subscription stream buffer cap. A subscriber that is alive but too slow loses its oldest buffered rows rather than growing the server without bound |
 | `pub_sndhwm` | `10000` | ZeroMQ send high-water mark on the `PUB` socket |
 
-`pm-log-srv` therefore occupies a contiguous three-port block (
-`5600`/`5601`/`5602` by default) and all three must be different. It
+`pm-log-srv` therefore occupies a contiguous three-port block 
+(`5600`/`5601`/`5602` by default) and all three must be different. It
 refuses to start otherwise, and `pm-cverifier` reports the condition as
 `S102` before you ever get there. `pm-cverifier` also cross-checks the two
 LALF-PS ports against every other configured listener (`M018`) and rejects
@@ -732,9 +731,9 @@ auction_indicative_interval_sec: 1.0
 ```
 
 Throttle, in seconds, between republications of the indicative uncross price
-and quantity while a symbol is in an auction call phase (`PRE_OPEN` or
-`PRE_CLOSE`). Must be numeric and greater than zero; defaults to `1.0` when
-omitted.
+and quantity while the session is in an auction call phase (`OPENING_AUCTION`
+or `CLOSING_AUCTION`). Must be numeric and greater than zero; defaults to
+`1.0` when omitted.
 
 ### `engine_tuning`
 
@@ -790,8 +789,9 @@ engine_tuning:
   drop_copy_buffer_size: 10000
 ```
 
-Controls how many drop-copy events are retained in memory for replay after a
-subscriber reconnects.
+Controls how many drop-copy events the engine keeps in memory. Only code inside
+the engine process can replay them; see
+[Known Limitations](../90-backmatter/020-known-limitations.md).
 
 Rules:
 
@@ -1335,7 +1335,7 @@ Validation rules:
 - `gateway_id` must reference a configured gateway with `role: MARKET_MAKER`
 - `bid_price` must be lower than `ask_price`
 - quantities must be positive
-- if any configured gateway has `role: MARKET_MAKER`, every symbol must define at least one quote seed
+- if any configured gateway has `role: MARKET_MAKER`, every symbol must define at least one quote seed, unless `require_mm_seed_quotes: false`
 
 Live quote legs are saved with the resting orders in `gtc_orders.json` and
 restored on the next start. `seed_once: true` skips injection when the gateway
@@ -1398,9 +1398,8 @@ Leg fields:
 
 Combo leg values are passed to `ComboLeg.from_dict()`, so these are the only leg
 fields used by current config parsing. Unlike quote seeds, combo legs do not
-include a `gateway_id`; startup combo ownership is assigned by the engine's combo
-seed path, that combo-level `gateway_id` is what an omitted `smp_action` falls
-back through.
+include a `gateway_id`; the combo's own `gateway_id` owns the seed, and
+that gateway's default applies to a leg without a `smp_action`.
 
 Prefer `tif: DAY` for repeatable demo seeds. `GTC` combo seeds can interact with
 restored `gtc_combos.json` state and duplicate intended startup liquidity if you
@@ -1486,8 +1485,8 @@ for the full behavior breakdown by run mode.
 `locale.session_timezone`: the IANA timezone (e.g. `"Europe/Stockholm"`,
 `"UTC"`) used to decide which calendar date, in that timezone, a
 UTC-timestamped event falls into. `pm-stats` and `pm-clearing` both read it
-from the *compiled* config to bucket events into trading days; neither takes
-a `--timezone` CLI flag any more.
+from the *compiled* config to bucket events into trading days; neither has a
+`--timezone` option.
 
 | Aspect | Value |
 |---|---|
@@ -1511,7 +1510,7 @@ string values exactly (case-insensitive during loading; stored in uppercase).
 
 For the auxiliary gateway processes (`pm-alf-gwy`, `pm-balf-gwy`, `pm-md-gwy`,
 `pm-ralf-gwy`, `pm-api-gwy`) and the full normative schema, see
-[App Config Spec](030-formal-specification.md), which governs if the two documents
+[Engine Configuration Specification](030-formal-specification.md), which governs if the two documents
 ever disagree.
 Ranges use mathematical interval notation: `(a, b)` is open (exclusive),
 `[a, b]` is closed (inclusive).

@@ -44,7 +44,7 @@ Each image is built **natively** on both architectures rather than emulated,
 then the two are joined into one manifest list. A user on Intel and a user on
 Apple Silicon pull the same tag and each gets the right binary.
 
-The nine published images are:
+The ten published images are:
 
 ```text
 ghcr.io/johan162/edumatcher                 the exchange, all pm-* processes
@@ -56,6 +56,7 @@ ghcr.io/johan162/edumatcher-trader-gui      the Trading GUI
 ghcr.io/johan162/edumatcher-book-gui        the order-book viewer
 ghcr.io/johan162/edumatcher-dash-gui        the Operator Dashboard
 ghcr.io/johan162/edumatcher-clearing-gui    the Clearing client
+ghcr.io/johan162/edumatcher-audit-gui       the Audit review client
 ```
 
 `latest` is only moved for an exact `vMAJOR.MINOR.PATCH` tag, so a pre-release
@@ -64,7 +65,7 @@ uses to choose between PyPI and TestPyPI.
 
 ### Publishing by hand
 
-`make ghcr-push` in `deployment/docker/` builds the eight images other than
+`make ghcr-push` in `deployment/docker/` builds the nine images other than
 `edumatcher-ai-sim` from your checkout and pushes them, for when the workflow cannot run:
 
 ```bash

@@ -288,8 +288,8 @@ From each market-maker gateway, inspect quote legs:
 
 `QLEGS` shows the bid and ask leg order IDs, prices, remaining quantities, and
 fill flags. With `SHOW=ALL` you also see the legs of the seed quote that your
-`QUOTE` replaced, marked `CANCELLED`; `SHOW=ACTIVE` hides them. This is the operator view that helps you reconcile fills after
-restart or partial execution.
+`QUOTE` replaced, marked `CANCELLED`; `SHOW=ACTIVE` hides them. Use it to
+reconcile fills after a restart or a partial execution.
 
 Interpretation guide:
 
@@ -303,7 +303,8 @@ Interpretation guide:
 
 ## Exercise 6: Run the equivalent bot workflow (optional)
 
-The manual quote sequence above can be automated with one bot per symbol: independent processes, each free to crash, restart, or be tuned without
+The manual quote sequence above can be automated with one bot per symbol:
+independent processes, each free to crash, restart, or be tuned without
 touching the others. (Exercise 8 below shows the alternative: one process
 covering several symbols at once, each on its own terms.)
 
@@ -680,7 +681,7 @@ Confirm the books from the operator console:
 ```
 
 The spreads should now differ visibly between the three symbols (0.10, 0.16
-and 0.20) that is the per-symbol `gap` reaching the book. (If you adopted the
+and 0.20): that is the per-symbol `gap` reaching the book. (If you adopted the
 seeds instead of starting from a range, the first spreads are the seeds' own;
 force the bot to quote on its own terms with
 `QCANCEL|GW=MM_TECH_01|SYM=AAPL`: the bot notices the cancel and reissues at
@@ -756,12 +757,11 @@ order sent by a regular trader in Chapter 03? Why does the training guide
 insist you set up liquidity *before* any trading exercises rather than
 letting students discover an empty book on their own?
 
-`pm-config-gen`'s stub `market_maker_quotes` entry (no `--seed-mm-mid-range`)
-passes `pm-cverifier` with 0 errors, yet still fails at `pm-config-deploy`.
-Why do you think the verifier and the compile-time loader disagree here: what would it take for the verifier to catch a `null` bid/ask price itself,
-and can you think of a reason the two checks are allowed to diverge like
-this rather than the verifier being made strict enough to catch everything
-`pm-config-deploy` would?
+`pm-config-gen` without `--seed-mm-mid-range` writes a file it knows cannot be
+deployed: the stub's `bid_price` and `ask_price` are `null`, and
+`pm-cverifier` and `pm-config-deploy` both refuse them. Why is that better
+than filling in a plausible price? What could happen on the first trading
+morning if the tool guessed, and nobody noticed?
 
 Exercise 8 put three symbols behind one gateway ID and one process, each with
 its own spread and size. Given that the engine places no limit on how many

@@ -52,8 +52,7 @@ Recommended startup terminals:
 ## Background
 
 CALF is a line-oriented protocol over TCP used for external market-data
- dissemination.
-Clients connect to pm-md-gwy, perform HELLO and SUB, then consume stream data.
+dissemination. Clients connect to pm-md-gwy, perform HELLO and SUB, then consume stream data.
 
 In this chapter, the most important operational ideas are:
 
@@ -265,11 +264,12 @@ so:
 
 ## Exercise 4: Auction results and circuit-breaker detail
 
-Two channels extend the original five: `AUCTION` (auction uncross results (no baseline `SNAP`, `SYM=*` allowed, mirrors `TRADE`) and `CB`
-(circuit-breaker halt/resume detail) cached baseline `SNAP`, `SYM=*` **not**
-allowed, mirrors `DEPTH`/`INDEX`). `calf_subscriber.py` does not drive these
-two channels, so exercise them manually with `nc`, alongside `STATE` for
-comparison:
+Two channels carry auctions and halts. `AUCTION` has the auction uncross
+results: like `TRADE`, it has no baseline `SNAP` and accepts `SYM=*`. `CB` has
+the circuit-breaker halt and resume detail: like `DEPTH` and `INDEX`, it starts
+with a cached `SNAP` and does **not** accept `SYM=*`. `calf_subscriber.py` does
+not use these two channels, so exercise them manually with `nc`, alongside
+`STATE` for comparison:
 
 ```bash
 nc 127.0.0.1 5570
@@ -291,7 +291,7 @@ Expected behavior:
   and, if a residual exists, `IMBSIDE`/`IMBQTY`, plus a `REASON` of
   `SCHEDULED` (leaving an auction/other non-matching phase), `REOPEN` (a
   halted symbol reopening), or `RECOVERY` (GTC orders restored at engine
-  startup), without `REASON` the three would be indistinguishable on the
+  startup); without `REASON` the three would be indistinguishable on the
   wire
 - a `CB|...` line on the next halt (`STATUS=HALTED` with `LEVEL` and `SRC`;
   a breaker halt adds `TRIGGERPX`, `REFPX` and `RESUMEAT`) and a matching
@@ -503,9 +503,9 @@ Reference implementations used in this training chapter:
 - `pm-calf-spy` (installed CLI: no source to read, but the fastest way to
   point at a running gateway and see the wire)
 
-Use these to bootstrap both quick lab subscribers and production-like
-integration test harnesses. Note that `calf_subscriber.py`/`.c` only drive
-`TOP`, `TRADE`, `STATE`, and `DEPTH` (filtered by `WELCOME|CH_SUPPORTED=`): they do not touch `AUCTION`, `INDIC`, or `CB`. Reach for `pm-calf-spy` or a
+Start from these for quick lab subscribers and for integration tests. Note
+that `calf_subscriber.py`/`.c` only use `TOP`, `TRADE`, `STATE` and `DEPTH`
+(filtered by `WELCOME|CH_SUPPORTED=`): they do not touch `AUCTION`, `INDIC`, or `CB`. Reach for `pm-calf-spy` or a
 manual `nc` session for those, as this chapter's exercises do.
 
  
@@ -553,3 +553,5 @@ events vs. price/quote state) rather than just their names.
 - [CALF Protocol Appendix](../protocols-and-clients/part-2-specifications/030-calf.md)
 - [Protocol Support Library Examples](../protocols-and-clients/part-4-writing-clients/030-example-libraries.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)
+
+**Next:** [25 — API Gateway REST/WebSocket](240-api-gwy.md)

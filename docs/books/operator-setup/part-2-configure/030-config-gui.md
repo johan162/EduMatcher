@@ -789,8 +789,8 @@ symbol × MM gateway pair:
 |---|---|---|
 | ✓ quote defined | An explicit quote with both prices is set | None |
 | ✓ seeded from mid-range | The mid-range will compute prices at export | None |
-|: no quote written | This gateway has no stub: the symbol's explicit quotes cover a different gateway only, or **Require MM seed quotes** is off | None (this is a normal, intentional state, not an error) |
-| ✗ no prices: fill in before starting the engine | **Require MM seed quotes** is on but neither an explicit quote nor a mid-range supplied one | Add a quote or set a mid-range |
+| — no quote written | This gateway has no stub: the symbol's explicit quotes cover a different gateway only, or **Require MM seed quotes** is off | None (this is a normal, intentional state, not an error) |
+| ✗ no prices — fill in before starting the engine | **Require MM seed quotes** is on but neither an explicit quote nor a mid-range supplied one | Add a quote or set a mid-range |
 
 Export is blocked while any row is unresolved.
 
@@ -894,8 +894,9 @@ the export. **Ports are collision-checked across every enabled gateway**: the
 diagnostics drawer warns if two services would bind the same address and port.
 
 The **Log Server** sub-tab is the largest of the seven: beyond the collector's
-own name/bind/port/database-path/retention/batching settings, a **"LALF-PS, log distribution"** section (its own on/off toggle) exposes the ZeroMQ PUB/PULL
-pair that lets `pm-log-console` and other live viewers subscribe to rows as
+own name/bind/port/database-path/retention/batching settings, a **"LALF-PS — log distribution"**
+section (its own on/off toggle) exposes the ZeroMQ PUB/PULL pair that lets the
+Log Operator Console (`pm-log-ui`) and other live viewers subscribe to rows as
 they are written, lease duration, subscriber and backfill limits, and the
 PUB socket's send high-water mark. See [LALF-PS](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md)
 for what each setting controls at the protocol level.

@@ -46,8 +46,8 @@ seconds, prints what it did and exits. It is not a long-running process.
 !!! warning "The money is fictional"
     Everything in this chapter uses EduMatcher's **fictional currency**. No
     real money moves anywhere. `pm-eod` produces *numbers and files*:
-    "Bob owes the exchange 20.00". What those numbers mean in your class (
-points, pretend dollars, a prize for the top of the leaderboard) is up to
+    "Bob owes the exchange 20.00". What those numbers mean in your class
+(points, pretend dollars, a prize for the top of the leaderboard) is up to
     you. If you ever do attach real value to them, that is entirely outside
     EduMatcher; read [What `pm-eod` does not do](#what-pm-eod-does-not-do).
 

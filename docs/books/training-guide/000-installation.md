@@ -5,13 +5,11 @@
 Get a working EduMatcher, understand **where its files live**, and know **how to
 change them**. There are four ways to install; you need exactly one, and
 **Containers is the recommended default**: it needs no Python setup, gives
-you the exchange plus seven web applications in a single command, and is what
+you the exchange plus eight web applications in a single command, and is what
 the rest of this chapter assumes unless you have a specific reason to choose
 otherwise. By the end of this chapter you will have an exchange you can start
 and stop, a deployed configuration, and a clear picture of which directory
 holds your trades and logs.
-
-
 
 !!! abstract "Background reading"
     - [Installation](../operator-setup/part-1-install-and-deploy/010-installation.md)
@@ -32,7 +30,7 @@ in action.
 
 | Route | You need | You get | Best for |
 |---|---|---|---|
-| **A: Containers (recommended)** | Podman or Docker | The exchange **and seven web applications**, in one command | Most students: no Python to install, the fastest path to a live market, and works through every chapter that follows |
+| **A: Containers (recommended)** | Podman or Docker | The exchange **and eight web applications**, in one command | Most students: no Python to install, the fastest path to a live market, and works through every chapter that follows |
 | **B: pipx** | Python 3.14 | `pm-*` commands on your PATH | You would rather work outside a container, or Podman/Docker is not available to you |
 | **C: Multipass VM** | Multipass | A Linux VM with `pm-*` inside it | Workshops; keeping your own machine untouched; a snapshot you can reset |
 | **D: Poetry checkout** | Python 3.14, Git | The repository plus dev dependencies | Changing EduMatcher itself |
@@ -95,10 +93,10 @@ curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment
 
 The installer checks for Podman or Docker, resolves the newest release,
 downloads four small support files (`compose.yaml`, `compose.zmq.yaml`,
-`edumatcher.sh`, `.env.example`), pulls eight images (the exchange and the seven
+`edumatcher.sh`, `.env.example`), pulls nine images (the exchange and the eight
 web applications) and starts them. Nothing is compiled on your machine.
 
-When it finishes you have a complete exchange **and** seven web applications:
+When it finishes you have a complete exchange **and** eight web applications:
 
 | Application | URL | What it is |
 |---|---|---|
@@ -118,7 +116,7 @@ market-maker bid and ask the moment `pm-engine` starts, so there is a two-sided
 book before anyone has traded.
 
 !!! note "If a port is already taken"
-    The REST API ports (`8080`, `8081`) are fixed; the seven web applications use
+    The REST API ports (`8080`, `8081`) are fixed; the eight web applications use
     `8090`–`8097` by default, and you can move any of them with the
     `*_GUI_PORT` settings in `.env` (Exercise 4). If another program on your
     machine already uses one of these ports, `./edumatcher.sh start` fails with
@@ -170,8 +168,9 @@ To run a single command without staying inside, pass it along:
 
 One difference matters. The container **starts the processes for you**: the
 `mm-demo` profile (the full process set plus a slow market-maker bot) is
-already running, which is why TapeDeck showed a live market. The training chapters assume you start them yourself, so stop them
-first, and then wipe what the demo left behind:
+already running, which is why TapeDeck showed a live market. The training
+chapters assume you start them yourself, so stop them first, and then wipe
+what the demo left behind:
 
 ```bash
 pm-opctl-cli list                   # see what is running
@@ -179,13 +178,13 @@ pm-opctl-cli stop                   # stop the profile; the container stays up
 pm-opctl-cli clear --state --yes    # forget the demo's orders, prices and trades
 ```
 
-The last step matters more than it looks. While it ran, the demo traded
-AAPL, MSFT, TSLA and seven other symbols, and the exchange **remembers** a
-symbol's last traded price across restarts (in `book_stats.json`), as well as
-every trade (in `stats.db` and `clearing.db`). Without the reset, the AAPL you
-configure at 150.00 in chapter 01 would start at whatever price the demo
-left it at, and your positions in chapter 12 would include trades you never
-made. `clear --state` removes only that state; your deployed configuration
+The last step matters more than it looks. The demo quoted AAPL, MSFT, TSLA and
+seven other symbols at its own prices, and the exchange **remembers** each
+symbol's last price across restarts (in `book_stats.json`), its resting orders
+(in `gtc_orders.json`) and every trade (in `stats.db` and `clearing.db`).
+Without the reset, the AAPL you configure at 150.00 in chapter 01 would start
+at the demo's price, and any order you tried on the demo market would show up
+in your positions in chapter 12. `clear --state` removes only that state; your deployed configuration
 and your working folder (below) are not touched.
 
 For the exercises that need several terminals, run `./edumatcher.sh shell` once
@@ -239,7 +238,8 @@ number.
 
 Skip this section if you took Route A. It covers three routes for specific
 situations: working outside a container, a disposable sandbox, and
-contributing to EduMatcher itself. Each still ends at the same place, `pm-engine --version` resolving and a data directory you can name, so
+contributing to EduMatcher itself. Each still ends at the same place,
+`pm-engine --version` resolving and a data directory you can name, so
 Exercise 2 onward works the same regardless of which one you picked.
 
 ### Route B: pipx, commands on your own machine
@@ -316,7 +316,8 @@ output looks like this: yours will show your own home directory and shell:
 pm-setup — EduMatcher session initialisation
 ==================================================
   ✓ Created data directory:          /Users/you/.local/share/edumatcher
-    ✓ Example config 's10-basic' compiled to: /Users/you/.local/share/edumatcher/ref_data/engine_config.json
+  ✓ Company database built:          /Users/you/.local/share/edumatcher/companies.db
+  ✓ Example config 's10-basic' compiled to: /Users/you/.local/share/edumatcher/ref_data/engine_config.json
     10 symbol(s) ready to trade.
 
   Shell environment snippet — add to your shell profile:
@@ -367,7 +368,7 @@ verify it, then bootstrap:
 ```bash
 multipass version
 
-curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh | bash -s -- --version 1.0.0rc3
+curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh | bash -s -- --version 1.0.0
 ```
 
 If `multipass version` fails with `command not found`, the install did not
@@ -462,6 +463,7 @@ Whichever route you took, the directory holds the same things:
 | `log.db` | The centralized log, written by `pm-log-srv` |
 | `stats.db` | Trade and market statistics, written by `pm-stats` |
 | `clearing.db` | Positions and P&L |
+| `companies.db` | The made-up company behind each symbol, built once by `pm-setup` |
 | `audit.log`, `audit_index.db` | The audit trail and its index |
 | `gtc_orders.json`, `book_stats.json` | Resting orders and book state across restarts |
 | `emo/` | One log file per process, plus the process manager's state |
@@ -515,7 +517,8 @@ one.
 EduMatcher ships thirty ready-made configurations: 1, 3, 10, 30 or 150 order
 books (`s1` … `s150`), each as a `basic`, `nominal` or `complex` variant, and
 each of those also as a `-nomm` variant whose books start empty, with no
-market-maker quotes. See
+market-maker quotes. (Two more, `s300-sim` and `s300-load`, are for the AI
+market simulation.) See
 [Example Engine Configs](../operator-setup/part-2-configure/040-example-configs.md) for what each
 contains.
 
@@ -563,7 +566,7 @@ so updating does not discard your edits.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `EM_VERSION` | *(the installed release)* | Which release to run. All eight images carry this tag, so one value pins the whole system |
+| `EM_VERSION` | *(the installed release)* | Which release to run. All nine images carry this tag, so one value pins the whole system |
 | `GHCR_OWNER` | `johan162` | The registry namespace images come from. Change only for a fork |
 | `EM_CONFIG` | `s10-basic` | Which bundled example the exchange deploys |
 | `EM_CONFIG_FILE` | *(empty)* | Set when you run a configuration of your own; non-empty wins over `EM_CONFIG` |
@@ -674,17 +677,17 @@ You now have:
 Confirm every item before starting Chapter 01: each is a prerequisite that
 chapter assumes without re-explaining:
 
-- [ ] A configuration is deployed, and you can display it.
-- [ ] You can name your data directory, and `ref_data/` inside it contains both
+- :material-checkbox-blank-outline: A configuration is deployed, and you can display it.
+- :material-checkbox-blank-outline: You can name your data directory, and `ref_data/` inside it contains both
       `engine_config.json` and `engine_config.yaml`.
-- [ ] `pm-engine --version` and `pm-engine --help` both resolve **in the shell
+- :material-checkbox-blank-outline: `pm-engine --version` and `pm-engine --help` both resolve **in the shell
       you will use for the next chapter**: for pipx that means
       `EDUMATCHER_DATA_DIR` is in your shell profile, not just this terminal;
       for containers it means a shell opened with `./edumatcher.sh shell`.
-- [ ] On the container route only: `pm-opctl-cli stop`, so the next chapter can
+- :material-checkbox-blank-outline: On the container route only: `pm-opctl-cli stop`, so the next chapter can
       start the processes itself, then `pm-opctl-cli clear --state --yes`, so
       it starts without the demo's prices and trades.
-- [ ] You have a working folder (`~/training`, or `~/.edumatcher/data/training`
+- :material-checkbox-blank-outline: You have a working folder (`~/training`, or `~/.edumatcher/data/training`
       on the container route, which you reach as `/data/training` inside
       `./edumatcher.sh shell`) and a text editor to write YAML files in it.
 

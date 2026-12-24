@@ -1569,6 +1569,7 @@ pm-stats-cli daily --date 2026-06-14 --wide
 This shows open/close prices, open/close best bid and ask, volume, trade count, turnover, VWAP and the largest trade for every symbol.
 
 **Follow-up questions:**
+
 - Which symbol had the highest volume?
 - What was the spread between open bid and close bid?
 - Did any symbol experience a large single trade?
@@ -1582,6 +1583,7 @@ pm-stats-cli snapshots --symbol AAPL --date 2026-06-14 | head -20
 ```
 
 Look at the `pct_change` column to spot:
+
 - Periods of high volatility (large jumps)
 - Periods of stagnation (flat pricing)
 - Potential technical support/resistance levels
@@ -1621,6 +1623,7 @@ pm-stats-cli --format json trades --date 2026-06-14 | jq '.[] | {buyer: .buy_gat
 ```
 
 Then aggregate in your tool of choice:
+
 - How many trades did each participant execute?
 - What was their average trade size?
 - Did they tend to be buyers or sellers?

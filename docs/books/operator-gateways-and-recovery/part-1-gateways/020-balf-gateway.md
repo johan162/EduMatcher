@@ -21,8 +21,8 @@ frame layouts, byte offsets, and encoding rules.
 ## What this process is
 
 `pm-balf-gwy` is the **BALF TCP gateway**.  BALF (Binary ALF) is a
-fixed-width binary protocol that carries the same trading semantics as ALF (
-identical order types, TIF values, SMP rules, and gateway authentication) but
+fixed-width binary protocol that carries the same trading semantics as ALF
+(identical order types, TIF values, SMP rules, and gateway authentication) but
 is designed for low-latency programmatic clients.
 
 ```mermaid
