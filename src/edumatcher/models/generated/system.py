@@ -396,8 +396,8 @@ CheckpointOrderTif = Literal["DAY", "GTC", "ATO", "ATC"]
 
 @dataclass(frozen=True, slots=True)
 class CheckpointOrder:
-    """One order as a book checkpoint holds it: enough to rebuild the book exactly --
-    its place in the queue, hidden iceberg quantity, its stop and trailing
+    """One order as a book checkpoint holds it: enough to rebuild the book exactly,
+    with its place in the queue, hidden iceberg quantity, its stop and trailing
     triggers, and the links to its quote, OCO pair or combo.
     """
 
@@ -770,12 +770,12 @@ class ReferenceRisk:
 class SessionTimes:
     """The trading day's clock, as five wall-clock times. Carried by
     `system.session_schedule` and, nested inside `ReferenceSchedule`, by
-    `system.reference` -- one shape declared once rather than two declarations
-    that can drift apart. The values are strings because that is what the config
-    file holds and what every consumer renders. Individually nullable at the wire
-    level for structural uniformity, though in practice all five are always
-    populated together: `config_loader` rejects a `schedule:` day block that
-    defines some of the five keys but not all.
+    `system.reference`: one shape declared once rather than two declarations that
+    can drift apart. The values are strings because that is what the config file
+    holds and what every consumer renders. Individually nullable at the wire level
+    for structural uniformity, though in practice all five are always populated
+    together: `config_loader` rejects a `schedule:` day block that defines some of
+    the five keys but not all.
     """
 
     pre_open: str | None = None
@@ -957,13 +957,13 @@ class WeeklySchedule:
     (mon..sun, any of which may be null for CLOSED) plus a separate holidays
     entry, mirroring `edumatcher.engine.config_loader.ScheduleConfig`. The
     `weekdays`/ `weekend` shortcuts and per-day overrides in the YAML are already
-    resolved by the time this is built -- every field here is one concrete day,
+    resolved by the time this is built: every field here is one concrete day,
     never a shortcut. `today`/`today_is_holiday` are a server-computed
     convenience: the engine already runs the same `python-holidays` lookup for pm-
     scheduler, so it resolves "which entry applies right now" once and publishes
     the answer, rather than making every client (in particular a browser) carry
     its own holiday calendar just to answer that one question. `today` is still
-    `SessionTimes | null` -- null means CLOSED today, exactly like any other day
+    `SessionTimes | null`: null means CLOSED today, exactly like any other day
     slot. "Today" is the business date in the session timezone
     (`locale.session_timezone`), resolved for each reply, so a long run never
     reports yesterday. `upcoming_holidays` answers the next question, "when is the
@@ -1121,7 +1121,7 @@ class ReferenceSchedule:
 
 @dataclass(frozen=True, slots=True)
 class IndexDefinition:
-    """One index as configured -- its membership and its starting level, not its
+    """One index as configured, its membership and its starting level, not its
     current one. `GET /history/index-daily` serves the live value; see
     `index.rebalance`.
     """
@@ -1176,7 +1176,7 @@ class IndexDefinition:
 class EodBookLevel:
     """One aggregated price level of a closing book. The same three fields as
     `book.BookLevel`, redeclared because records are family-scoped and the IDL has
-    no cross-family reference -- see design section 28.5 on why that stays a known
+    no cross-family reference; see design section 28.5 on why that stays a known
     duplication rather than becoming a shared-types construct on the strength of
     one instance. `price` is required here. `BookLevelPayload`, the hand-written
     dataclass this replaces, made it optional; the only producer is
@@ -1291,7 +1291,7 @@ class EodBook:
 class HaltedSymbol:
     """One currently-halted instrument. The circuit-breaker detail is present only
     when a circuit breaker is what halted it: an ADMIN halt sets the flag without
-    a breaker behind it, so the three fields travel together or not at all --
+    a breaker behind it, so the three fields travel together or not at all,
     section 16.2's combination, expressed as three regime-3 fields rather than a
     record because they are three independent CALF-side values and no reader holds
     them as a unit (section 26.2's reasoning, second application).
@@ -1623,9 +1623,9 @@ class QuoteLeg:
 @dataclass(frozen=True, slots=True)
 class QuoteLegSnapshot:
     """A leg as it stood when its quote left the book. No live qty/remaining here in
-    the sense the name suggests -- these are the final values, recorded at
-    removal, because once an order leaves the book its state is not available
-    anywhere in the engine.
+    the sense the name suggests: these are the final values, recorded at removal,
+    because once an order leaves the book its state is not available anywhere in
+    the engine.
     """
 
     order_id: str
@@ -1880,8 +1880,8 @@ class LiveCircuitBreaker:
 
 @dataclass(frozen=True, slots=True)
 class SymbolRiskState:
-    """One symbol's live risk state. Was a map entry keyed by symbol -- section
-    19.2's shape for the twelfth time.
+    """One symbol's live risk state. Was a map entry keyed by symbol: section 19.2's
+    shape for the twelfth time.
     """
 
     symbol: str
@@ -2063,7 +2063,7 @@ _GATEWAY_CONNECT_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "string",
         "unit": None,
         "required": True,
-        "doc": "Who is connecting. The engine's PULL socket is a boundary of its own -- section 22.3 -- so this is clamped on arrival.",
+        "doc": "Who is connecting. The engine's PULL socket is a boundary of its own (section 22.3), so this is clamped on arrival.",
         "constraints": {"max_len": 32},
     },
 )
@@ -2214,12 +2214,12 @@ _GATEWAY_AUTH_FIELDS: tuple[dict[str, Any], ...] = (
 class GatewayAuth:
     """Engine to all subscribers: a participant's connection was accepted or
     rejected. The PUB-side answer to `system.gateway_connect`, and the widest-read
-    message in this half -- five consumers structurally, and it is in
+    message in this half: five consumers structurally, and it is in
     `PRIVATE_PREFIXES`.
 
-    `gateway_id` is in the topic AND the body, and every consumer reads it from the body
-    -- `balf_gwy` dispatches on the topic suffix and then reads the payload's copy. So
-    the field is listed in `include:` explicitly. Section 26.4: `include: all` means
+    `gateway_id` is in the topic AND the body, and every consumer reads it from the
+    body; `balf_gwy` dispatches on the topic suffix and then reads the payload's copy.
+    So the field is listed in `include:` explicitly. Section 26.4: `include: all` means
     "every field except the topic parameters", and taking the default here would have
     dropped the key from the wire with `pm-msgen check` still passing.
     """
@@ -2755,7 +2755,7 @@ class GatewayHeartbeat:
     dies without sending `gateway_disconnect` (kill -9, a crashed host, a dropped
     network) would otherwise keep its ID marked connected for ever, and the engine
     refuses a second connect for an ID that is already connected. The engine
-    counts the beats it expects -- one per `interval_sec` -- and disconnects the
+    counts the beats it expects, one per `interval_sec`, and disconnects the
     session, applying its `disconnect_behaviour`, after three consecutive misses.
     The clock starts at connect, at the default 60-second interval until the first
     beat carries the sender's own, so a session that never sends one is timed out
@@ -2901,8 +2901,8 @@ class GatewayBye:
     PULL message and never reaches subscribers, so without this broadcast clearing
     could not close the matching session.
 
-    `gateway_id` is in the topic and the body, and `clearing` -- the only structural
-    reader -- takes it from the body. Enumerated for the same reason as `gateway_auth`.
+    `gateway_id` is in the topic and the body, and `clearing` (the only structural
+    reader) takes it from the body. Enumerated for the same reason as `gateway_auth`.
     """
 
     gateway_id: str
@@ -3044,7 +3044,7 @@ _EOD_FIELDS: tuple[dict[str, Any], ...] = (
 @dataclass(frozen=True, slots=True)
 class Eod:
     """Engine to all subscribers, once, before shutdown: the closing book of every
-    instrument. Four consumers -- clearing, index, stats and the RALF gateway --
+    instrument. Four consumers (clearing, index, stats and the RALF gateway),
     which is the widest fan-out in this half, and the reason the record is
     declared rather than left to a `from_dict`.
 
@@ -3231,7 +3231,7 @@ _BOOK_CHECKPOINT_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "int",
         "unit": "dimensionless",
         "required": False,
-        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.",
+        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.",
         "constraints": {"ge": 0, "le": 9},
     },
 )
@@ -3243,9 +3243,8 @@ class BookCheckpoint:
     with its hidden quantity, every armed stop with its current trigger, the last
     prices. Published for every symbol after startup (what the restore and the
     seeds made), after each session transition, and at shutdown. A replay can
-    start from any of them -- an audit that begins mid-day, or continues after an
-    engine restart -- and, where it already holds the book, compare order by
-    order.
+    start from any of them (an audit that begins mid-day, or continues after an
+    engine restart) and, where it already holds the book, compare order by order.
 
     `bids` and `asks` are in matching priority (best price first, then arrival);
     `buy_stops` and `sell_stops` in the order they would trigger; `trailing_stops` in
@@ -3496,11 +3495,10 @@ _STARTUP_FIELDS: tuple[dict[str, Any], ...] = (
 class Startup:
     """Engine to all subscribers, the first message of every start, before the
     restore: which engine, which configuration and which persisted state this run
-    began from. Makes an audit trail self-describing -- a replay rebuilds the
-    engine from this message alone, years later, without the data dir's
-    `ref_data/` (which the next deploy overwrites) or a guess at the engine
-    version. Also the marker of an engine start: every per-topic `seq` begins
-    again after it.
+    began from. Makes an audit trail self-describing: a replay rebuilds the engine
+    from this message alone, years later, without the data dir's `ref_data/`
+    (which the next deploy overwrites) or a guess at the engine version. Also the
+    marker of an engine start: every per-topic `seq` begins again after it.
 
     `config` is the compiled artifact as `pm-config-deploy` wrote it, verbatim (about
     250 KB for 300 symbols), so `config_sha256` is the artifact file's hash and
@@ -3699,15 +3697,16 @@ _STARTUP_RECOVERY_FIELDS: tuple[dict[str, Any], ...] = (
 class StartupRecovery:
     """Engine to all subscribers, once, right after `_restore_gtc()` and before the
     config-seed step runs: how much of the previous session's resting state came
-    back. Every one of these counts previously only reached `log.info`/`log.error`
-    — invisible to `pm-audit`, which is a bare PUB subscriber and sees nothing
-    that is not published (see ../../docs/books/operator-gateways-and-
-    recovery/part-2-observe-and-recover/020-audit-trail.md). A post-mortem
-    investigating "why does the book look different after a restart" needs this
-    the same way it needs `order.cancelled` for a live cancel.
+    back. Every one of these counts previously only reached
+    `log.info`/`log.error`, invisible to `pm-audit`, which is a bare PUB
+    subscriber and sees nothing that is not published (see
+    ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-
+    recover/020-audit-trail.md). A post-mortem investigating "why does the book
+    look different after a restart" needs this the same way it needs
+    `order.cancelled` for a live cancel.
 
-    A broadcast with no request, like `system.eod` — nothing asks for a recovery
-    summary, the engine announces it once at startup.
+    A broadcast with no request, like `system.eod`: nothing asks for a recovery summary,
+    the engine announces it once at startup.
     """
 
     restored_orders: int  # unit: dimensionless
@@ -3909,7 +3908,7 @@ _RECOVERY_ITEM_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "enum",
         "unit": None,
         "required": True,
-        "doc": "RESTORED/DISCARDED_STALE_DAY/DISCARDED_UNCONFIGURED/FAILED come from the main GTC-order (or GTC-combo) restore pass and are mutually exclusive per entity. DISCARDED_UNCONFIGURED is an order the deployed configuration no longer allows (see `startup_recovery.discarded_unconfigured_orders`). QUOTE_REMNANT is a second, additional line for a RESTORED quote-origin order whose sibling leg did not come back — see the example_note above. COMBO-kind lines are always RESTORED today: `load_gtc_combos()` has no per-combo guard, so there is no combo failure path to report yet.",
+        "doc": "RESTORED/DISCARDED_STALE_DAY/DISCARDED_UNCONFIGURED/FAILED come from the main GTC-order (or GTC-combo) restore pass and are mutually exclusive per entity. DISCARDED_UNCONFIGURED is an order the deployed configuration no longer allows (see `startup_recovery.discarded_unconfigured_orders`). QUOTE_REMNANT is a second, additional line for a RESTORED quote-origin order whose sibling leg did not come back; see the example_note above. COMBO-kind lines are always RESTORED today: `load_gtc_combos()` has no per-combo guard, so there is no combo failure path to report yet.",
         "values": _RECOVERY_ITEM_OUTCOME_VALUES,
     },
     {
@@ -3925,7 +3924,7 @@ _RECOVERY_ITEM_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "string",
         "unit": None,
         "required": False,
-        "doc": "Free text, when there is something worth saying beyond kind and outcome — the exception message for a FAILED order, in particular.",
+        "doc": "Free text, when there is something worth saying beyond kind and outcome: the exception message for a FAILED order, in particular.",
         "constraints": {"max_len": 512},
     },
 )
@@ -3935,7 +3934,7 @@ _RECOVERY_ITEM_FIELDS: tuple[dict[str, Any], ...] = (
 class RecoveryItem:
     """Engine to all subscribers: one restored, discarded or failed entity from
     `_restore_gtc()` (AR-0.5). `startup_recovery`'s order and combo counts say
-    *how many*; this says *which ones* — "which order failed to restore?" was
+    *how many*; this says *which ones*: "which order failed to restore?" was
     unanswerable from either the counts alone or the process log, since a post-
     mortem investigating a startup only sees what was published (see
     ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-
@@ -3949,10 +3948,10 @@ class RecoveryItem:
     `QUOTE_REMNANT` is deliberately not exclusive with `RESTORED`: a quote-origin order
     whose sibling leg did not survive is *both* one of `restored_orders` (it rests on
     the book, ordinarily) *and* one of `quote_remnants_restored` (it is not quote-
-    managed going forward) — `_restore_gtc()` has always counted it in both totals, so
-    it gets two recovery_item lines with the same entity_id, not one that overwrites the
-    other. `rebuilt_quotes` — an active QuoteIndex entry rebuilt once *both* legs of a
-    quote survive — is deliberately not an entity here. It is a pairing of two already-
+    managed going forward). `_restore_gtc()` has always counted it in both totals, so it
+    gets two recovery_item lines with the same entity_id, not one that overwrites the
+    other. `rebuilt_quotes` (an active QuoteIndex entry rebuilt once *both* legs of a
+    quote survive) is deliberately not an entity here. It is a pairing of two already-
     reported order ids, not a persisted thing with an id of its own to fail or be
     discarded; the summary count on `startup_recovery` is the whole story for it, same
     as it always was.
@@ -4296,7 +4295,7 @@ _DIAGNOSTIC_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "string",
         "unit": None,
         "required": True,
-        "doc": "What within component — the flush function name, the message topic, or empty when there is no finer-grained name (an undecodable message has no topic to report).",
+        "doc": "What within component: the flush function name, the message topic, or empty when there is no finer-grained name (an undecodable message has no topic to report).",
         "constraints": {"max_len": 256},
     },
     {
@@ -4312,7 +4311,7 @@ _DIAGNOSTIC_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "int",
         "unit": "dimensionless",
         "required": True,
-        "doc": "This component's running occurrence count for the process lifetime — the same counter the log line already reports, carried onto the wire so a subscriber can tell a first occurrence from a recurring one without correlating timestamps against the log.",
+        "doc": "This component's running occurrence count for the process lifetime: the same counter the log line already reports, carried onto the wire so a subscriber can tell a first occurrence from a recurring one without correlating timestamps against the log.",
         "constraints": {"ge": 0},
     },
 )
@@ -4324,7 +4323,7 @@ class Diagnostic:
     absorbed and kept running past, so trading was not interrupted but the event
     still happened and a post-mortem needs to see it. Before this existed, a
     maintenance-flush exception, a handler crash, an undecodable inbound message,
-    or a message on an unhandled topic reached only the process log — `pm-audit`'s
+    or a message on an unhandled topic reached only the process log: `pm-audit`'s
     bare PUB subscription on the engine's :5556 socket (see
     ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-
     recover/020-audit-trail.md) never saw any of them, so a bug that only ever
@@ -4333,7 +4332,7 @@ class Diagnostic:
     process log keeps the full traceback); it is the wire-visible marker that
     something in `component` happened, with enough detail to go find the log line.
 
-    Deliberately generic — a `component`/`detail`/`error` triple rather than one message
+    Deliberately generic: a `component`/`detail`/`error` triple rather than one message
     type per failure mode, because the failure modes (a maintenance flush, a dispatch-
     handler crash, an undecodable pull message, an unrouted topic) share nothing
     structural beyond "engine kept running, something still needs recording."
@@ -4602,7 +4601,7 @@ class Symbols:
     caller's market-making terms for each.
 
     The default projection is right here: `gateway_id` names the caller in the topic and
-    has never been in the body. Verified against the producer rather than assumed --
+    has never been in the body. Verified against the producer rather than assumed:
     section 26.4 is the case where assuming cost five wires a field. One collection, not
     two. The old payload carried `symbols` as a list of strings beside `symbol_meta` as
     a map from those same strings to their metadata, built in the same loop; nine
@@ -4712,7 +4711,7 @@ _REFERENCE_REQUEST_FIELDS: tuple[dict[str, Any], ...] = (
 @dataclass(frozen=True, slots=True)
 class ReferenceRequest:
     """Any caller to engine: the compiled reference-data bundle. Static configuration
-    only -- nothing that changes during a session.
+    only: nothing that changes during a session.
     """
 
     gateway_id: str
@@ -4865,20 +4864,20 @@ _REFERENCE_FIELDS: tuple[dict[str, Any], ...] = (
 @dataclass(frozen=True, slots=True)
 class Reference:
     """Engine to caller: every piece of static venue configuration in one round trip
-    -- tick scales, risk levels, circuit-breaker ladders, index definitions and
-    the calendar -- with a hash that changes when any of it does.
+    (tick scales, risk levels, circuit-breaker ladders, index definitions and the
+    calendar) with a hash that changes when any of it does.
 
     The whole payload was a `dict[str, Any]` passed to `encode` unread. One producer
-    builds it -- `_rebuild_reference_cache` -- with five fixed top-level keys, so it was
-    a record nobody had written down. ONE SHAPE, ALWAYS. Before an engine config is
-    loaded the reply used to be `{"config_version": null}` and nothing else: a second
-    payload shape for the same topic, which every slicing endpoint compensated for with
-    a `.get(key, {})` default. The bundle is now always complete, with empty collections
+    builds it, `_rebuild_reference_cache`, with five fixed top-level keys, so it was a
+    record nobody had written down. ONE SHAPE, ALWAYS. Before an engine config is loaded
+    the reply used to be `{"config_version": null}` and nothing else: a second payload
+    shape for the same topic, which every slicing endpoint compensated for with a
+    `.get(key, {})` default. The bundle is now always complete, with empty collections
     and a null version, and the compensating defaults go with it. REST-VISIBLE.
     `api_gateway/routers/reference.py` returns slices of this bundle verbatim, so
     `reference.symbols` becoming a list of records and `reference.schedule` gaining a
     level of nesting change `GET /reference/symbols` and `GET /reference/schedule`.
-    Sanctioned, and the better JSON in both cases -- a list of objects each carrying its
+    Sanctioned, and the better JSON in both cases: a list of objects each carrying its
     own `symbol` is what a client can iterate without knowing the keys.
     `../../docs/books/operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md`
     moves with it.
@@ -5009,7 +5008,7 @@ _REFERENCE_RELOAD_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "string",
         "unit": None,
         "required": True,
-        "doc": "Correlated by the ack. Read off the wire unclamped before this phase, and quoted straight into a bounded ack field -- section 22.3's silent non-answer, four reply paths.",
+        "doc": "Correlated by the ack. Read off the wire unclamped before this phase, and quoted straight into a bounded ack field: section 22.3's silent non-answer, four reply paths.",
         "constraints": {"max_len": 64},
     },
 )
@@ -5018,7 +5017,7 @@ _REFERENCE_RELOAD_FIELDS: tuple[dict[str, Any], ...] = (
 @dataclass(frozen=True, slots=True)
 class ReferenceReload:
     """ADMIN to engine: re-read static reference data from disk. Deliberately
-    narrower than a startup load -- it never re-seeds quotes, creates or removes
+    narrower than a startup load: it never re-seeds quotes, creates or removes
     books, or touches session and halt state, so a reload that changed the symbol
     set is rejected rather than partially applied. The engine also rejects reloads
     when the active config cannot be reconstructed from the audit trail: compiled
@@ -5187,8 +5186,8 @@ class ReferenceReloadAck:
 
     The default projection is right: `gateway_id` is topic-only and has never been in
     the body. `config_version` and `reason` are the two halves of the verdict and never
-    travel together -- an accepted reload carries the version, a rejected one carries
-    the reason.
+    travel together: an accepted reload carries the version, a rejected one carries the
+    reason.
     """
 
     gateway_id: str
@@ -5354,8 +5353,8 @@ _SESSION_STATE_REQUEST_FIELDS: tuple[dict[str, Any], ...] = (
 @dataclass(frozen=True, slots=True)
 class SessionStateRequest:
     """Caller to engine: what session are we in, without advancing it. The scheduler
-    is the dominant producer -- it asks rather than assuming, because it is not
-    the only thing that can move the session.
+    is the dominant producer: it asks rather than assuming, because it is not the
+    only thing that can move the session.
     """
 
     gateway_id: str
@@ -5479,7 +5478,7 @@ _SESSION_STATUS_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "string",
         "unit": None,
         "required": True,
-        "doc": "UTC instant the engine entered `state` -- its last accepted transition, else its start -- as `YYYY-MM-DDTHH:MM:SS.mmmZ`. Lets a caller tell a state left over from an earlier day, such as a `CONTINUOUS` whose close never came, from the same state entered today.",
+        "doc": "UTC instant the engine entered `state` (its last accepted transition, else its start) as `YYYY-MM-DDTHH:MM:SS.mmmZ`. Lets a caller tell a state left over from an earlier day, such as a `CONTINUOUS` whose close never came, from the same state entered today.",
         "constraints": {"max_len": 32},
     },
     {
@@ -5522,7 +5521,7 @@ class SessionStatus:
     the last transition.
 
     Default projection: `gateway_id` is topic-only. `state` is a plain bounded string
-    rather than an enum, matching `session.state.state` -- the value set lives in the
+    rather than an enum, matching `session.state.state`: the value set lives in the
     session machine, and enumerating it in two specs would be two places to update.
     """
 
@@ -5797,8 +5796,8 @@ class SessionSchedule:
     `SessionTimes` record `system.reference` carries, which is what forced these
     two topics into one phase.
 
-    Default projection: `gateway_id` is topic-only. Both readers -- `commands/client.py`
-    and `GET /admin/schedule` -- pass the payload through to a caller without touching a
+    Default projection: `gateway_id` is topic-only. Both readers, `commands/client.py`
+    and `GET /admin/schedule`, pass the payload through to a caller without touching a
     key, so nothing structural constrains the presence regime here; `schedule` is regime
     2 to match the copy inside `ReferenceSchedule` rather than because a reader needs
     it. It was `schedule or {}` before, so an unconfigured venue sent an empty object
@@ -6662,7 +6661,7 @@ _QUOTE_LEGS_REQUEST_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "enum",
         "unit": None,
         "required": False,
-        "doc": "Which half to return. `ACTIVE` is live legs, `RECENT` is the removal history, `ALL` is both. Enumerated rather than a free string because the handler branches on exactly these three and treats anything else as `ACTIVE` -- a typo currently answers, quietly, with the wrong half.",
+        "doc": "Which half to return. `ACTIVE` is live legs, `RECENT` is the removal history, `ALL` is both. Enumerated rather than a free string because the handler branches on exactly these three and treats anything else as `ACTIVE`: a typo currently answers, quietly, with the wrong half.",
         "values": _QUOTE_LEGS_REQUEST_SHOW_VALUES,
     },
 )
@@ -6839,10 +6838,10 @@ class QuoteLegs:
     """Engine to caller: live quote legs, recently-removed quotes, or both.
 
     `legs` and `recent` are both always present, empty when the requested half does not
-    include them. Regime 4 would be the IDL's default instinct -- absent and `[]` are
-    the same value to `alf_gwy`, the only structural reader -- but `GET /quotes/legs`
-    returns this payload verbatim, and a REST client should not have to guess whether a
-    key exists. `[]` is a true statement here rather than an invented one: both halves
+    include them. Regime 4 would be the IDL's default instinct (absent and `[]` are the
+    same value to `alf_gwy`, the only structural reader), but `GET /quotes/legs` returns
+    this payload verbatim, and a REST client should not have to guess whether a key
+    exists. `[]` is a true statement here rather than an invented one: both halves
     always mean something on this message. `show_requested` echoes what was asked, so a
     caller that pipelined two requests can tell the replies apart.
     """
@@ -7095,7 +7094,7 @@ class RiskState:
     The fourth `symbols` field in this family and the fourth different thing: a list of
     `SymbolInfo` on `system.symbols`, of `ReferenceSymbol` on `reference`, of
     `SymbolRiskState` here and of `SymbolVolume` on `volume`. Same name, four types, no
-    relationship -- which is why a find-and-replace across them would be the worst
+    relationship, which is why a find-and-replace across them would be the worst
     available mistake.
     """
 

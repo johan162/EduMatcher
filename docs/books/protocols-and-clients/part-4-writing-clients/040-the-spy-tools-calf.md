@@ -22,8 +22,8 @@
 
 `pm-calf-spy` is a read-only command-line client for `pm-md-gwy`. It opens
 one CALF TCP session, sends `HELLO` and `SUB` on your behalf, and prints
-every line the gateway sends back — `WELCOME`, `SNAP`, live data
-(`MD`/`TRADE`/`STATE`/`IDX`/`DEPTH`/`AUCTION`/`CB`), `HB`, and `ERR` — either
+every line the gateway sends back, `WELCOME`, `SNAP`, live data
+(`MD`/`TRADE`/`STATE`/`IDX`/`DEPTH`/`AUCTION`/`CB`), `HB`, and `ERR`, either
 as a colourised, human-readable log line or as one JSON object per line.
 
 ```mermaid
@@ -36,7 +36,7 @@ It exists purely to make the protocol observable: to answer "what does CALF
 actually send when X happens?" without writing a client or reading
 `docs/examples/calf/calf_subscriber.py`. It never places orders, never
 mutates exchange state, and it is safe to run any number of instances
-against the same gateway at once — `pm-md-gwy` accepts an arbitrary number
+against the same gateway at once: `pm-md-gwy` accepts an arbitrary number
 of concurrent TCP connections (up to `market_data_gateway.max_connections`),
 and each `pm-calf-spy` process has its own independent subscription set.
 
@@ -44,7 +44,7 @@ and each `pm-calf-spy` process has its own independent subscription set.
 ## Why not the example subscriber?
 
 `docs/examples/calf/calf_subscriber.py` (see
-[Market Data Feed — Python subscriber example](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md#run-the-bundled-examples))
+[Market Data Feed: Python subscriber example](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md#run-the-bundled-examples))
 is a *library-style* example meant to be read and adapted: it hard-codes a
 fixed channel set (`TOP`, `TRADE`, `STATE`, `DEPTH`, optionally `INDEX`) and
 formats output for a specific demo. `pm-calf-spy` is a *general-purpose
@@ -78,13 +78,13 @@ handshake to succeed, but you will not see any live data until it is.
 
 | Flag | Default | Description |
 |---|---|---|
-| `--channels` | `*` | Comma-separated channels, e.g. `TOP,TRADE,CB`. `*` subscribes to every channel in `WELCOME\|CH_SUPPORTED=` (falling back to `TOP,TRADE,STATE` if that field is absent — see [pre-1.0.0 gateway note](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md#step-1-send-hello)) |
+| `--channels` | `*` | Comma-separated channels, e.g. `TOP,TRADE,CB`. `*` subscribes to every channel in `WELCOME\|CH_SUPPORTED=` (falling back to `TOP,TRADE,STATE` if that field is absent; see [pre-1.0.0 gateway note](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md#step-1-send-hello)) |
 | `--symbols` | `*` | Comma-separated symbols, e.g. `AAPL,MSFT`. `*` requests the wildcard for every channel that allows it (`TOP`, `TRADE`, `STATE`, `AUCTION`) |
-| `--resume` | *(none)* | One-shot `CH:SYM:LASTSEQ:EPOCH`, e.g. `TRADE:AAPL:1042:3f9a01bc` — requests single-stream replay just after the handshake (sends `RESUME\|CH=..\|SYM=..\|LASTSEQ=..\|EPOCH=..`). `EPOCH` is the `WELCOME\|EPOCH=` of the gateway run `LASTSEQ` was seen on (shown on the spy's `WELCOME` line); a restarted gateway answers `REPLAY_MISS` |
+| `--resume` | *(none)* | One-shot `CH:SYM:LASTSEQ:EPOCH`, e.g. `TRADE:AAPL:1042:3f9a01bc`: requests single-stream replay just after the handshake (sends `RESUME\|CH=..\|SYM=..\|LASTSEQ=..\|EPOCH=..`). `EPOCH` is the `WELCOME\|EPOCH=` of the gateway run `LASTSEQ` was seen on (shown on the spy's `WELCOME` line); a restarted gateway answers `REPLAY_MISS` |
 
 `--channels`/`--symbols` are applied as a single `SUB` for the full
-Cartesian product. If a requested combination is invalid — `SYM=*` on a
-channel that rejects it (`INDEX`, `DEPTH`, `CB`), or an unknown symbol —
+Cartesian product. If a requested combination is invalid, `SYM=*` on a
+channel that rejects it (`INDEX`, `DEPTH`, `CB`), or an unknown symbol,
 the gateway's `ERR` line is printed like any other line rather than aborting
 the whole session, so you can see exactly what was rejected and why. Pass
 explicit symbols for `INDEX`/`DEPTH`/`CB` rather than relying on `*`.
@@ -100,7 +100,7 @@ explicit symbols for `INDEX`/`DEPTH`/`CB` rather than relying on `*`.
 | `--count N` | `0` | Exit after N data-carrying lines (`0` = run until Ctrl-C); `HB` lines don't count, but `PONG` replies do |
 
 **Diagnostics:** `--log-level`, `-v`/`--verbose`, `-q`/`--quiet`, `--version`,
-`--help` — same conventions as every other `pm-*` process (see
+`--help`, with the same conventions as every other `pm-*` process (see
 [Reference Manual → Environment variables](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#environment-variables)).
 
 
@@ -111,7 +111,7 @@ handshake it has nothing more to say. **This is fine, and needs no help from
 you.** `pm-md-gwy`'s idle timer counts traffic in either direction, and the
 gateway's own heartbeats keep the session alive, so a receive-only client
 stays connected indefinitely without sending a thing (see
-[Market Data Feed — Configuration](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md)).
+[Market Data Feed: Configuration](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md)).
 
 > Earlier gateway builds advanced the idle timer only on *inbound* bytes, so
 > a silent listener really was dropped every `idle_timeout_sec`. The
@@ -120,7 +120,7 @@ stays connected indefinitely without sending a thing (see
 
 `pm-calf-spy` still sends `PING` from a background thread every
 `--ping-interval` seconds (default `60`), and the gateway replies with a
-`PONG` (suppressed from the default view the same way `HB` is — pass
+`PONG` (suppressed from the default view the same way `HB` is: pass
 `--show-heartbeats` to see both). It is a useful explicit round-trip check
 that the session is genuinely alive rather than merely un-errored. Pass `0`
 to disable it.
@@ -165,7 +165,7 @@ the rendering against the actual bytes:
 `--format json` prints one JSON object per line for market-data records,
 straightforward to pipe into `jq`, log to a file, or feed into another
 program. It does **not** suppress the connect banner or the closing
-"connection closed" line — both still print to the same stdout stream in
+"connection closed" line; both still print to the same stdout stream in
 every `--format`, so a strict line-oriented JSON consumer (e.g. `jq -R`
 reading raw lines, or a `.jsonl` file written via shell redirection) will
 see one non-JSON line at the start and one at the end. The envelope fields (`CH`, `SYM`, `SEQ`) are lifted to top-level
@@ -207,48 +207,48 @@ pm-calf-spy --channels AUCTION,CB --symbols AAPL,MSFT
 
 None of these interfere with each other or with any other CALF client
 (a real trading bot, `calf_subscriber.py`, etc.) already connected to the
-same gateway — `pm-md-gwy` fans out independently per session.
+same gateway: `pm-md-gwy` fans out independently per session.
 
 
 ## Connection and protocol errors
 
 - If the initial TCP connect fails (gateway not running, wrong host/port),
   `pm-calf-spy` prints `pm-calf-spy: could not connect to HOST:PORT: ...`
-  and exits `1` — no retry loop.
+  and exits `1`, no retry loop.
 - If the gateway rejects the handshake itself (`ERR|CODE=AUTH_REQUIRED` in
-  reply to `HELLO` — e.g. a `--client-name` over 32 characters), the spy
+  reply to `HELLO`: e.g. a `--client-name` over 32 characters), the spy
   prints `pm-calf-spy: gateway rejected HELLO: AUTH_REQUIRED ...` and exits
   `1`.
 - If the connection closes before any reply to `HELLO`, the spy reports
-  `connection closed before WELCOME (is the gateway at max_connections?)` —
+  `connection closed before WELCOME (is the gateway at max_connections?)`:
   a gateway at `market_data_gateway.max_connections` accepts a connection and
   closes it without a line.
 - Once connected, any `ERR` the gateway sends in response to `SUB` (bad
   channel, bad symbol, wildcard misuse, subscription limit) is printed like
-  any other line — the session stays open so you can see the rejection
+  any other line: the session stays open so you can see the rejection
   and keep watching whatever subscriptions *did* succeed.
 - If the gateway ends the session (`EXIT|REASON=idle_timeout`, after writes
   to the spy stopped succeeding; or `ERR|CODE=SLOW_CLIENT`), the line is
   printed and the spy exits once the gateway closes the socket.
-- Ctrl-C (or reaching `--count`) ends the session with `EXIT` — the gateway
-  flushes and closes — and prints `pm-calf-spy: connection closed.`
+- Ctrl-C (or reaching `--count`) ends the session with `EXIT` (the gateway
+  flushes and closes) and prints `pm-calf-spy: connection closed.`
 
 
 ## See also
 
 **In this book:**
 
-- [Appendix — CALF Protocol](../part-2-specifications/030-calf.md) — normative wire format, full field tables, sequencing rules
-- [Drop-Copy Spy (pm-dc-spy)](040-the-spy-tools.md) — the analogous inspection tool for the per-participant fill feed
+- [Appendix: CALF Protocol](../part-2-specifications/030-calf.md): normative wire format, full field tables, sequencing rules
+- [Drop-Copy Spy (pm-dc-spy)](040-the-spy-tools.md): the analogous inspection tool for the per-participant fill feed
 
 **Operator's Guide:**
 
-- [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) — operational guide, wire examples, and the Python/C example subscribers
+- [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md): operational guide, wire examples, and the Python/C example subscribers
 
 **Reference Manual:**
 
-- [Processes, Environment, and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — where `pm-calf-spy` sits in the process model
+- [Processes, Environment, and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md): where `pm-calf-spy` sits in the process model
 
 **Training Guide:**
 
-- [CALF Market-Data Gateway Protocol Training](../../training-guide/230-calf.md) — hands-on exercises using `nc` and the example subscribers
+- [CALF Market-Data Gateway Protocol Training](../../training-guide/230-calf.md): hands-on exercises using `nc` and the example subscribers

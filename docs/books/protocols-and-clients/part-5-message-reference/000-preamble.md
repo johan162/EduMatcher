@@ -7,7 +7,7 @@
       differs from a function call or shared data structure
     - How messages are defined in real systems (schema registries, IDL, plain JSON)
       and the pragmatic trade-offs EduMatcher makes
-    - What ZeroMQ requires of a message — frames, encoding, topic filters
+    - What ZeroMQ requires of a message: frames, encoding, topic filters
     - Why ZeroMQ has no broker, and what that means for reliability and operational
       complexity compared with broker-based systems (Kafka, RabbitMQ, NATS)
     - The full catalogue of messages used in EduMatcher, their fields, and which
@@ -16,8 +16,8 @@
 
 
 !!! info "Where the rest of this page comes from"
-    Everything below the narrative sections — the topic index, the record types
-    and one section per message — is **generated from `spec/messages/*.yaml`**
+    Everything below the narrative sections (the topic index, the record types
+    and one section per message) is **generated from `spec/messages/*.yaml`**
     by `pm-msgen generate`, and `pm-msgen check` fails in CI when the page and
     the spec disagree.
 
@@ -25,7 +25,7 @@
     transports and the CALF protocol, none of which the spec can state. Edit it
     freely. To change anything about a *message*, edit its spec file.
 
-## Background — Messages in a Bus System
+## Background: messages in a bus system
 
 ### What is a message?
 
@@ -36,9 +36,9 @@ message to the transport layer and moves on.
 
 Messages carry three things:
 
-1. **Identity** — what kind of event this is (the topic or message type)
-2. **Payload** — the data describing the event
-3. **Routing metadata** — information the transport needs to deliver it
+1. **Identity**: what kind of event this is (the topic or message type)
+2. **Payload**: the data describing the event
+3. **Routing metadata**: information the transport needs to deliver it
    (addresses, topic filters, sequence numbers)
 
 ### How message formats are defined in real systems
@@ -61,7 +61,7 @@ message looks like:
   library.
 
 **Hardcoded structures**
-: The simplest approach — message shape is implicit in the code that creates
+: The simplest approach: message shape is implicit in the code that creates
   and reads it. No IDL, no registry, no generator. Fast to build, but schema
   drift is invisible until something breaks at runtime.
 
@@ -76,11 +76,11 @@ generated bindings remain readable alongside the wire format they enforce.
 ### What ZeroMQ requires of a message
 
 ZeroMQ does not impose a message format.  It sees messages as one or more
-opaque **frames** — byte arrays that are sent and received atomically as a
+opaque **frames**: byte arrays that are sent and received atomically as a
 group.  It is up to the application to define what those bytes mean.
 
 Every EduMatcher message starts with these **two frames** (the main bus adds
-a third, the envelope — see [Message structure](#message-structure); the
+a third, the envelope; see [Message structure](#message-structure); the
 drop-copy socket sends the two alone):
 
 ```
@@ -93,7 +93,7 @@ frame[1]  →  JSON payload, UTF-8 encoded
 
 `frame[0]` doubles as the **PUB/SUB filter key**.  A subscriber that
 registers for prefix `"order.ack.GW01"` will receive only messages whose
-first frame starts with that string — all other messages are dropped by the
+first frame starts with that string: all other messages are dropped by the
 ZeroMQ layer before the application even sees them.  This prefix-match filter
 is evaluated in the kernel's socket buffer, not in Python, so it adds almost
 no CPU overhead regardless of how many message types are on the bus.
@@ -153,17 +153,17 @@ intake.
 ## Message structure
 
 Every inter-process communication in EduMatcher is a ZeroMQ multipart
-message — an ordered list of byte-array frames sent and received atomically.
+message: an ordered list of byte-array frames sent and received atomically.
 ZeroMQ (ZMQ) is a high-performance messaging library; the application, not
 ZMQ, decides what the frames mean.
 
 The first two frames are the message itself. Behind them rides one more
-frame, the **envelope**: metadata *about* the message — delivery sequences and
-a causal trace — rather than content of it, as ASCII fields separated by `|`:
+frame, the **envelope**: metadata *about* the message (delivery sequences and
+a causal trace) rather than content of it, as ASCII fields separated by `|`:
 
 | Frame | PUB (engine → subscribers) | PUSH (client → engine) |
 |---|---|---|
-| `frame[0]` | Topic string (UTF-8) — used for PUB/SUB prefix filtering | Topic string |
+| `frame[0]` | Topic string (UTF-8): used for PUB/SUB prefix filtering | Topic string |
 | `frame[1]` | JSON payload (UTF-8) | JSON payload |
 | `frame[2]` | `seq`\|`eseq`\|`msg_id`\|`causation_id`\|`correlation_id` | `msg_id`\|`causation_id`\|`correlation_id` |
 
@@ -292,11 +292,11 @@ Sent by a gateway to submit a new order for matching.
 | `symbol` | string | Instrument ticker, e.g. `MSFT` |
 | `side` | `"BUY"` \| `"SELL"` | Order side |
 | `order_type` | string | `MARKET`, `LIMIT`, `STOP`, `STOP_LIMIT`, `FOK`, `ICEBERG`, `IOC`, `TRAILING_STOP` |
-| `tif` | `"DAY"` \| `"GTC"` \| `"ATO"` \| `"ATC"` | Time-in-force. `FOK`/`IOC` are `order_type` values, not `tif` values — there is no `FOK` time-in-force |
+| `tif` | `"DAY"` \| `"GTC"` \| `"ATO"` \| `"ATC"` | Time-in-force. `FOK`/`IOC` are `order_type` values, not `tif` values: there is no `FOK` time-in-force |
 | `quantity` | integer | Total order quantity |
 | `remaining_qty` | integer | Unfilled quantity (equals `quantity` on submission) |
 | `gateway_id` | string | Originating gateway identifier, e.g. `TRADER01` |
-| `ts_ns` | integer | Client-supplied submission time, Unix epoch **nanoseconds**. **Not** what the book uses for time priority — see `arrival_seq` — so a back-dated value cannot jump the queue |
+| `ts_ns` | integer | Client-supplied submission time, Unix epoch **nanoseconds**. **Not** what the book uses for time priority (see `arrival_seq`), so a back-dated value cannot jump the queue |
 | `arrival_seq` | integer \| absent | Engine-assigned monotonic arrival sequence, and the actual time-priority key. `0` on submission, meaning unassigned |
 | `status` | string | Initial status, always `"NEW"` |
 | `price_ticks` | integer (ticks) \| null | Limit price **in ticks** (LIMIT, STOP_LIMIT, FOK, IOC, ICEBERG); `null` for MARKET, STOP and TRAILING_STOP, which have none |
@@ -304,7 +304,7 @@ Sent by a gateway to submit a new order for matching.
 | `visible_qty` | integer \| null | Peak size for ICEBERG orders |
 | `displayed_qty` | integer \| null | Current visible slice (ICEBERG) |
 | `trail_offset_ticks` | integer (ticks) \| null | Distance **in ticks** to trail the market price (`TRAILING_STOP`) |
-| `smp_action` | string \| null | Self-match prevention: `NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH`. `null` when the client omitted `SMP=`, in which case the engine resolves it to the gateway's configured `participants[].smp_action` default (else `"NONE"`) before the order reaches the book — see [Configuration — Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields) |
+| `smp_action` | string \| null | Self-match prevention: `NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH`. `null` when the client omitted `SMP=`, in which case the engine resolves it to the gateway's configured `participants[].smp_action` default (else `"NONE"`) before the order reaches the book; see [Configuration: Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields) |
 | `client_tag` | string \| absent | Optional client-supplied tag echoed back on every lifecycle event for this order (ack, fill, cancelled, expired). When present, subscribers can map events back to their submission without a FIFO scheme. |
 | `request_tag` | string \| absent | Optional amend/cancel request tag echoed on the resulting `order.amended`, `order.cancelled`, or rejected `order.ack`. Unlike `client_tag`, it identifies one request against an order, not the order itself. |
 | `oco_group_id` | string \| null | Set once this order is linked into an OCO pair via `order.oco`; `null` on a plain submission |
@@ -316,8 +316,8 @@ Sent by a gateway to submit a new order for matching.
 > [!NOTE]
 > Prices on `order.new` and `quote.new` are **integer ticks**, not display
 > money: 1 tick is `10^-tick_decimals` for the instrument. The replies are the
-> other way round — `order.ack.price`, `order.fill.fill_price` and
-> `order.amended.price` are display floats — which is why every message field
+> other way round (`order.ack.price`, `order.fill.fill_price` and
+> `order.amended.price` are display floats), which is why every message field
 > carries a `unit:` declaration in `spec/messages/`, and why the generated
 > tables below are authoritative when this narrative and the spec disagree.
 
@@ -371,7 +371,7 @@ At least one of `price` or `qty` must be present.
 - Quantity decrease only → priority **preserved** (`arrival_seq` unchanged)
 - Price change or quantity increase → priority **lost** (new `arrival_seq` assigned)
 
-Priority is keyed on `arrival_seq`, the engine-assigned monotonic counter —
+Priority is keyed on `arrival_seq`, the engine-assigned monotonic counter,
 **not** on the order's client-supplied `ts_ns` field (see the `ts_ns`
 and `arrival_seq` rows under [`order.new`](#ordernew) above). The `ts_ns`
 field is never used by the book to determine queue position.
@@ -399,7 +399,7 @@ Role requirements and MM obligation controls are documented in
 | `bid_qty` | integer | Bid quantity |
 | `ask_price_ticks` | integer (ticks) | Ask price **in ticks** |
 | `ask_qty` | integer | Ask quantity |
-| `tif` | string | Quote leg time-in-force — same four values as `order.new.tif` (`DAY`, `GTC`, `ATO`, `ATC`); defaults to `DAY` |
+| `tif` | string | Quote leg time-in-force: same four values as `order.new.tif` (`DAY`, `GTC`, `ATO`, `ATC`); defaults to `DAY` |
 
 Replies:
 
@@ -462,7 +462,7 @@ Cancel the active quote for one symbol.
 `pm-md-gwy` bridges the internal ZMQ bus documented above to a separate,
 external-facing protocol: a newline-delimited UTF-8 text feed on TCP port
 `5570` (`MSGTYPE|KEY=VALUE|KEY=VALUE\n` lines), independent of ZMQ topics and
-payload shapes. It is not just a passthrough of the messages above — it
+payload shapes. It is not just a passthrough of the messages above: it
 normalises, re-sequences, and reshapes them into CALF's own message types.
 
 | Channel | Message type | Wildcard (`SYM=*`) | Baseline `SNAP`? | Carries |
@@ -476,7 +476,7 @@ normalises, re-sequences, and reshapes them into CALF's own message types.
 | `CB` | `CB` | No | Yes | Circuit-breaker halt/resume detail beyond `STATE`'s coarse transition |
 
 Client requests are `HELLO` (authenticate), `SUB`/`UNSUB` (subscribe/cancel),
-`RESUME` (replay one stream from a known sequence — repeatable, one per
+`RESUME` (replay one stream from a known sequence: repeatable, one per
 stream), `SYMBOLS` (ask which instruments exist), `PING`, and `EXIT`. Gateway replies include `WELCOME`, a baseline
 `SNAP` per new stream on the five channels that have one, the seven message
 types above, periodic `HB` heartbeats, and `ERR` on protocol/subscription
@@ -493,17 +493,17 @@ Four behaviours are easy to get wrong from the table alone:
   not a flag on `HELLO`.
 - **Ask for the symbol universe; do not wait for it.** `WELCOME|SYMBOLS=` is
   optional and omitted entirely by a gateway started without a readable engine
-  config. Send `SYMBOLS` after the handshake, and read its `COUNT` — an empty
+  config. Send `SYMBOLS` after the handshake, and read its `COUNT`: an empty
   universe omits the list rather than sending it empty.
 - **Read `REF=` before you format a price.** It carries each symbol's display
   precision as `SYM:DEC` tuples, on both `WELCOME` and the `SYMBOLS` reply, and
   is the only route a market data client has to that value. A gateway that
-  predates the field omits it entirely, in which case assume `2` decimals —
+  predates the field omits it entirely, in which case assume `2` decimals:
   knowingly, because getting this wrong rounds every price the client shows.
 
-The full protocol — every field table, the `WELCOME`/`SNAP` handshake,
+The full protocol (every field table, the `WELCOME`/`SNAP` handshake,
 sequence-gap detection and `RESUME` recovery, subscription limits, and the
-complete error-code table — is maintained in one place to avoid drift:
+complete error-code table) is maintained in one place to avoid drift:
 [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md), with the normative
 wire-format specification in the
 [CALF Protocol Reference](../part-2-specifications/030-calf.md).
@@ -513,18 +513,18 @@ wire-format specification in the
 
 **In this book:**
 
-- [Drop Copy](../part-3-session-behaviour/060-drop-copy.md) — the separate :5557 socket for fill-only event feeds
-- [CALF TCP Protocol](#calf-tcp-protocol-pm-md-gwy) — external market-data feed message types
+- [Drop Copy](../part-3-session-behaviour/060-drop-copy.md): the separate :5557 socket for fill-only event feeds
+- [CALF TCP Protocol](#calf-tcp-protocol-pm-md-gwy): external market-data feed message types
 
 **Participant Guide:**
 
-- [The Trader Console](../../participant-guide/part-2-orders/010-the-trader-console.md) — how participants receive fill, book, and risk events
+- [The Trader Console](../../participant-guide/part-2-orders/010-the-trader-console.md): how participants receive fill, book, and risk events
 
 **Operator's Guide:**
 
-- [The Admin Console and Exchange Commands](../../operator-setup/part-3-run/020-admin-console-and-commands.md) — `ExchangeCommandClient` methods and their underlying message topics
-- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — `risk.*` message payloads in detail
+- [The Admin Console and Exchange Commands](../../operator-setup/part-3-run/020-admin-console-and-commands.md): `ExchangeCommandClient` methods and their underlying message topics
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md): `risk.*` message payloads in detail
 
 **Reference Manual:**
 
-- [Processes, Environment, and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — which process subscribes to which topic prefix
+- [Processes, Environment, and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md): which process subscribes to which topic prefix

@@ -1521,7 +1521,7 @@ _INDEX_CORP_ACTION_ACK_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "float",
         "unit": "dimensionless",
         "required": False,
-        "doc": "The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed — the wire event is self-contained. Present only alongside divisor, i.e. on acceptance.",
+        "doc": "The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed: the wire event is self-contained. Present only alongside divisor, i.e. on acceptance.",
     },
     {
         "name": "shares_outstanding",
@@ -1795,7 +1795,7 @@ _INDEX_CONSTITUENT_CHANGE_ACK_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "float",
         "unit": "dimensionless",
         "required": False,
-        "doc": "The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed — the wire event is self-contained. Present only alongside divisor, i.e. on acceptance.",
+        "doc": "The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed: the wire event is self-contained. Present only alongside divisor, i.e. on acceptance.",
     },
     {
         "name": "command_id",
@@ -2061,7 +2061,7 @@ _INDEX_REBALANCE_ACK_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "float",
         "unit": "dimensionless",
         "required": False,
-        "doc": "The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed — the wire event is self-contained. Present only alongside divisor, i.e. on acceptance.",
+        "doc": "The divisor immediately before this action was applied. Same field name and purpose as HistoryRecord.old_divisor, so a post-mortem does not need pm-index's local JSONL archive to see what changed: the wire event is self-contained. Present only alongside divisor, i.e. on acceptance.",
     },
     {
         "name": "command_id",

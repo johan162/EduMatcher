@@ -47,7 +47,7 @@ class RecentTrade(BaseModel):
     quantity: int
     """Unit: shares."""
     ts_ns: int = Field(ge=0)
-    """Epoch nanoseconds, carried through unscaled -- identical to the trade.executed
+    """Epoch nanoseconds, carried through unscaled, identical to the trade.executed
     print this row mirrors. Unit: epoch_nanos.
     """
 

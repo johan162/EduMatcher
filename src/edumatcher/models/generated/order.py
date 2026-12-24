@@ -553,15 +553,15 @@ PriceLevelOrderOrigin = Literal["ORDER", "QUOTE", "IMPLIED"]
 
 @dataclass(frozen=True, slots=True)
 class PriceLevelOrder:
-    """One resting order as reported by order.price_level_orders — the same
-    projection as OrderDisplay (order_to_display_dict, including its ts_ns field —
-    see OrderDisplay's doc for why that one is not converted to display units the
-    way price/stop_price/trail_offset are), with one field added: gateway_id.
+    """One resting order as reported by order.price_level_orders: the same projection
+    as OrderDisplay (order_to_display_dict, including its ts_ns field; see
+    OrderDisplay's doc for why that one is not converted to display units the way
+    price/stop_price/trail_offset are), with one field added: gateway_id.
     OrderDisplay can leave gateway_id topic-only because an order.orders reply is
     always about a single, already-known gateway; a price_level_orders reply spans
     every gateway resting at a symbol/price, so each record must say whose order
     it is. The generator has no type-extension mechanism, so this duplicates
-    OrderDisplay's field list rather than referencing it — keep the two in sync by
+    OrderDisplay's field list rather than referencing it: keep the two in sync by
     hand if OrderDisplay's fields change.
     """
 
@@ -1070,8 +1070,8 @@ _STOP_TRIGGERED_FIELDS: tuple[dict[str, Any], ...] = (
 @dataclass(frozen=True, slots=True)
 class StopTriggered:
     """A stop, stop-limit or trailing stop of this session has fired. Sent before the
-    order's own execution reports, so a client knows why its stop traded -- the
-    FIX analogue is ExecType=L.
+    order's own execution reports, so a client knows why its stop traded: the FIX
+    analogue is ExecType=L.
     """
 
     client_order_id: int  # unit: dimensionless
@@ -1506,7 +1506,7 @@ _ORDER_ACK_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "int",
         "unit": "dimensionless",
         "required": False,
-        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.",
+        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.",
         "constraints": {"ge": 0, "le": 9},
     },
     {
@@ -2584,7 +2584,7 @@ _ORDER_CANCELLED_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "string",
         "unit": None,
         "required": False,
-        "doc": "The admin/kill-switch command_id (see system.admin_action) that caused this cancel, when one exists — lets a post-mortem join this event back to the exact command that triggered it. Null for a client-requested cancel and for engine-initiated cancels with no originating command (e.g. self-match prevention, insufficient liquidity, a quote leg cancelled because its sibling filled).",
+        "doc": "The admin/kill-switch command_id (see system.admin_action) that caused this cancel, when one exists; lets a post-mortem join this event back to the exact command that triggered it. Null for a client-requested cancel and for engine-initiated cancels with no originating command (e.g. self-match prevention, insufficient liquidity, a quote leg cancelled because its sibling filled).",
         "constraints": {"max_len": 64},
     },
     {
@@ -3223,7 +3223,7 @@ _ORDER_TRIGGERED_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "int",
         "unit": "dimensionless",
         "required": False,
-        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.",
+        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.",
         "constraints": {"ge": 0, "le": 9},
     },
     {
@@ -3271,7 +3271,7 @@ _ORDER_TRIGGERED_FIELDS: tuple[dict[str, Any], ...] = (
 class OrderTriggered:
     """A stop, stop-limit or trailing stop has fired: the trade that reached its
     trigger, and what the order became. Published before the order's own fills, so
-    a client knows why its stop traded -- the FIX analogue is ExecType=L.
+    a client knows why its stop traded: the FIX analogue is ExecType=L.
     """
 
     gateway_id: str
@@ -3549,7 +3549,7 @@ _ENGINE_TRACE_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "int",
         "unit": "dimensionless",
         "required": False,
-        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.",
+        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.",
         "constraints": {"ge": 0, "le": 9},
     },
     {
@@ -3602,7 +3602,7 @@ _ENGINE_TRACE_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "enum",
         "unit": None,
         "required": False,
-        "doc": "UNCROSS_PRICE: what decided -- the most volume (one price had it), then the least surplus among those, then the lowest price; OVERRIDE when the price was imposed (closing backstop, ADMIN_MANUAL).",
+        "doc": "UNCROSS_PRICE: what decided; the most volume (one price had it), then the least surplus among those, then the lowest price; OVERRIDE when the price was imposed (closing backstop, ADMIN_MANUAL).",
         "values": _ENGINE_TRACE_RULE_VALUES,
     },
     {
@@ -3657,7 +3657,7 @@ _ENGINE_TRACE_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "enum",
         "unit": None,
         "required": False,
-        "doc": "AON_PREFLIGHT: the combo's outcome, the same on every leg -- every leg fills in full and the legs match; a leg is short and the legs rest unmatched; or a leg is short and one would trade now, so the combo fails at its first leg (INSUFFICIENT_LIQUIDITY). Halted symbols and phases without matching rest.",
+        "doc": "AON_PREFLIGHT: the combo's outcome, the same on every leg; every leg fills in full and the legs match; a leg is short and the legs rest unmatched; or a leg is short and one would trade now, so the combo fails at its first leg (INSUFFICIENT_LIQUIDITY). Halted symbols and phases without matching rest.",
         "values": _ENGINE_TRACE_OUTCOME_VALUES,
     },
     {
@@ -4160,7 +4160,7 @@ _ORDER_AMENDED_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "int",
         "unit": "dimensionless",
         "required": False,
-        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.",
+        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line, or of a window of the trail that begins long after the book snapshot that declared it, can turn it into money without guessing. Absent when the message carries no tick price.",
         "constraints": {"ge": 0, "le": 9},
     },
     {
@@ -6272,7 +6272,7 @@ _PRICE_LEVEL_ORDERS_REQUEST_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "string",
         "unit": None,
         "required": True,
-        "doc": "The ADMIN participant asking, and the reply's correlation key — not a filter on whose orders come back.",
+        "doc": "The ADMIN participant asking, and the reply's correlation key, not a filter on whose orders come back.",
         "constraints": {"max_len": 32},
     },
     {
@@ -6464,7 +6464,7 @@ _PRICE_LEVEL_ORDERS_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "list",
         "unit": None,
         "required": True,
-        "doc": "Matching resting orders, ordered by price then arrival_seq — empty when rejected, or when nothing rests at the requested level.",
+        "doc": "Matching resting orders, ordered by price then arrival_seq; empty when rejected, or when nothing rests at the requested level.",
     },
 )
 
@@ -6472,7 +6472,7 @@ _PRICE_LEVEL_ORDERS_FIELDS: tuple[dict[str, Any], ...] = (
 @dataclass(frozen=True, slots=True)
 class PriceLevelOrders:
     """Engine to ADMIN caller: per-order detail (not just the aggregate {price, qty,
-    count} book.* already carries) for every resting order matching the request —
+    count} book.* already carries) for every resting order matching the request:
     every gateway, ordered by price then by arrival_seq within a price level so
     time priority is visible. Empty, with rejected=true and a reason, when the
     requester is not an ADMIN participant, the symbol is unknown, or the price

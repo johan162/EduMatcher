@@ -3,14 +3,14 @@
 !!! note "Learning objectives"
     After reading this page you will understand:
 
-    - Why a matching engine is hard to verify deterministically — and what makes it
+    - Why a matching engine is hard to verify deterministically, and what makes it
       different from testing a pure function
     - What "paper trading" means in the context of algorithmic verification, and why
       it produces a reliable oracle
     - How each of the four verification tools works and how they interact
     - The specific traps that real-time clocks, UUIDs, and distributed state set for
       anyone who wants to replay a set of orders and compare results
-    - How the toolset sidesteps those traps — and where residual assumptions remain
+    - How the toolset sidesteps those traps, and where residual assumptions remain
 
 
 
@@ -21,14 +21,14 @@
 A pure function always returns the same output for the same input.
 A matching engine is **not** pure:
 
-- Orders carry UUIDs generated at submission time — two runs produce different IDs.
+- Orders carry UUIDs generated at submission time: two runs produce different IDs.
 - The engine tracks wall-clock timestamps for event ordering and expiry.
 - `TIF=GTC` (Good Till Cancelled) orders are saved to disk; a second run inherits
   the state of the first unless that file is deleted.
 - The engine runs as a separate OS process communicating over ZeroMQ; network
   scheduling and OS scheduling can re-order message delivery.
 - STOP and STOP_LIMIT orders only trigger when the engine's internal `last_price`
-  crosses the stop level — that internal price is built up incrementally from the
+  crosses the stop level: that internal price is built up incrementally from the
   same trade sequence, so a single out-of-order delivery poisons every subsequent
   STOP evaluation.
 
@@ -47,14 +47,14 @@ There are two ways to verify a matching engine:
 EduMatcher uses a **hybrid**: orders are generated once as a FIX text file (the
 single source of truth), then played through two separate execution paths:
 
-1. **Paper trader** — runs the reference matcher (`tests/reference_matcher.py`)
+1. **Paper trader**: runs the reference matcher (`tests/reference_matcher.py`)
    in-process: no ZMQ, no clocks, no GTC persistence.  This is the oracle.
    The reference is a second, deliberately naive implementation written from
    the documented rules (plain lists re-scanned on every match, no heaps, no
    indexes), so the comparison is a true re-simulation.  Until 2026-10 the
    paper trader was `OrderBook` itself, which made the comparison blind to
    any matching bug: both sides ran the same code.
-2. **Live engine** — receives the same orders over ZMQ, runs the full production
+2. **Live engine**: receives the same orders over ZMQ, runs the full production
    path, then exposes book state via a snapshot API.
 
 If the two books agree at price-level granularity, the engine is verified.
@@ -86,7 +86,7 @@ replay_to_engine.py ──▶  live engine ──▶  data/verify/engine_result.
 
 
 
-## Tool 1 — `gen_verification_set.py`
+## Tool 1: `gen_verification_set.py`
 
 **Location:** `tools/gen_verification_set.py`
 **Role:** Generate the FIX input files and run the paper trade to produce the
@@ -100,7 +100,7 @@ The generator creates two FIX files, one YAML config, and one JSON file:
 |------|----------|
 | `mm_orders.fix` | 56 market-maker limit orders that seed initial liquidity on four symbols |
 | `test_orders.fix` | *N* lines (default 10 000): ~70% new single-leg orders, ~30% `AMEND`/`CANCEL` against something already resting |
-| `verify_engine_config.yaml` | The engine config this run has to be replayed against — regenerated every time (see [The verification config](#the-verification-config)) |
+| `verify_engine_config.yaml` | The engine config this run has to be replayed against: regenerated every time (see [The verification config](#the-verification-config)) |
 | `paper_result.json` | Final book state for each symbol after processing all orders in-process |
 
 ### Market-maker seed orders
@@ -117,7 +117,7 @@ the queue:
 | GOOG | 160.00 | 0.25 | 159.75 | 160.25 |
 
 MSFT uses a wider half-spread (0.50) because at higher prices a sub-cent spread
-is unrealistic — this also exercises the stop-price arithmetic with a different
+is unrealistic: this also exercises the stop-price arithmetic with a different
 scale.
 
 A seed block looks like this in `mm_orders.fix`:
@@ -131,8 +131,8 @@ NEW|ID=mm-AAPL-003|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=300|PRICE=150.50|TIF=DAY
 ...
 ```
 
-Every `NEW` line names its own order with an `ID=` field — readable,
-`mm-<symbol>-NNN` ids for the seed orders — so that a later `AMEND` or
+Every `NEW` line names its own order with an `ID=` field (readable,
+`mm-<symbol>-NNN` ids for the seed orders), so that a later `AMEND` or
 `CANCEL` line can refer back to it (see
 [Problem 1](#problem-1-order-ids-now-reproducible-by-design) below).
 
@@ -149,10 +149,10 @@ Each of the *N* test lines (`--count`, default 10 000) does one of two things:
   | Type | Weight | Notes |
   |------|--------|-------|
   | `LIMIT` | 35% | Price chosen near or away from market |
-  | `MARKET` | 22% | No price field — sweeps whatever is resting |
+  | `MARKET` | 22% | No price field: sweeps whatever is resting |
   | `ICEBERG` | 13% | Large total qty with small `VISIBLE` slice |
-  | `FOK` | 10% | Fill-or-Kill — cancels if not immediately fully filled |
-  | `IOC` | 10% | Immediate-or-Cancel — partial fill allowed |
+  | `FOK` | 10% | Fill-or-Kill: cancels if not immediately fully filled |
+  | `IOC` | 10% | Immediate-or-Cancel: partial fill allowed |
   | `STOP` | 5% | Triggers when `last_price` crosses the stop level |
   | `STOP_LIMIT` | 5% | Stop that converts to a limit, not a market |
 
@@ -160,8 +160,8 @@ Each of the *N* test lines (`--count`, default 10 000) does one of two things:
   making a high fill rate likely and stress-testing deep-book mechanics.
 
 - **30% of the time** (`AMEND_SHARE`), it instead acts on an order that is
-  resting *right now* — picked at random from the live set the generator is
-  tracking as it paper-trades — and emits an `AMEND` or `CANCEL` line against
+  resting *right now* (picked at random from the live set the generator is
+  tracking as it paper-trades) and emits an `AMEND` or `CANCEL` line against
   it instead of a new `NEW`:
 
   | Outcome | Weight | What it exercises |
@@ -172,15 +172,15 @@ Each of the *N* test lines (`--count`, default 10 000) does one of two things:
   | Reprice **and** resize | 10% | Both of the above together |
   | Cancel | 20% | Removes the order; frees it from the live set |
 
-  Only `LIMIT` and `ICEBERG` orders ever rest long enough to be amendable — a
+  Only `LIMIT` and `ICEBERG` orders ever rest long enough to be amendable (a
   `MARKET`/`FOK`/`IOC` order never rests, and a pending `STOP` lives in a
-  separate heap the amend path does not reach — so only those two types are
+  separate heap the amend path does not reach), so only those two types are
   ever chosen as an amend/cancel target.
 
   Of the reprices, 35% deliberately land *through* the opposite side's best
   price rather than nudging by a cent or two. That turns the amend
   marketable: the engine pulls the re-queued order back out and runs it
-  through matching instead of just re-resting it — cancel/replace semantics,
+  through matching instead of just re-resting it: cancel/replace semantics,
   so an amend can never leave the book crossed. The other 65% are small
   nudges (±0.01 to ±0.03) that keep the order resting and exercise
   re-queueing and the priority rules instead.
@@ -198,7 +198,7 @@ CANCEL|ID=0a2d5c8f1b4e7390d5f8b1e4a7c0f3d6
 ```
 
 Order ids are random 128-bit hex, generated from the same `--seed`-ed RNG as
-everything else — not `Order.create()`'s own UUID (more on this under
+everything else, not `Order.create()`'s own UUID (more on this under
 [Problem 1](#problem-1-order-ids-now-reproducible-by-design)).
 
 ### The paper trader
@@ -225,7 +225,7 @@ each book to the same price-level shape as the engine's snapshot (an iceberg
 counts its shown slice).
 
 `submit()`, `cancel()` and `amend()` all return synchronously.  There are no sockets, no threads, no timers.  The result is
-deterministic for a given seed — generation and paper-trading happen in the
+deterministic for a given seed: generation and paper-trading happen in the
 *same* pass, because an amendment has to name an order that is resting at
 that exact point in the stream, and only the book being built knows which
 orders those are.
@@ -233,7 +233,7 @@ orders those are.
 ### Determinism is guaranteed by the seed
 
 The `--seed` flag is passed directly to `random.Random`.  The same seed always
-produces the same FIX files — new orders, amendments and cancellations alike —
+produces the same FIX files (new orders, amendments and cancellations alike),
 which always produces the same paper result:
 
 ```bash
@@ -245,7 +245,7 @@ poetry run python tools/gen_verification_set.py --seed 7 --count 500
 ```
 
 The seed is not stored in the output files.  If you lose track of which seed was
-used to produce a `paper_result.json`, regenerate it — the FIX files are the
+used to produce a `paper_result.json`, regenerate it: the FIX files are the
 authoritative input.
 
 ### Typical output
@@ -267,14 +267,14 @@ authoritative input.
 (Real numbers for `--seed 42 --count 1000`, measured 2026-11-20 and reproduced
 byte for byte by a second run. They change only when the generator or the
 reference matcher changes. The files go to `data/verify/` under the repository
-root, wherever you run the script from — not to the engine's data directory.) There is no "skipped" count any more — the four `#` comment
+root, wherever you run the script from, not to the engine's data directory.) There is no "skipped" count any more; the four `#` comment
 header lines in `mm_orders.fix` are silently skipped while building the MM
 book, and `replay_to_engine.py`'s own parse-error counter (below) is what
 surfaces them later.
 
 
 
-## Tool 2 — `replay_to_engine.py`
+## Tool 2: `replay_to_engine.py`
 
 **Location:** `tools/replay_to_engine.py`
 **Role:** Connect to a running engine as gateway `VERIFY01`, send every order
@@ -283,7 +283,7 @@ from the FIX files (waiting for each ACK), then request and save book snapshots.
 ### Prerequisites
 
 `gen_verification_set.py` writes a fresh `verify_engine_config.yaml` on every
-run (admitting only gateway `VERIFY01`, same four symbols) — it still has to
+run (admitting only gateway `VERIFY01`, same four symbols); it still has to
 be **deployed** before the engine will use it, and then the engine started:
 
 ```bash
@@ -311,15 +311,15 @@ Before sending any orders it authenticates: it PUSHes a `gateway_connect` for
 
 Then, for each dataset line:
 
-1. **`NEW`** — encode the `Order` as `make_order_new_msg(order.to_dict())`,
+1. **`NEW`**: encode the `Order` as `make_order_new_msg(order.to_dict())`,
    `push_sock.send_multipart(frames)`, then poll SUB for
    `order.ack.VERIFY01` (up to 2 000 ms) and match its `order_id` against the
    order just sent.
-2. **`AMEND`** — send `make_order_amend_msg(order_id, "VERIFY01", price=…,
+2. **`AMEND`**: send `make_order_amend_msg(order_id, "VERIFY01", price=…,
    qty=…)` and wait for either `order.amended.VERIFY01` (accepted) or an
    `order.ack.VERIFY01` carrying `accepted=False` (refused) for that
    `order_id`.
-3. **`CANCEL`** — send `make_order_cancel_msg(order_id, "VERIFY01")` and wait
+3. **`CANCEL`**: send `make_order_cancel_msg(order_id, "VERIFY01")` and wait
    the same way on `order.cancelled.VERIFY01`.
 
 Only once a line's confirmation arrives does the client send the next line.
@@ -327,7 +327,7 @@ Only once a line's confirmation arrives does the client send the next line.
 This **synchronous send-and-wait loop** is the single most important design
 choice in the replay tool.  Without it, the engine's internal message queue can
 reorder lines, breaking STOP trigger sequences and letting an `AMEND` or
-`CANCEL` overtake the line it targets — either way making the result
+`CANCEL` overtake the line it targets, either way making the result
 non-deterministic.
 
 !!! warning "Why ACK matching matters for STOPs"
@@ -355,7 +355,7 @@ used by the paper result, then saved to `data/verify/engine_result.json`.
 ### Typical output
 
 (Real output for the `--seed 42 --count 1000` dataset generated above, with
-the engine running with no competing resting orders — a "rej" line for
+the engine running with no competing resting orders: a "rej" line for
 `NEW`/`AMEND`/`CANCEL` all count toward the same `rejected` tally.)
 
 ```
@@ -381,14 +381,14 @@ this dataset through the reference matcher alone gives 44 rejected FOKs. The
 verdict comes from comparing the books, never from the reject count.
 
 Progress prints every 500 lines (not every 100), and the "4 parse errors" here
-are the same four `#` comment lines in `mm_orders.fix` seen in Tool 1 — this
+are the same four `#` comment lines in `mm_orders.fix` seen in Tool 1: this
 tool's own parser skips them too, but the summary line is the only place that
 counts them. Same `--seed 42 --count 1000` run throughout, so the book state
 (and `compare_results.py`'s verdict below) match Tool 1's example exactly.
 
 
 
-## Tool 3 — `compare_results.py`
+## Tool 3: `compare_results.py`
 
 **Location:** `tools/compare_results.py`
 **Role:** Load both JSON files, compare them field by field, and print a PASS or
@@ -408,13 +408,13 @@ For each symbol, the comparison checks:
 
 ### What is deliberately **not** compared
 
-- **Order IDs** — the paper trader uses `gateway_id="PAPER01"` and the engine
+- **Order IDs**: the paper trader uses `gateway_id="PAPER01"` and the engine
   uses `"VERIFY01"`.  Even if the IDs matched, comparing them would be wrong
   because individual orders can be partially filled and recombined differently.
-- **Number of resting orders per level** — only total visible qty matters for
+- **Number of resting orders per level**: only total visible qty matters for
   the book state.  The paper trader and engine may have placed depth orders at
   the same price as separate entries; the snapshot already aggregates them.
-- **Fill counts / trade events** — these are in-flight and not captured in the
+- **Fill counts / trade events**: these are in-flight and not captured in the
   snapshot.
 
 ### Tolerance flag
@@ -434,7 +434,7 @@ comparison to a subset of the four.
 ### Reading the output
 
 Before the per-symbol breakdown, the tool prints a compact side-by-side
-table — bid/ask level counts and `last_price` for both sides, one row per
+table: bid/ask level counts and `last_price` for both sides, one row per
 symbol, with a `✓`/`✗` glyph summarising each row. Then, for each symbol:
 
 A passing run (real output, same `--seed 42 --count 1000` dataset as the Tool
@@ -456,7 +456,7 @@ A passing run (real output, same `--seed 42 --count 1000` dataset as the Tool
 ═══  RESULT: PASS  ═══
 ```
 
-A failing run with a qty mismatch looks like this (illustrative — not from a
+A failing run with a qty mismatch looks like this (illustrative, not from a
 real failing dataset):
 
 ```
@@ -468,14 +468,14 @@ real failing dataset):
 ```
 
 Note the per-symbol headers use light dashes (`──`), not the heavy `━━━` that
-`verify_matching.sh`'s own step headers use (see below) — the two scripts
+`verify_matching.sh`'s own step headers use (see below): the two scripts
 format their output independently.
 
 Exit code is `0` on PASS and `1` on FAIL, making it composable in CI pipelines.
 
 
 
-## Tool 4 — `verify_matching.sh`
+## Tool 4: `verify_matching.sh`
 
 **Location:** `tools/verify_matching.sh`
 **Role:** Orchestrate all steps in a single shell command.
@@ -486,16 +486,16 @@ Exit code is `0` on PASS and `1` on FAIL, making it composable in CI pipelines.
 
 The script performs five steps:
 
-1. **Generate** — run `gen_verification_set.py` to produce the FIX files,
+1. **Generate**: run `gen_verification_set.py` to produce the FIX files,
    the (re)generated `verify_engine_config.yaml`, and the oracle.
-2. **Start engine** — resolve the engine's real data directory, delete any
+2. **Start engine**: resolve the engine's real data directory, delete any
    stale GTC/book-stats persistence files in *that* directory, deploy
    `verify_engine_config.yaml` as the active configuration
    (`pm-config-deploy`), then launch `pm-engine` in the background and wait
    2 s for it to bind.
-3. **Replay** — run `replay_to_engine.py` against the running engine.
-4. **Stop engine** — send SIGINT and wait for it to exit.
-5. **Compare** — run `compare_results.py`.
+3. **Replay**: run `replay_to_engine.py` against the running engine.
+4. **Stop engine**: send SIGINT and wait for it to exit.
+5. **Compare**: run `compare_results.py`.
 
 ### Command-line flags
 
@@ -518,7 +518,7 @@ Stale GTC state is the most common cause of spurious failures. Naively
 deleting `data/gtc_orders.json` et al. relative to the repository root used
 to be exactly that kind of bug: in a source checkout the engine's real data
 directory is `src/data/`, not `data/` (see
-[Where your data directory actually is](010-development-practice.md#where-your-data-directory-actually-is)) —
+[Where your data directory actually is](010-development-practice.md#where-your-data-directory-actually-is)),
 so the old version of this step silently cleaned a directory the engine never
 read, and every run "started clean" while actually inheriting the previous
 run's resting orders. The script now asks the code where the data directory
@@ -533,7 +533,7 @@ rm -f "$DATA_DIR/gtc_orders.json" \
 
 If you are running the script inside a CI job that also runs the main test
 suite, make sure the test suite finishes (and the engine stops) before
-`verify_matching.sh` starts — otherwise the GTC files written by the previous
+`verify_matching.sh` starts: otherwise the GTC files written by the previous
 run will corrupt the initial book state.
 
 
@@ -544,10 +544,10 @@ This section documents the traps that made the toolset non-trivial to build.
 Understanding them is useful when you extend the verification suite or adapt
 it to a different system.
 
-### Problem 1 — Order ids, now reproducible by design
+### Problem 1: Order ids, now reproducible by design
 
 `Order.create()` itself mints a fresh random UUID on every call, which would
-make `--seed 42` produce a different dataset on every run — fatal once
+make `--seed 42` produce a different dataset on every run: fatal once
 amendments and cancellations need to name the order they act on. The
 generator works around this by minting its *own* deterministic id
 (`_order_id()`, seeded from the same `random.Random`) and overwriting
@@ -560,22 +560,22 @@ order ids every time, in both the paper result and the engine result.
 That still doesn't make `order_id` safe to compare directly, for an
 unrelated reason: the book snapshot used for comparison never exposes ids in
 the first place. **Solution (unchanged):** compare at price-level aggregate.
-The snapshot API returns `{price, qty}` pairs, not order ids — two different
+The snapshot API returns `{price, qty}` pairs, not order ids: two different
 orders resting at $149.50 with total visible qty 450 are equivalent for
 book-state purposes regardless of what either side happened to call them.
 
-### Problem 2 — TIF=DAY orders expire at session end
+### Problem 2: TIF=DAY orders expire at session end
 
 `DAY` orders live only within the current session.  The engine's scheduler
 marks them expired when the session transitions to `POST_TRADING` or `CLOSED`.
 
 If the engine session ends between sending the last order and requesting the
-snapshot, all resting `DAY` orders vanish — and the book will appear empty.
+snapshot, all resting `DAY` orders vanish, and the book will appear empty.
 
 **Solution:** the generated config sets `sessions_enabled: false`. That
 single line means no `pm-scheduler` is expected and the engine starts
-straight in `CONTINUOUS` — rather than the `true`-default behaviour of
-starting `CLOSED` and waiting for one to open the market — and simply stays
+straight in `CONTINUOUS` (rather than the `true`-default behaviour of
+starting `CLOSED` and waiting for one to open the market) and simply stays
 there, since nothing ever schedules a transition out of it. All test orders
 use `TIF=DAY` (the default), which in a perpetual `CONTINUOUS` session never
 expires.
@@ -587,7 +587,7 @@ expires.
     GTC orders from a previous run would sit on the book and cause the MM seed
     orders to fill against unexpected resting liquidity.
 
-### Problem 3 — STOP prices depend on last_trade_price sequence
+### Problem 3: STOP prices depend on last_trade_price sequence
 
 A STOP BUY at $150.50 only triggers if a trade prints at or above $150.50.
 Whether that trade happens at all depends on the exact order in which prior
@@ -595,23 +595,23 @@ orders arrived.  A single out-of-order message can shift `last_price` by one
 tick and prevent or trigger an entire cascade of stops.
 
 **Solution:** The replay client uses a strict synchronous send-and-wait loop.
-No new line — `NEW`, `AMEND`, or `CANCEL` — is sent until the engine has
+No new line, `NEW`, `AMEND`, or `CANCEL`, is sent until the engine has
 confirmed (or timed out on) the previous one.  This enforces the same
 processing sequence as the paper trader, which applies one dataset line at a
 time in a tight loop.
 
-### Problem 4 — Gateway IDs differ between paper and engine
+### Problem 4: Gateway IDs differ between paper and engine
 
 The paper trader assigns `gateway_id="PAPER01"` to every order.  The live
 engine is configured to accept only `gateway_id="VERIFY01"`.
 
 At first glance this might seem to mean the two paths process different orders.
 In practice, `gateway_id` is stored on the `Order` object but plays no role in
-matching logic — it is used only for ACK routing and fill attribution.  Two
+matching logic: it is used only for ACK routing and fill attribution.  Two
 orders identical in symbol, side, type, price, and qty will produce identical
 book outcomes regardless of `gateway_id`.
 
-### Problem 5 — The drain window
+### Problem 5: The drain window
 
 The engine processes orders asynchronously via a ZeroMQ PULL socket.  Even
 after the last ACK is received by the replay client, the engine may still be:
@@ -623,12 +623,12 @@ If a snapshot is requested before this work completes, the snapshot will be
 stale.
 
 **Solution:** A 0.5 s pause (`DRAIN_PAUSE_S`) is inserted between the last ACK
-and the first snapshot request.  This is a heuristic — it works reliably on
+and the first snapshot request.  This is a heuristic: it works reliably on
 modern hardware for 1 000 orders, but could theoretically fail on a very heavily
 loaded machine.  The snapshot timeout is set to 5 000 ms as an additional
 safety net.
 
-### Problem 6 — Iceberg visible-qty refresh
+### Problem 6: Iceberg visible-qty refresh
 
 An iceberg order has a `total_qty` and a `visible_qty`.  When the visible slice
 is fully consumed, the engine replenishes it from the hidden reserve.  The
@@ -646,12 +646,12 @@ iceberg's internal refresh state does not matter.
 
 ## The verification config
 
-`data/verify/verify_engine_config.yaml` is **not** a hand-maintained file —
+`data/verify/verify_engine_config.yaml` is **not** a hand-maintained file:
 `gen_verification_set.py` writes a fresh copy of it (`build_engine_config()`)
 on every run, from the same `SYMBOLS`/`REF_PRICE` tables the FIX files are
 built from, so the two can never drift apart. It used to be a real file
 tracked outside the generator, gitignored under `data/**` and never actually
-committed — so a fresh checkout failed at the "start engine" step with
+committed, so a fresh checkout failed at the "start engine" step with
 nothing to deploy. Real output, verbatim:
 
 ```yaml
@@ -676,11 +676,11 @@ symbols:
 
 Key decisions:
 
-- Only `VERIFY01` is allowed — any existing production gateway that happens to
+- Only `VERIFY01` is allowed: any existing production gateway that happens to
   be connected will be rejected, preventing order bleed.
-- No `market_maker_orders` stanza — liquidity is injected via the FIX file
+- No `market_maker_orders` stanza: liquidity is injected via the FIX file
   itself, so the paper trader and engine see identical seeds.
-- `sessions_enabled: false` — the engine starts straight in `CONTINUOUS` and
+- `sessions_enabled: false`: the engine starts straight in `CONTINUOUS` and
   stays there indefinitely (see [Problem 2](#problem-2-tifday-orders-expire-at-session-end)),
   avoiding `TIF=DAY` expiry.
 
@@ -703,7 +703,7 @@ Key decisions:
 ```
 
 Expected end-to-end output for a passing run (real, `--seed 42`, default
-`--count 10000` — elapsed time measured at about 22 s in total on the
+`--count 10000`; elapsed time measured at about 22 s in total on the
 development machine, 2026-11-20; the progress lines are abridged):
 
 ```
@@ -770,8 +770,8 @@ development machine, 2026-11-20; the progress lines are abridged):
 
 ## What next?
 
-- [Order Types](../../participant-guide/part-2-orders/020-order-types.md) — the full mechanics of each order type that the
+- [Order Types](../../participant-guide/part-2-orders/020-order-types.md): the full mechanics of each order type that the
   generator exercises
-- [Messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md) — the ZeroMQ message protocol used by the replay client
-- [Architecture](../part-1-architecture/010-architecture-overview.md) — how the engine, gateway, and ZMQ bus fit
+- [Messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md): the ZeroMQ message protocol used by the replay client
+- [Architecture](../part-1-architecture/010-architecture-overview.md): how the engine, gateway, and ZMQ bus fit
   together

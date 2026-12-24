@@ -3,26 +3,26 @@
 !!! note "Learning objectives"
     After working through this chapter you will be able to:
 
-    - **Place `OrderBook` in the engine** — know exactly which engine function
+    - **Place `OrderBook` in the engine**: know exactly which engine function
       hands it an order, what it returns, and why it never touches the network
-    - **Read the data structures** — the four heaps, the trailing-stop list and
+    - **Read the data structures**: the four heaps, the trailing-stop list and
       the **five side indexes**, and explain which question each one answers
-    - **Explain price-time priority in code** — how the tuple key
+    - **Explain price-time priority in code**: how the tuple key
       `(±price, arrival_seq)` turns Python's min-heap into a fair queue, and why
       `arrival_seq` (not a timestamp) decides who is first
-    - **Explain lazy deletion** — why a cancel does not remove anything from a
+    - **Explain lazy deletion**: why a cancel does not remove anything from a
       heap, who throws the garbage away (`_peek`, `_compact_heaps`), and why
       `len(heap)` is not the number of orders
     - **Trace one incoming order** through `process` → `_match_*` → `_sweep` →
       `_apply_fill` → `_rest` → stop cascade, and predict every trade and
       event it produces
-    - **Handle the corner cases** — icebergs (slice cap and refill to the
+    - **Handle the corner cases**: icebergs (slice cap and refill to the
       back), self-match prevention, stops and trailing stops, FOK pre-checks,
       OCO/quote callbacks, and the no-matching (auction) mode
-    - **Keep the book consistent when you change it** — know the
+    - **Keep the book consistent when you change it**: know the
       synchronisation rules, the invariants the test-suite checks, and which
       functions you must touch together
-    - **Learn by debugging** — drive a book from a ten-line script or from a
+    - **Learn by debugging**: drive a book from a ten-line script or from a
       test, set the right breakpoints and watch one order flow through
 
 !!! tip "How to read this chapter"
@@ -38,7 +38,7 @@
     at the edge (`from_ticks`), so dictionary keys and arithmetic are exact.
 
 
-## Where the File Sits
+## Where the file sits
 
 The engine process (`engine/main.py`) owns the network side; `OrderBook` owns
 the *rules of matching* and knows nothing about ZeroMQ. The module docstring
@@ -77,7 +77,7 @@ Three properties follow from this split, and they shape everything in the file:
    *returns* what happened as two lists: `trades` (new `Trade` objects) and
    `events` (orders whose state changed). The engine turns those into bus
    messages. This is what makes the matching rules unit-testable without a
-   network — most tests in `tests/` build an `OrderBook`, call `process()`
+   network: most tests in `tests/` build an `OrderBook`, call `process()`
    and assert on the two lists.
 
 By the time an order reaches `process()` the engine has already authenticated
@@ -88,10 +88,10 @@ covered in [Hot-Path Risk Checks](#hot-path-risk-checks-around-the-book) near
 the end of this chapter.
 
 
-## What Is an Order Book?
+## What is an order book?
 
 An exchange is a marketplace where buyers and sellers meet. The order book is
-the exchange's record of every unmet offer — all the buyers who want to buy but
+the exchange's record of every unmet offer: all the buyers who want to buy but
 have not found a seller yet, and all the sellers who want to sell but have not
 found a buyer.
 
@@ -120,13 +120,13 @@ Two words are used throughout the code:
 
 | Term | Also called | Meaning |
 |---|---|---|
-| **Aggressor** | taker | The *incoming* order — the one being processed right now. |
+| **Aggressor** | taker | The *incoming* order: the one being processed right now. |
 | **Passive** | maker, resting order | An order already sitting on the book. |
 
 !!! important "Trades happen at the passive order's price"
     A trade always prints at the **resting** order's price, never the
     aggressor's. A buy limit at 101 that meets a resting ask at 100 trades
-    at 100 — the aggressor receives *price improvement*. In the code this is
+    at 100: the aggressor receives *price improvement*. In the code this is
     the single line `_apply_fill(aggressor, best, fill_qty, best_price, ...)`
     at the bottom of `_sweep`: `best_price` is the passive order's price.
 
@@ -136,7 +136,7 @@ that storage consistent while orders arrive, trade, get amended and get
 cancelled.
 
 
-## Background: The Heap Data Structure
+## Background: the heap data structure
 
 Matching only ever needs one question answered quickly: *which resting order
 must be matched next?* A **binary heap** answers exactly that question.
@@ -182,7 +182,7 @@ Two limitations matter for the design:
     deletion and the side indexes described below.
 
 
-## The Priority Key: `(±price, arrival_seq)`
+## The priority key: `(±price, arrival_seq)`
 
 Every entry in a bid or ask heap carries a two-element tuple key. Python
 compares tuples element by element, so the first element decides and the
@@ -231,14 +231,14 @@ def _next_seq(self) -> int:
     return self._arrival_seq
 ```
 
-!!! important "`arrival_seq` vs. the order's `ts_ns` — do not confuse them"
+!!! important "`arrival_seq` vs. the order's `ts_ns`: do not confuse them"
     An `Order` also carries `ts_ns`, a nanosecond timestamp that arrives with
     the order (see the [ALF protocol](../../protocols-and-clients/part-2-specifications/010-alf.md)
     and the [message reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md#ordernew)).
     It is tempting to think "time priority" means that timestamp. It does not.
 
     A participant's clock can be skewed, and a value can be crafted, so the
-    book **never** uses a client-supplied time to decide queue position — a
+    book **never** uses a client-supplied time to decide queue position: a
     back-dated timestamp cannot jump the queue. (The source comments call
     this the client "`timestamp`"; the field on `Order` is `ts_ns`.)
 
@@ -246,10 +246,10 @@ def _next_seq(self) -> int:
     itself assigns at the moment an order is placed on a heap. Because it is
     engine-assigned and strictly increasing, two orders can never share one
     and their order cannot be forged. This is **finding H1** in the source;
-    see [Order Types — Priority Rules](../../participant-guide/part-2-orders/020-order-types.md#priority-rules)
+    see [Order Types: Priority Rules](../../participant-guide/part-2-orders/020-order-types.md#priority-rules)
     for the participant-facing statement of the same rule.
 
-`_next_seq()` is called in exactly four places — and each one is a moment
+`_next_seq()` is called in exactly four places, and each one is a moment
 where an order goes to the **back** of its queue:
 
 | Caller | When |
@@ -265,7 +265,7 @@ an order is re-queued (amend with priority loss, iceberg refill) or converted
 It never takes part in a heap comparison.
 
 
-## `_HeapEntry`: Why the Heap Does Not Hold Orders
+## `_HeapEntry`: why the heap does not hold orders
 
 The heaps hold small wrapper objects, not `Order`s:
 
@@ -327,7 +327,7 @@ at the new one.
     `_DEAD_STATUSES` frozenset).
 
 
-## The `OrderBook` Object at a Glance
+## The `OrderBook` object at a glance
 
 `OrderBook.__slots__` lists every attribute the book owns. Grouped by purpose:
 
@@ -376,10 +376,10 @@ flowchart TB
 ```
 
 
-## Why Five Side Indexes?
+## Why five side indexes?
 
 A heap answers exactly one question fast: *who is best?* Every other question
-the engine asks of a book would need a full O(n) walk of the heap — and the
+the engine asks of a book would need a full O(n) walk of the heap, and the
 heap also contains garbage (see [Lazy Deletion](#lazy-deletion-and-compaction)),
 so the walk would need to filter as well. Each side index exists to answer one
 of those other questions in O(1) or O(levels) instead:
@@ -387,7 +387,7 @@ of those other questions in O(1) or O(levels) instead:
 | Index | Type | Question it answers | Who asks | Without it |
 |---|---|---|---|---|
 | `_order_index` | `dict[str, Order]` | "Is order *id* resting here, and where is the object?" | `cancel_order`, `amend_order`, `get_order`, `resting_orders` (persistence, TIF expiry), `orders_for_gateway` | Scan two book heaps, two stop heaps and the trailing list on every cancel |
-| `_entry_index` | `dict[str, _HeapEntry]` | "Which heap entry is this order's *live* one?" | `cancel_order`, `amend_order`, `_smp_cancel_resting`, `_reinsert_iceberg`, `_purge_from_indexes`; `len()` = live entries for `_compact_heaps` / `book_stats` | No O(1) way to flip `valid`; and after an amend or iceberg refill there are *several* entries for one order — only this index knows which one is current |
+| `_entry_index` | `dict[str, _HeapEntry]` | "Which heap entry is this order's *live* one?" | `cancel_order`, `amend_order`, `_smp_cancel_resting`, `_reinsert_iceberg`, `_purge_from_indexes`; `len()` = live entries for `_compact_heaps` / `book_stats` | No O(1) way to flip `valid`; and after an amend or iceberg refill there are *several* entries for one order; only this index knows which one is current |
 | `_orders_by_gateway` | `dict[str, dict[str, None]]` | "What does gateway *X* have resting in this book?" | gateway disconnect, kill switch, cancel-by-symbol, quote reissue, `resting_count_by_gateway` | Scan every resting order of every gateway in every book during an emergency mass-cancel |
 | `_bid_qty` | `dict[int, int]` | "How much is *shown* at bid price *p*? What is the best bid?" | `best_bid_ticks`, `depth_snapshot`, `book_stats.bid_levels` | Walk every bid entry to aggregate levels |
 | `_ask_qty` | `dict[int, int]` | Same for the ask side | `best_ask_ticks`, `depth_snapshot`, `book_stats.ask_levels` | Walk every ask entry |
@@ -398,7 +398,7 @@ module docstring calls this "the most common source of bugs when this file is
 edited". The [Synchronisation Rules](#synchronisation-rules) section lists
 exactly who updates what.
 
-### `_order_index` — the id lookup
+### `_order_index`: the id lookup
 
 ```python
 # order_id → Order for every resting order (stops included): lets a
@@ -414,7 +414,7 @@ terminal orders: a FILLED or CANCELLED order is purged immediately
 orders and `resting_orders()` stays O(resting) rather than O(everything ever
 seen).
 
-### `_entry_index` — the handle for lazy deletion
+### `_entry_index`: the handle for lazy deletion
 
 ```python
 # order_id → the order's CURRENT live _HeapEntry (plain/quote orders
@@ -424,13 +424,13 @@ self._entry_index: dict[str, _HeapEntry] = {}
 ```
 
 Because a heap cannot find an item, the book keeps the entry object itself.
-Cancel is then `self._entry_index[order_id].valid = False` — O(1). Whenever an
+Cancel is then `self._entry_index[order_id].valid = False`: O(1). Whenever an
 order is re-pushed (amend with priority loss, iceberg refill) this index is
 overwritten with the *new* entry, which is how the book tells the live entry
 apart from retired ones. Trailing stops are absent because they live in a
 plain list, not a heap.
 
-### `_orders_by_gateway` — "everything gateway X has here"
+### `_orders_by_gateway`: "everything gateway X has here"
 
 ```python
 self._orders_by_gateway: dict[str, dict[str, None]] = {}
@@ -459,9 +459,9 @@ the quote-reissue path. When a gateway's last order leaves the book,
 `_discard_from_gateway_index` deletes the gateway key too, so
 `resting_count_by_gateway()` reports only gateways that actually have orders.
 For why this matters on a real venue, see the
-[guided tour — Market-Maker Quotes: Two Orders, One Obligation](../part-1-architecture/020-guided-tour.md#market-maker-quotes-two-orders-one-obligation).
+[guided tour: Market-Maker Quotes: Two Orders, One Obligation](../part-1-architecture/020-guided-tour.md#market-maker-quotes-two-orders-one-obligation).
 
-### `_bid_qty` / `_ask_qty` — display depth per price level
+### `_bid_qty` / `_ask_qty`: display depth per price level
 
 ```python
 # Price-level quantity index: price → total visible resting qty
@@ -527,7 +527,7 @@ otherwise cancelling a stop would subtract quantity from genuine orders that
 happen to rest at the same price.
 
 
-## The Rest of the State
+## The rest of the state
 
 ### Stop structures
 
@@ -547,11 +547,11 @@ frozen keys.
 
 Two more fields support the stop machinery:
 
-- `_has_stops` — `True` while any stop structure is non-empty. `process()`
+- `_has_stops`: `True` while any stop structure is non-empty. `process()`
   tests it before calling the stop checks, so a book without stops pays
   nothing per trade. `_check_stops` / `_check_trailing_stops` reset it when
   all three structures are empty.
-- `_triggered: dict[str, Order]` — the **waiting room** for stops that have
+- `_triggered: dict[str, Order]`: the **waiting room** for stops that have
   fired but not yet been matched (see [Stop Orders](#stop-orders)). They are
   out of every index but must still be cancellable, so `cancel_order` looks
   here as well as in `_order_index`.
@@ -587,7 +587,7 @@ self.trace: Optional[list[tuple[Any, ...]]] = None
 ```
 
 The book cannot cancel a market maker's other quote leg or an OCO sibling by
-itself — that bookkeeping lives in the engine. So `Engine._book()` wires three
+itself: that bookkeeping lives in the engine. So `Engine._book()` wires three
 callbacks, and a trace list, when it creates a book:
 
 ```python
@@ -610,7 +610,7 @@ they are `None` and simply skipped. `trace` is covered in
 [Trace Records](#trace-records-what-the-book-reports-besides-trades).
 
 
-## Lazy Deletion and Compaction
+## Lazy deletion and compaction
 
 Cancelling an order deep inside a heap would cost O(n). Instead the book
 **does not remove it**: it sets `entry.valid = False` and leaves the dead entry
@@ -635,7 +635,7 @@ def _peek(self, heap: list[_HeapEntry]) -> Optional[Order]:
 
 There are two kinds of dead entry:
 
-- `valid == False` — the order was cancelled, filled, amended or refilled. In
+- `valid == False`: the order was cancelled, filled, amended or refilled. In
   the last two cases the *order* is still alive under a newer entry.
 - a valid entry whose order is in a terminal status (`_DEAD_STATUSES` =
   FILLED, CANCELLED, REJECTED, EXPIRED). This is the safety net.
@@ -647,7 +647,7 @@ entry is popped at most once, so `_peek` is amortised O(log n).
 ### Garbage that never reaches the top
 
 An order cancelled at a price far from the market may never reach `heap[0]`.
-Without help, those entries — each keeping its `Order` alive — would
+Without help, those entries, each keeping its `Order` alive, would
 accumulate for the life of the process (an AI swarm cancels thousands of stale
 orders a minute). `_compact_heaps` fixes that, and is called from
 `_purge_from_indexes` every time an entry is retired, and after the two paths
@@ -689,7 +689,7 @@ rebuilding after every single cancel. `heap[:] = ...` replaces the list
     rebuild. `tests/test_order_book_compaction.py`
     pins this behaviour.
 
-### `_purge_from_indexes` — the single exit door
+### `_purge_from_indexes`: the single exit door
 
 ```python
 def _purge_from_indexes(self, order: Order) -> None:
@@ -701,8 +701,8 @@ def _purge_from_indexes(self, order: Order) -> None:
     self._discard_from_gateway_index(order)
 ```
 
-Every way a resting order can *end* — `cancel_order`, a full fill in
-`_apply_fill` (aggressor or passive), and `_smp_cancel_resting` — funnels
+Every way a resting order can *end*, `cancel_order`, a full fill in
+`_apply_fill` (aggressor or passive), and `_smp_cancel_resting`, funnels
 through this function, so the three id-keyed indexes can never disagree about
 a terminal order. It is idempotent and safe to call for a taker that never
 rested (the pops find nothing). Note that it does **not** touch
@@ -726,7 +726,7 @@ The heap still has two entries; only one is live. The level 100.20 has
 disappeared from `_ask_qty` because its quantity reached zero.
 
 
-## Synchronisation Rules
+## Synchronisation rules
 
 This table is the contract every change to `order_book.py` must respect. Each
 row is one code path; each column one structure. "—" means the path must
@@ -754,13 +754,13 @@ leave that structure alone.
     `tests/engine_invariants.py` turns these rules into executable checks.
     `assert_book_invariants(book)` verifies:
 
-    - **I1** — `_bid_qty`/`_ask_qty` equal the sum of live visible quantity
+    - **I1**: `_bid_qty`/`_ask_qty` equal the sum of live visible quantity
       per level, recomputed from the heaps;
-    - **I2** — the book is not crossed in continuous trading;
-    - **I3** — per-order quantity sanity (`remaining_qty` within
+    - **I2**: the book is not crossed in continuous trading;
+    - **I3**: per-order quantity sanity (`remaining_qty` within
       `[0, quantity]`, an iceberg's `displayed_qty` within its remainder);
-    - **I4** — every live heap entry is the very object `_entry_index` holds;
-    - **I5** — hygiene, checked when called with `include_hygiene=True`: no
+    - **I4**: every live heap entry is the very object `_entry_index` holds;
+    - **I5**: hygiene, checked when called with `include_hygiene=True`: no
       terminal order lingers in an index (H7).
 
     `tests/test_book_invariants_random_ops.py` throws random sequences of
@@ -768,7 +768,7 @@ leave that structure alone.
     step. If you change the book, run it.
 
 
-## The Order Lifecycle
+## The order lifecycle
 
 ```mermaid
 stateDiagram-v2
@@ -796,13 +796,13 @@ stateDiagram-v2
   orders at the close, ATO/ATC orders when their auction window ends) and then
   relabels the returned order as EXPIRED.
 - A cancelled order **keeps its unfilled `remaining_qty`**. So
-  `remaining_qty > 0` does not mean "should rest" — always test `status`
+  `remaining_qty > 0` does not mean "should rest": always test `status`
   (finding **C3**, see `_match_limit`).
 - `cancel_reason` explains a cancel made by the book: `"SELF_MATCH_PREVENTED"`
   (SMP) or `"INSUFFICIENT_LIQUIDITY"` (MARKET/IOC remainder).
 
 
-## The Entry Point: `process()`
+## The entry point: `process()`
 
 `process(order, *, match=True, now=None, _cascade_stops=True)` is the only way
 an order enters the book. The engine calls it from `_handle_new_order` as
@@ -861,7 +861,7 @@ flowchart TD
 **1. Iceberg sanity guard.** An iceberg whose `displayed_qty` is not in
 `(0, remaining_qty]` raises `ValueError`. A too-large slice would over-fill the
 order to a negative `remaining_qty`, after which every sweep pass fills zero
-and `while aggressor.remaining_qty > 0 and opposite_heap` never ends — the
+and `while aggressor.remaining_qty > 0 and opposite_heap` never ends: the
 engine would hang. The ALF path already rejects such orders (engine check
 **M7**); the guard protects the paths that do not pass M7, such as restoring
 `gtc_orders.json` at startup or tests that build an `Order` by hand.
@@ -954,7 +954,7 @@ did not move; `_has_stops` means there is anything to trigger at all;
 start its own loop, and whatever it triggers is appended to the same `pending`
 list, so the cascade runs breadth-first. An earlier version recursed, and a
 long enough stop chain exhausted Python's recursion limit (finding **#23**).
-`pending` is FIFO (`pop(0)`): stops run in the order they were released — buy
+`pending` is FIFO (`pop(0)`): stops run in the order they were released: buy
 stops first, then sell stops, then trailing stops, each group by trigger price
 and then arrival. Stops released by *later* trades queue **behind** those
 already waiting.
@@ -966,9 +966,9 @@ empty lists at once when `_has_stops` is false.
 
 ### What comes back
 
-- `trades` — new `Trade` objects in execution order, including those produced
+- `trades`: new `Trade` objects in execution order, including those produced
   by triggered stops.
-- `events` — `Order` objects whose state changed. The **same** `Order` can
+- `events`: `Order` objects whose state changed. The **same** `Order` can
   appear several times (once per fill it took part in), and because the list
   holds references, every occurrence shows the order's *final* state. The
   engine de-duplicates in `_publish_dispatch` with a `seen` set.
@@ -977,7 +977,7 @@ The `_match_*` helpers return nothing: they `append` to the two lists they are
 given.
 
 
-## The Matchers
+## The matchers
 
 The `_match_*` methods differ only in (a) the price limit they hand to `_sweep`
 and (b) what they do with the part that did not trade. The source has this
@@ -998,7 +998,7 @@ asks, a seller hits bids:
 opposite = self._asks if order.side == Side.BUY else self._bids
 ```
 
-### LIMIT — `_match_limit`
+### LIMIT: `_match_limit`
 
 ```python
 def _match_limit(self, order, trades, events, now) -> None:
@@ -1014,7 +1014,7 @@ sweep sets `status = CANCELLED` but leaves `remaining_qty > 0`. Resting it
 would put a dead order back in every index and leak phantom quantity into the
 level index (finding **C3**).
 
-### MARKET — `_match_market`
+### MARKET: `_match_market`
 
 Sweeps with `price_limit=None` (any price). A remainder is never rested: the
 order becomes CANCELLED with `cancel_reason = "INSUFFICIENT_LIQUIDITY"` (unless
@@ -1022,12 +1022,12 @@ SMP already set a more specific reason) and is appended to `events`. Without
 that append a totally unfilled MARKET order got a positive ACK and then silence
 (finding **#5**).
 
-### IOC — `_match_ioc`
+### IOC: `_match_ioc`
 
 Like LIMIT for the sweep, like MARKET for the remainder: partially filling is
 fine, the rest is cancelled with `INSUFFICIENT_LIQUIDITY` and reported.
 
-### FOK — `_match_fok`
+### FOK: `_match_fok`
 
 Fill-or-kill is the only matcher that looks **before** it trades: a partial
 fill cannot be undone, so the decision is made up front by
@@ -1071,14 +1071,14 @@ which should never fire given an accurate pre-check.
 The walk lives in `_walk_fillable_quantities` and has two public faces.
 `fillable_quantity` is the FOK pre-check: it applies the gateway's SMP policy
 and stops counting once it has found the quantity it needs. `fillable_quantities`
-returns two totals from one walk — what the order could trade with SMP applied,
-and what it could trade without — and is what the engine's all-or-none combo
+returns two totals from one walk (what the order could trade with SMP applied,
+and what it could trade without) and is what the engine's all-or-none combo
 pre-check uses (finding **M5**), so it can tell a self-match from a genuine
 shortage.
 
-### ICEBERG — `_match_iceberg`
+### ICEBERG: `_match_iceberg`
 
-An **incoming** iceberg trades its *full* quantity like a LIMIT — hiding only
+An **incoming** iceberg trades its *full* quantity like a LIMIT: hiding only
 matters for what rests. Whatever remains rests with a full peak:
 
 ```python
@@ -1098,7 +1098,7 @@ These do not match on arrival unless already breached (M2). Normally they are
 armed in a stop structure; see [Stop Orders](#stop-orders).
 
 
-## The Matching Loop: `_sweep()`
+## The matching loop: `_sweep()`
 
 This is the innermost loop of the exchange. It walks the opposite side from the
 best price to the worst (and, within a price, oldest first) and trades until
@@ -1170,7 +1170,7 @@ Points worth noticing:
   where neither leg is in flight, both are cancelled. The FOK pre-check
   leaves the sibling out of the liquidity it counts.
 - **Cached locals.** Attribute and method lookups are hoisted out of the loop
-  (`_peek`, `_apply_fill`, `_side`) — a measurable gain in CPython; see
+  (`_peek`, `_apply_fill`, `_side`): a measurable gain in CPython; see
   `docs-design/perf-notes.md`.
 - **The iceberg cap (finding #17).** Filling a passive iceberg's whole hidden
   `remaining_qty` in one go would jump the queue past same-price orders with
@@ -1207,9 +1207,9 @@ sequenceDiagram
 ```
 
 
-## Where Every Trade Is Born: `_apply_fill`
+## Where every trade is born: `_apply_fill`
 
-Every trade in the exchange — continuous or auction — is created here. Both
+Every trade in the exchange, continuous or auction, is created here. Both
 `_sweep` and `auction.execute_uncross` call it. In order it:
 
 1. creates the `Trade` (buyer and seller are worked out from the aggressor's
@@ -1313,7 +1313,7 @@ if not both_resting and self.on_oco_leg_done is not None:
 A market maker's quote is a bid leg plus an ask leg; when one leg trades the
 engine may need to pull the other. An OCO pair needs its sibling cancelled.
 This must happen **between fills of one sweep**, not after `process()`
-returns — otherwise the very next fill, or a stop the fill triggers, could
+returns: otherwise the very next fill, or a stop the fill triggers, could
 trade against a leg the engine is about to report as cancelled (findings
 **X3**, **X15**). The callbacks run synchronously inside the sweep; the
 engine's handler cancels the sibling through `book.cancel_order()`, which
@@ -1321,7 +1321,7 @@ invalidates its entry, and the next `_peek` skips it. They are skipped in an
 auction (`both_resting`), whose follow-ups the engine runs after
 `execute_uncross`.
 
-### The Three Last Prices
+### The three last prices
 
 | Field | Updated when | Used for |
 |---|---|---|
@@ -1345,7 +1345,7 @@ therefore expect a third value besides `"BUY"` and `"SELL"`. After an engine
 restart `restore_stats()` puts the two side-specific prices back.
 
 
-## Worked Example: One LIMIT Order, Step by Step
+## Worked example: one LIMIT order, step by step
 
 This is real output from the script in [Learning by Debugging](#learning-by-debugging).
 Prices are ticks with two decimals, and order ids are shortened.
@@ -1406,7 +1406,7 @@ before publishing, and why tests that want the intermediate states look at
 the trades rather than the events.
 
 
-## Resting an Order: `_rest()`
+## Resting an order: `_rest()`
 
 `_rest` is the **only** way a LIMIT or ICEBERG order becomes visible on the
 book. Five structures are updated together; miss one and the book silently
@@ -1465,10 +1465,10 @@ return order
 
 This is lazy deletion in action. The function can cancel three kinds of order:
 
-- a resting LIMIT/ICEBERG — entry invalidated, visible quantity deducted;
-- an armed STOP/STOP_LIMIT — entry invalidated, **no** level deduction
+- a resting LIMIT/ICEBERG: entry invalidated, visible quantity deducted;
+- an armed STOP/STOP_LIMIT: entry invalidated, **no** level deduction
   (dormant stops are not in the level index);
-- a trailing stop or a triggered stop waiting in `_triggered` — no entry at
+- a trailing stop or a triggered stop waiting in `_triggered`: no entry at
   all; the status change is enough. `_check_trailing_stops` drops cancelled
   trailing stops on its next scan, and `process()` returns immediately for a
   cancelled triggered stop.
@@ -1489,9 +1489,9 @@ The priority rule matches real exchanges:
 
 | Change | Queue position |
 |---|---|
-| Quantity **decrease**, same price | **kept** — same heap entry, same key |
-| Quantity increase | **lost** — new `arrival_seq`, back of the queue |
-| Any price change | **lost** — new key at the new price |
+| Quantity **decrease**, same price | **kept**: same heap entry, same key |
+| Quantity increase | **lost**: new `arrival_seq`, back of the queue |
+| Any price change | **lost**: new key at the new price |
 
 The order of the bookkeeping matters: first deduct the **old** visible
 quantity at the **old** price (`_deduct_qty_index` reads `order.price_ticks`),
@@ -1521,7 +1521,7 @@ else:
 A heap key cannot be edited in place, so "moving" an order is "retire the old
 entry, push a new one". For an iceberg, a priority-losing amend refills the
 displayed slice to a full peak; a priority-keeping amend may only *shrink* the
-current slice — refilling it in place would jump the orders queued behind it.
+current slice: refilling it in place would jump the orders queued behind it.
 
 Real output: two bids at 100.00, `x1` (seq 1) and `x2` (seq 2), then two amends
 of `x1`:
@@ -1572,7 +1572,7 @@ total quantity and price.
 An iceberg shows only a slice (`displayed_qty`, at most `visible_qty`) of its
 total size. Three rules make it fair:
 
-1. **A resting iceberg can be hit only for its displayed slice per pass** —
+1. **A resting iceberg can be hit only for its displayed slice per pass**:
    the `_passive_avail` cap in `_sweep` (finding **#17**).
 2. **When the slice is used up and hidden quantity remains, a new slice is
    shown at the back of its price level.** `_apply_fill` deducts the traded
@@ -1640,7 +1640,7 @@ quantity would have traded ahead of `lim`, which was visibly waiting at that
 price before the hidden part existed for anyone. That was finding #17.
 
 
-## Self-Match Prevention (SMP)
+## Self-match prevention (SMP)
 
 > In an auction uncross there is no aggressor; see
 > [Self-Match Prevention in an Auction Uncross](#self-match-prevention-in-an-auction-uncross).
@@ -1685,7 +1685,7 @@ orders resolve SMP up front in their pre-check (see [FOK](#fok-_match_fok)).
 `tests/test_engine_oco_smp.py` covers the interplay with OCO.
 
 
-## Stop Orders
+## Stop orders
 
 A stop is **not in the book**. It is in no price level, never matches and
 appears in no depth until a trade price reaches its trigger. Then it becomes a
@@ -1770,12 +1770,12 @@ Things to notice:
   through `_rest` like any LIMIT.
 - **The waiting room.** Between being released and being processed, the order
   sits in `_triggered`. It is out of all indexes but `cancel_order` can still
-  find it there — an OCO sibling's fill may cancel it before its turn (X15).
+  find it there: an OCO sibling's fill may cancel it before its turn (X15).
 
 ### Worked example: a stop cascade (real output)
 
 Two bids rest (100 @ 99.90 and 100 @ 99.80, GW1), and a SELL STOP 100 with
-trigger 99.90 is armed (GW2) — sell-stop key `(-9990, 3)`. Then a SELL LIMIT
+trigger 99.90 is armed (GW2): sell-stop key `(-9990, 3)`. Then a SELL LIMIT
 100 @ 99.90 arrives (GW3):
 
 ```mermaid
@@ -1805,15 +1805,15 @@ All trades from the cascade are returned in one `(trades, events)` pair, so
 the engine publishes the original order's fills and the stop's fills together.
 
 
-## Trailing Stops
+## Trailing stops
 
 A trailing stop's trigger follows the market at a fixed distance,
 `trail_offset_ticks`, and only ever **tightens**:
 
 | Side | Ratchet (after each trade at price *p*) | Fires when |
 |---|---|---|
-| SELL | `stop = max(stop, p - offset)` — moves **up** as the market rises | `p <= stop` |
-| BUY | `stop = min(stop, p + offset)` — moves **down** as the market falls | `p >= stop` |
+| SELL | `stop = max(stop, p - offset)`: moves **up** as the market rises | `p <= stop` |
+| BUY | `stop = min(stop, p + offset)`: moves **down** as the market falls | `p >= stop` |
 
 Example from the source (SELL, offset 5): the market trades at 100 and the stop
 sits at 95. The market rises to 110, so the stop ratchets to 105. A fall back
@@ -1821,7 +1821,7 @@ to 108 changes nothing, because the stop never moves down. A fall to 105
 triggers it as a MARKET sell.
 
 Because every trade can move every trailing trigger, they live in a plain list
-and `_check_trailing_stops` walks it all — O(t) per trade batch. It rebuilds
+and `_check_trailing_stops` walks it all: O(t) per trade batch. It rebuilds
 the list (`still_active`) as it goes, which also lazily drops CANCELLED,
 EXPIRED and FILLED entries. A fired trailing stop becomes MARKET with
 `trail_offset_ticks = None`, is popped from `_order_index` and the gateway
@@ -1840,7 +1840,7 @@ no `STOP=`, `_handle_new_order` derives it as `last_trade_price - offset`
 yet. `_add_trailing_stop` asserts that both values are present.
 
 
-## OCO Orders and Quote Legs
+## OCO orders and quote legs
 
 Two engine-level concepts reach into the book only through the callbacks:
 
@@ -1859,11 +1859,11 @@ In both cases the engine's handler calls back into `book.cancel_order()`. That
 is safe in the middle of a sweep: the cancel only flips `valid`, adjusts the
 dicts and maybe compacts the heaps (compaction keeps the same list objects),
 and the next `_peek` simply skips the dead entry. See the
-[guided tour — Market-Maker Quotes: Two Orders, One Obligation](../part-1-architecture/020-guided-tour.md#market-maker-quotes-two-orders-one-obligation)
+[guided tour: Market-Maker Quotes: Two Orders, One Obligation](../part-1-architecture/020-guided-tour.md#market-maker-quotes-two-orders-one-obligation)
 for the engine side.
 
 
-## No-Matching Mode and Auctions
+## No-matching mode and auctions
 
 During an opening or closing auction, a reopening after a halt, or while a
 symbol is halted, the engine calls `process(order, match=False)`. Orders queue
@@ -1890,7 +1890,7 @@ trade's `aggressor_side` is `"AUCTION"`, and the quote/OCO callbacks are
 skipped (the engine runs those follow-ups after the uncross).
 
 
-## Self-Match Prevention in an Auction Uncross
+## Self-match prevention in an auction uncross
 
 [Self-Match Prevention](#self-match-prevention-smp) is easy to state for
 continuous trading: the incoming order is the *aggressor*, it meets one resting
@@ -2138,7 +2138,7 @@ advertised 600 and the print would have been 60.
 | Caller | `Engine._run_uncross` |
 | Participant-facing description | Operator guide, *Risk controls*, SMP |
 
-## Trace Records: What the Book Reports Besides Trades
+## Trace records: what the book reports besides trades
 
 Trades and order events do not show everything that happens inside a book. An
 order that *rests* gets a queue position nobody is told about; an iceberg
@@ -2164,17 +2164,17 @@ reports.
 
 Two more `engine.trace` kinds say why the engine decided, and the engine
 publishes them itself, outside the book's list: `UNCROSS_PRICE` from
-`Engine._run_uncross` just before the uncross runs (the price, its quantity
-and surplus, and the `rule` that chose it -- most volume, then least
-surplus, then lowest price, or `OVERRIDE` for an imposed price -- with the
-prices still tied when it did, from `AuctionResult.rule` / `tied_prices`),
+`Engine._run_uncross` just before the uncross runs, with the price, its
+quantity and surplus, and the `rule` that chose it (most volume, then least
+surplus, then lowest price, or `OVERRIDE` for an imposed price) and the
+prices still tied when it did, from `AuctionResult.rule` / `tied_prices`;
 and `AON_PREFLIGHT` from `Engine._accept_combo`, one per leg of an
 all-or-none combo (what the leg could fill with and without the gateway's
 own orders, and whether the combo matches, rests or is rejected). See the [message reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md)
 for the wire format.
 
 
-## Read-Only Views
+## Read-only views
 
 | Method | Returns | Cost | Used by |
 |---|---|---|---|
@@ -2221,7 +2221,7 @@ dirty symbols at most once per `snapshot_interval_sec`. This keeps the O(n)
 snapshot cost out of the matching path.
 
 
-## Hot-Path Risk Checks Around the Book
+## Hot-path risk checks around the book
 
 The `OrderBook` is not the first line of defence. `Engine._handle_new_order`
 runs a sequence of checks *before* an order reaches `book.process()`, and
@@ -2259,7 +2259,7 @@ flowchart LR
 | Circuit breaker | `_publish_trade` → `_check_circuit_breaker(symbol, price, ts_ns)` | Must see each trade price in order, so the halt lands at the intended threshold. |
 
 **ACK timing.** Normally the engine publishes the positive ACK *before*
-calling `process()`. The exception is an order the book may still reject —
+calling `process()`. The exception is an order the book may still reject:
 any FOK, and MARKET/IOC/FOK while matching is off (`_book_may_reject`). Its ACK
 is sent only after the book has decided, so a rejected order gets a single
 `accepted=false` instead of `accepted=true` followed by a reject (finding
@@ -2273,7 +2273,7 @@ exposure fast. Quotes are pulled through the engine's quote index
 each. This is where `_orders_by_gateway` earns its place: the sweep is O(k)
 per book in the gateway's *own* orders, not O(n) over every order of every
 gateway. On a single-threaded engine, a full scan on every disconnect would
-freeze trading for everyone else while it ran — turning an emergency brake
+freeze trading for everyone else while it ran: turning an emergency brake
 into an outage.
 
 These checks cost CPU on every order, but there is no correct alternative:
@@ -2281,7 +2281,7 @@ deferring them until after matching would turn hard pre-trade guarantees into
 best-effort clean-up after the damage is done.
 
 
-## Learning by Debugging
+## Learning by debugging
 
 Reading is good; watching one order move through the code is better. Because
 `OrderBook` needs no network, you can drive it from a ten-line script and step
@@ -2413,21 +2413,21 @@ three configurations (you need the Python and Python Debugger extensions):
 }
 ```
 
-- **Book lab** — open `book_lab.py`, set a breakpoint on the
+- **Book lab**: open `book_lab.py`, set a breakpoint on the
   `book.process(buy)` line, press `F5`, then *Step Into* (`F11`). You land in
   `process()` and can follow the order all the way into `_sweep` and
   `_apply_fill`.
-- **One test** — the test suite is the best collection of ready-made
+- **One test**: the test suite is the best collection of ready-made
   scenarios. `--no-cov` turns off coverage collection (part of the default
   `addopts`), which otherwise slows stepping. You can also use *Debug Test* in
   the VS Code Testing panel, or from a terminal:
   `poetry run pytest tests/test_order_flow.py -k stop --no-cov --pdb`
   (or put `breakpoint()` in a test).
-- **The real engine** — start the engine under the debugger, start the other
+- **The real engine**: start the engine under the debugger, start the other
   processes as usual, and send an order from `pm-alf-console`. Set a
   breakpoint in `Engine._handle_new_order` to see the risk gates, then step
   into `book.process`. The engine waits while you are stopped, so gateways may
-  report missed heartbeats — that is expected when debugging a live system.
+  report missed heartbeats: that is expected when debugging a live system.
 
 ### Where to put breakpoints
 
@@ -2435,21 +2435,21 @@ Set them by function name and follow the order as it moves down this table:
 
 | Breakpoint | Hits when | Inspect |
 |---|---|---|
-| `process` — first line | every order, including triggered stops | `order.order_type`, `match`, `self._triggered` |
+| `process`: first line | every order, including triggered stops | `order.order_type`, `match`, `self._triggered` |
 | `_match_limit` (or another `_match_*`) | the matcher is chosen | `opposite is self._asks` |
-| `_sweep` — `best = _peek(opposite_heap)` | every pass of the loop | `aggressor.remaining_qty` |
-| `_sweep` — `_apply_fill(...)` call | just before each trade | `best.id`, `best_price`, `fill_qty`, `_passive_avail` |
-| `_apply_fill` — `trades.append(trade)` | each trade is created | `trade`, `buy_order`, `sell_order` |
-| `_apply_fill` — passive iceberg refill branch | an iceberg slice is used up | `passive.displayed_qty`, `new_peak` |
+| `_sweep`: `best = _peek(opposite_heap)` | every pass of the loop | `aggressor.remaining_qty` |
+| `_sweep`: `_apply_fill(...)` call | just before each trade | `best.id`, `best_price`, `fill_qty`, `_passive_avail` |
+| `_apply_fill`: `trades.append(trade)` | each trade is created | `trade`, `buy_order`, `sell_order` |
+| `_apply_fill`: passive iceberg refill branch | an iceberg slice is used up | `passive.displayed_qty`, `new_peak` |
 | `_purge_from_indexes` | an order leaves the book | `order.status`, `order.id in self._order_index` |
 | `_rest` | a remainder starts resting | `key`, `qty` |
-| `_compact_heaps` — first `for heap in heaps` | a compaction actually runs | `len(self._entry_index)` |
-| `run_stops` — `t_order = pending.pop(0)` | a stop cascade step | `pending`, `t_order.order_type` |
-| `_check_stops` — `triggered.append(stop_order)` | a stop fires | `stop_price`, `self.last_trade_price` |
+| `_compact_heaps`: first `for heap in heaps` | a compaction actually runs | `len(self._entry_index)` |
+| `run_stops`: `t_order = pending.pop(0)` | a stop cascade step | `pending`, `t_order.order_type` |
+| `_check_stops`: `triggered.append(stop_order)` | a stop fires | `stop_price`, `self.last_trade_price` |
 | `cancel_order` / `amend_order` | a cancel / amend arrives | `entry.valid`, `priority_reset` |
 
 **Conditional breakpoints** (right-click a breakpoint → *Edit Condition*) stop
-only for the order you care about — for example `aggressor.id.startswith("b1cf")`
+only for the order you care about, for example `aggressor.id.startswith("b1cf")`
 in `_sweep`, or `order.order_type.value == "STOP"` in `process`. A
 **logpoint** prints without stopping, which is ideal inside the sweep loop:
 `fill {fill_qty} @ {best_price} vs {best.id[:4]}`.
@@ -2465,7 +2465,7 @@ len(self._entry_index), len(self._bids) + len(self._asks)      # live vs. with g
 self.book_stats()
 ```
 
-!!! warning "Some methods mutate the book — never call them from a watch"
+!!! warning "Some methods mutate the book: never call them from a watch"
     `self._peek(...)` pops dead entries, `self._check_stops(...)` and
     `self.run_stops(...)` release (and trade) stops, and `self._compact_heaps()`
     rebuilds heaps. Evaluating them in the debugger changes the state you are
@@ -2515,7 +2515,7 @@ logger narrates matching without a debugger:
    them one by one and watch `len(book._asks)` grow garbage until
    `_compact_heaps` rebuilds the heap.
 6. **FOK and hidden quantity.** Rest an ICEBERG 1000/100 and send a FOK BUY 500.
-   `_ask_qty` shows only 100, yet the FOK fills — step through
+   `_ask_qty` shows only 100, yet the FOK fills: step through
    `fillable_quantity` to see why.
 
 ### Gotchas while debugging
@@ -2528,12 +2528,12 @@ logger narrates matching without a debugger:
   state.
 - A CANCELLED order still has `remaining_qty > 0`; test `status`.
 - A triggered stop has changed type (STOP → MARKET), lost its price, and is in
-  no index — look in `book._triggered`.
+  no index: look in `book._triggered`.
 - `ts_ns` changes on refill, amend and trigger; queue position is
   `arrival_seq`.
 
 
-## Where to Look in the Code
+## Where to look in the code
 
 All in `src/edumatcher/engine/order_book.py` unless stated otherwise:
 
@@ -2558,7 +2558,7 @@ All in `src/edumatcher/engine/order_book.py` unless stated otherwise:
 | Why the code is micro-optimised | `docs-design/perf-notes.md` |
 
 
-## Data Structure Summary
+## Data structure summary
 
 | Structure | Type | Key | Value | Purpose |
 |---|---|---|---|---|
@@ -2578,7 +2578,7 @@ All in `src/edumatcher/engine/order_book.py` unless stated otherwise:
 | `recent_trades` | deque | — | `Trade` | Last 20 trades (snapshot publishes 5) |
 
 
-## Complexity Summary
+## Complexity summary
 
 | Operation | Complexity | Notes |
 |---|---|---|

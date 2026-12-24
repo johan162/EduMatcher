@@ -12,7 +12,7 @@
 
 
 
-## Why CALF Exists
+## Why CALF exists
 
 EduMatcher already provides order-entry protocols:
 
@@ -34,7 +34,7 @@ it in a terminal while still following exchange-grade ideas:
 
 
 
-## Information Levels by Channel
+## Information levels by channel
 
 CALF separates data into channels so clients can subscribe only to what they need.
 
@@ -67,11 +67,11 @@ flowchart LR
     end
 ```
 
-The channels are **independent subscriptions** — you can take any combination depending on what your client needs.
+The channels are **independent subscriptions**: you can take any combination depending on what your client needs.
 
 
 
-## Core Message Types
+## Core message types
 
 CALF uses one UTF-8 line per message (`\n` terminated):
 
@@ -99,7 +99,7 @@ The messages you will encounter first as a client:
 
 
 
-## How Participants Subscribe
+## How participants subscribe
 
 A participant opens a TCP connection and follows a small, generic flow:
 
@@ -109,7 +109,7 @@ A participant opens a TCP connection and follows a small, generic flow:
 4. Process `SNAP` baseline(s)
 5. Process live incrementals (`MD`, `TRADE`, `STATE`)
 
-Annotated example — each line is one complete CALF message:
+Annotated example; each line is one complete CALF message:
 
 ```text
 # Client identifies itself and requests CALF version 1
@@ -147,7 +147,7 @@ sequenceDiagram
 
 
 
-## Staying Up To Date Reliably
+## Staying up to date reliably
 
 `CALF` uses monotonic `SEQ` numbers per `(CH, SYM)` stream.
 
@@ -174,12 +174,12 @@ This gives deterministic behavior on reconnect without requiring full historical
 
 
 
-## First Connect vs Reconnect
+## First connect vs reconnect
 
 ### First connect
 
 When you connect for the first time, the gateway has no history to replay for you.
-Instead it sends a `SNAP` — a complete point-in-time picture of the current state
+Instead it sends a `SNAP`: a complete point-in-time picture of the current state
 for each `(CH, SYM)` pair you subscribed to. Record the `SEQ` from that `SNAP`.
 Every incremental message (`MD`, `TRADE`, `STATE`) that follows will have
 `SEQ = last_seen + 1`. As long as the sequence is gapless you are fully in sync.
@@ -187,7 +187,7 @@ Every incremental message (`MD`, `TRADE`, `STATE`) that follows will have
 ### Reconnect
 
 - Send a plain `HELLO`, then one `RESUME|CH=..|SYM=..|LASTSEQ=..|EPOCH=..` per
-  stream you were following. `RESUME` is a standalone, repeatable command — as
+  stream you were following. `RESUME` is a standalone, repeatable command: as
   a `HELLO` flag it could only ever run once per connection. `EPOCH` is the
   `WELCOME|EPOCH=` of the gateway run `LASTSEQ` came from; keep it with the
   position. A gateway that has restarted since numbers its streams from 1
@@ -198,7 +198,7 @@ Every incremental message (`MD`, `TRADE`, `STATE`) that follows will have
   you last recorded.
 - If not, the gateway sends `ERR|CODE=REPLAY_MISS`, then a fresh `SNAP` on
   `TOP`/`STATE`/`INDEX`/`DEPTH`/`CB`. On `TRADE` and `AUCTION` no `SNAP`
-  follows — there is no snapshot of a print that already happened, so those
+  follows: there is no snapshot of a print that already happened, so those
   events are gone.
 - A `SNAP` re-baselines the stream; it is never itself a gap.
 
@@ -217,7 +217,7 @@ This keeps client logic straightforward: always restore a known baseline, then c
 
 
 
-## Why This Matters For Different Participants
+## Why this matters for different participants
 
 Different participant types consume different CALF slices:
 
@@ -238,7 +238,7 @@ The same protocol works for all, with different subscription sets.
 
 
 
-## CALF and Index Dissemination
+## CALF and index dissemination
 
 The same channel model carries **index levels**. `pm-index` computes each
 configured index and publishes its level; `pm-md-gwy` turns those updates into
@@ -253,7 +253,7 @@ IDX|CH=INDEX|SYM=EDU50|SEQ=13|TS=2026-06-07T10:16:05.000Z|LEVEL=5124.10|SESSION=
 ```
 
 A `SNAP` without `LEVEL` means the gateway has had no level for that id since
-it started — normal outside trading hours, or for an id that does not exist.
+it started: normal outside trading hours, or for an id that does not exist.
 See [`IDX`](../part-2-specifications/030-calf.md#idx) for every field.
 
 The key idea: **one generic subscriber model for both raw market events and derived index events**.
@@ -271,16 +271,16 @@ flowchart LR
 
 
 
-## Minimal Client Checklist
+## Minimal client checklist
 
 For a robust CALF client implementation:
 
-1. **Parse line-by-line** — TCP is a byte stream; a single `recv()` can contain part of a line, one full line, or several lines at once. Buffer and split on `\n`.
-2. **Track `last_seq` per stream** — keep a dict keyed by `(CH, SYM)` and check every incoming `SEQ`.
-3. **Treat missing fields in `MD` as unchanged, and empty ones as withdrawn** — if an `MD` message has no `ASK` field, the ask price has not moved since the last `SNAP` or `MD` that carried it; `ASK=` with an empty value means the ask side is now empty. Do not reset a missing field to zero.
-4. **Handle `HB`** — a heartbeat means the gateway is alive but quiet. If neither data nor `HB` arrives, the connection may be dead.
-5. **On gap, attempt replay; on replay miss, reset from `SNAP`** — send `RESUME|CH=<ch>|SYM=<sym>|LASTSEQ=<n>|EPOCH=<epoch of the run n came from>`, and drop any replayed message at or below the `SEQ` you already recorded. If you get `ERR CODE=REPLAY_MISS` instead, accept the fresh `SNAP` that follows on the snapshot-backed channels; on `TRADE`/`AUCTION` none follows and the gap is permanent.
-6. **Keep subscriptions narrow** — only subscribe to `(CH, SYM)` pairs your process actually uses.
+1. **Parse line-by-line**: TCP is a byte stream; a single `recv()` can contain part of a line, one full line, or several lines at once. Buffer and split on `\n`.
+2. **Track `last_seq` per stream**: keep a dict keyed by `(CH, SYM)` and check every incoming `SEQ`.
+3. **Treat missing fields in `MD` as unchanged, and empty ones as withdrawn**: if an `MD` message has no `ASK` field, the ask price has not moved since the last `SNAP` or `MD` that carried it; `ASK=` with an empty value means the ask side is now empty. Do not reset a missing field to zero.
+4. **Handle `HB`**: a heartbeat means the gateway is alive but quiet. If neither data nor `HB` arrives, the connection may be dead.
+5. **On gap, attempt replay; on replay miss, reset from `SNAP`**: send `RESUME|CH=<ch>|SYM=<sym>|LASTSEQ=<n>|EPOCH=<epoch of the run n came from>`, and drop any replayed message at or below the `SEQ` you already recorded. If you get `ERR CODE=REPLAY_MISS` instead, accept the fresh `SNAP` that follows on the snapshot-backed channels; on `TRADE`/`AUCTION` none follows and the gap is permanent.
+6. **Keep subscriptions narrow**: only subscribe to `(CH, SYM)` pairs your process actually uses.
 
 
 

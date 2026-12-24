@@ -282,7 +282,7 @@ not yet adopted, are not delivered.
 
 All sizes include the 8-byte header.
 
-### `LOGON` (0x01) - Client -> Server
+### `LOGON` (0x01) - client -> server
 
 Sent immediately after the TCP connection is established, before any orders.
 `seq_no` is `0`.
@@ -295,7 +295,7 @@ Offset 16  |  proto_version   |  u8      |  Must be 1
 Offset 17  |  _reserved       |  u8[7]   |  Must be zero
 ```
 
-### `LOGON_ACK` (0x02) - Server -> Client
+### `LOGON_ACK` (0x02) - server -> client
 
 Sent in response to `LOGON`. `seq_no` is `0` on this message; normal sequencing
 begins from `1` on subsequent messages.
@@ -321,7 +321,7 @@ Offset 20  |  msg            |  u8[64]  |  Human-readable description or rejecti
 | `0x03` | Protocol version mismatch |
 | `0xFF` | Other (see `msg` field) |
 
-### `NEW_ORDER` (0x10) - Client -> Server
+### `NEW_ORDER` (0x10) - client -> server
 
 **Body (52 bytes):**
 
@@ -375,7 +375,7 @@ per-type rule REST, ALF and the engine apply.
 | `0x02` | `CANCEL_RESTING` |
 | `0x03` | `CANCEL_BOTH` |
 
-### `ORDER_ACK` (0x11) - Server -> Client
+### `ORDER_ACK` (0x11) - server -> client
 
 Sent for every `NEW_ORDER`. Arrives before any `EXECUTION_REPORT` for the same
 order.
@@ -403,12 +403,12 @@ Offset 27  |  reason           |  u8[25]  |  Rejection reason string (ASCII); ze
 | `0x04` | `RC_MARKET_CLOSED` | Market closed |
 | `0x05` | `RC_ATO_OUTSIDE_OPENING` | ATO order outside the opening auction |
 | `0x06` | `RC_ATC_OUTSIDE_CLOSING` | ATC order outside the closing auction |
-| `0x07` | `RC_HALT_REJECTION` | Symbol halted, by a circuit breaker or by an administrator — BALF has one code for both |
+| `0x07` | `RC_HALT_REJECTION` | Symbol halted, by a circuit breaker or by an administrator: BALF has one code for both |
 | `0x08` | `RC_PHASE_REJECTION` | Rejected by the current session phase |
 | `0x09` | `RC_TRAILING_STOP_NO_PRICE` | TRAILING_STOP with no prior trade price |
 | `0x0A` | `RC_INSUFFICIENT_LIQUIDITY` | A `FOK` could not be filled in full at its price or better; nothing traded. A `MARKET` or `IOC` order that runs out of book is *accepted*, and its remainder arrives as a `CANCEL_ACK` with `cancel_reason` `2` instead |
 | `0x0B` | `RC_PRICE_COLLAR` | Rejected by a price collar |
-| `0x0C` | `RC_INVALID_FIELD` | Invalid field — bad quantity, a price field the order type needs and lacks (`"LIMIT requires price"`) or does not use (`"LIMIT forbids trail_offset"`), or a price that is not on the instrument's tick grid (`reason` = `"price off tick grid"`) |
+| `0x0C` | `RC_INVALID_FIELD` | Invalid field: bad quantity, a price field the order type needs and lacks (`"LIMIT requires price"`) or does not use (`"LIMIT forbids trail_offset"`), or a price that is not on the instrument's tick grid (`reason` = `"price off tick grid"`) |
 | `0x0D` | `RC_RATE_LIMITED` | The session sent more than `max_messages_per_second`; `reason` = `"RATE_LIMITED"`. A rate-limited `CANCEL_ORDER` or `AMEND_ORDER` is answered with its own ack, `accepted = 0`; a rate-limited heartbeat gets no answer. `LOGOUT` is never rate-limited. |
 | `0x0E` | `RC_RISK_LIMIT` | A risk control refused the order: maximum order quantity or value, position limit, or an active kill switch |
 | `0xFF` | `RC_OTHER` | Other; inspect the `reason` string |
@@ -417,10 +417,10 @@ Offset 27  |  reason           |  u8[25]  |  Rejection reason string (ASCII); ze
     BALF carries prices as `i64` fixed point at scale 1e8, so a client can
     express values far finer than any instrument's tick size. A price that is
     not an exact multiple of the symbol's tick is rejected with
-    `RC_INVALID_FIELD` rather than rounded — rounding would fill you at a price
+    `RC_INVALID_FIELD` rather than rounded: rounding would fill you at a price
     you never sent. `tick_decimals` per symbol comes from the reference data.
 
-### `CANCEL_ORDER` (0x12) - Client -> Server
+### `CANCEL_ORDER` (0x12) - client -> server
 
 **Body (16 bytes):**
 
@@ -429,7 +429,7 @@ Offset  0  |  client_order_id  |  u64 LE  |  New client ref for this cancel requ
 Offset  8  |  order_id         |  u64 LE  |  BALF order ID to cancel
 ```
 
-### `CANCEL_ACK` (0x13) - Server -> Client
+### `CANCEL_ACK` (0x13) - server -> client
 
 **Body (24 bytes):**
 
@@ -461,7 +461,7 @@ is the exchange's decision, sent with the original order's `client_order_id`):
 
 A client must treat an unknown code as "the exchange cancelled it".
 
-### `AMEND_ORDER` (0x14) - Client -> Server
+### `AMEND_ORDER` (0x14) - client -> server
 
 Amends price and/or quantity of a resting LIMIT or ICEBERG order. At least one
 of the `amend_flags` bits must be set.
@@ -477,7 +477,7 @@ Offset 28  |  amend_flags      |  u8      |  Bit 0 = price changed, bit 1 = quan
 Offset 29  |  _reserved        |  u8[7]   |  Must be zero
 ```
 
-### `AMEND_ACK` (0x15) - Server -> Client
+### `AMEND_ACK` (0x15) - server -> client
 
 **Body (40 bytes):**
 
@@ -492,7 +492,7 @@ Offset 33  |  priority_reset   |  u8      |  1 = order lost time priority; 0 = p
 Offset 34  |  _reserved        |  u8[6]   |  Must be zero
 ```
 
-### `EXECUTION_REPORT` (0x20) - Server -> Client
+### `EXECUTION_REPORT` (0x20) - server -> client
 
 Sent for every partial or full fill. Both sides of a match (aggressor and
 resting order) receive their own `EXECUTION_REPORT`.
@@ -512,7 +512,7 @@ Offset 49  |  status           |  u8      |  1 = PARTIAL, 2 = FILLED
 Offset 50  |  _reserved        |  u8[6]   |  Must be zero
 ```
 
-### `STOP_TRIGGERED` (0x21) - Server -> Client
+### `STOP_TRIGGERED` (0x21) - server -> client
 
 A stop, stop-limit or trailing stop of this session has fired. Sent before
 the order's own `EXECUTION_REPORT`s.
@@ -530,7 +530,7 @@ Offset 41  |  becomes          |  u8      |  1 = MARKET, 2 = LIMIT
 Offset 42  |  _reserved        |  u8[6]   |  Must be zero
 ```
 
-### `ORDER_STATUS` (0x22) - Server -> Client
+### `ORDER_STATUS` (0x22) - server -> client
 
 BALF `1.1.0`. One resting order of this gateway ID that a freshly started
 `pm-balf-gwy` adopted (see [Order ID encoding](#order-id-encoding)); sent after
@@ -552,7 +552,7 @@ Offset 50  |  tif              |  u8      |  NEW_ORDER's TIF code
 Offset 51  |  _reserved        |  u8[5]   |  Must be zero
 ```
 
-### `HEARTBEAT` (0x30) - Bidirectional
+### `HEARTBEAT` (0x30) - bidirectional
 
 Either side may send a heartbeat at any time. The gateway answers a client
 `HEARTBEAT` with `HEARTBEAT_ACK`, and sends its own `HEARTBEAT` when it has
@@ -570,7 +570,7 @@ closed.
 Offset  0  |  send_time_ns  |  u64 LE  |  Sender's wall-clock time in nanoseconds since Unix epoch
 ```
 
-### `HEARTBEAT_ACK` (0x31) - Bidirectional
+### `HEARTBEAT_ACK` (0x31) - bidirectional
 
 **Body (8 bytes):**
 
@@ -578,7 +578,7 @@ Offset  0  |  send_time_ns  |  u64 LE  |  Sender's wall-clock time in nanosecond
 Offset  0  |  orig_send_time_ns  |  u64 LE  |  Echo of the send_time_ns from the HEARTBEAT
 ```
 
-### `LOGOUT` (0x40) - Bidirectional
+### `LOGOUT` (0x40) - bidirectional
 
 Graceful disconnect. No body. After sending `LOGOUT`, the client must not send
 any further messages and should close the TCP connection. `LOGOUT` is never
@@ -648,7 +648,7 @@ sequenceDiagram
 
 BALF settings are part of the main engine configuration file
 (`engine_config.yaml`). BALF has no config block of its own for gateway
-identity — it reuses `participants` (the same allowlist ALF uses, see
+identity: it reuses `participants` (the same allowlist ALF uses, see
 [ALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#configuration-reference)) for identity,
 role, and `disconnect_behaviour`, and adds only its own TCP listener/runtime
 parameters under `balf_gateway`.
@@ -735,13 +735,13 @@ If you are writing another BALF client, the most important exact behaviors are:
 
 **In this book:**
 
-- [External Protocols Overview](../part-1-choosing-and-connecting/010-protocols-overview.md) — protocol comparison and selection guide
+- [External Protocols Overview](../part-1-choosing-and-connecting/010-protocols-overview.md): protocol comparison and selection guide
 
 **Operator's Guide:**
 
-- [BALF Gateway — Binary Order Entry](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md) — setup, configuration, session lifecycle, Python client example, and troubleshooting
-- [ALF Gateway — Order Entry](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) — text-protocol alternative when binary parsing is not required
+- [BALF Gateway: Binary Order Entry](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md): setup, configuration, session lifecycle, Python client example, and troubleshooting
+- [ALF Gateway: Order Entry](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md): text-protocol alternative when binary parsing is not required
 
 **Reference Manual:**
 
-- [Configuring `pm-balf-gwy`](../../reference-manual/part-3-configuration/010-schema-and-process-blocks.md#configuring-pm-balf-gwy) — `balf_gateway:` section reference
+- [Configuring `pm-balf-gwy`](../../reference-manual/part-3-configuration/010-schema-and-process-blocks.md#configuring-pm-balf-gwy): `balf_gateway:` section reference

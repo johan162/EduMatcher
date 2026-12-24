@@ -15,8 +15,8 @@ specified normatively in the [WebSocket API Reference](070-websocket.md); they
 are not repeated here.
 
 All paths are rooted at `/api/v1`. Admin paths name their target as a path
-segment — `/admin/symbols/{symbol}/...`, `/admin/gateways/{gateway_id}/...`,
-`/admin/market/...` — and a body, where one is accepted, carries only
+segment: `/admin/symbols/{symbol}/...`, `/admin/gateways/{gateway_id}/...`,
+`/admin/market/...`, and a body, where one is accepted, carries only
 optional parameters.
 
 ## Endpoint index
@@ -188,9 +188,9 @@ optional parameters.
 ### Auth and roles
 
 - Trading and admin REST requests use `Authorization: Bearer <api_key>`.
-- `gateway_id: null` credentials are read-only and may access public data —
-  reference data, public history, `GET /session`, `GET /halts`, news and
-  company profiles — but no gateway-scoped or admin endpoint.
+- `gateway_id: null` credentials are read-only and may access public data
+  (reference data, public history, `GET /session`, `GET /halts`, news and
+  company profiles), but no gateway-scoped or admin endpoint.
 - ADMIN endpoints require a credential whose resolved engine gateway role is
   `ADMIN`.
 - `/clearing` endpoints are scoped by role: `ADMIN` reads the venue, a
@@ -288,9 +288,9 @@ the OpenAPI document lists all of them per operation.
 | `RATE_LIMIT` | `429` | `RATE_LIMITED` | Per-key write limit exceeded |
 | `INTERNAL_ERROR` | `500` | `INTERNAL_ERROR` | A gateway bug; the message carries no internals |
 | `INDEX_ERROR` | `502` | `UNKNOWN` | `pm-index` answered with an error |
-| `ENGINE_TIMEOUT` | `503` | `INTERNAL_ERROR` | No engine reply in time to a read, or to `replace`'s cancel. Transient — retry. A write whose ack is late is not an error: `202` with `ack_timeout: true` |
-| `ENGINE_UNAVAILABLE` | `503` | `INTERNAL_ERROR` | The command could not be handed to the engine (down or backpressured). Transient — retry |
-| `SYMBOLS_NOT_READY` | `503` | `SYMBOL_NOT_READY` | Order entry before the symbol's tick precision reached the gateway. Transient — retry |
+| `ENGINE_TIMEOUT` | `503` | `INTERNAL_ERROR` | No engine reply in time to a read, or to `replace`'s cancel. Transient: retry. A write whose ack is late is not an error: `202` with `ack_timeout: true` |
+| `ENGINE_UNAVAILABLE` | `503` | `INTERNAL_ERROR` | The command could not be handed to the engine (down or backpressured). Transient: retry |
+| `SYMBOLS_NOT_READY` | `503` | `SYMBOL_NOT_READY` | Order entry before the symbol's tick precision reached the gateway. Transient: retry |
 | `INDEX_TIMEOUT` | `503` | `UNKNOWN` | No `pm-index` reply in time |
 | `STATS_DB` | `503` | `UNKNOWN` | The `pm-stats` database is not present |
 | `AUDIT_INDEX_UNAVAILABLE` | `503` | `UNKNOWN` | The `pm-audit` index is not built or not running |
@@ -359,7 +359,7 @@ drift apart (see [Messages](../part-5-message-reference/010-message-reference.md
 
 ### Canonical error envelope
 
-All non-2xx replies MUST use this JSON envelope shape — including an unknown
+All non-2xx replies MUST use this JSON envelope shape, including an unknown
 path (`404 NOT_FOUND`), a wrong method (`405 METHOD_NOT_ALLOWED`) and an
 unhandled gateway error (`500 INTERNAL_ERROR`).
 
@@ -434,7 +434,7 @@ those replies it missed. The submit writes (`POST /orders`, `/oco`, `/combos`,
   `409 IDEMPOTENCY_KEY_REUSED`.
 - A request that failed before the engine was reached is not remembered, so it
   may be retried with the same key.
-- `replace` is two writes — cancel, then submit the replacement — and the key
+- `replace` is two writes (cancel, then submit the replacement), and the key
   records which of them succeeded. If the cancel is confirmed but the
   replacement fails, a retry with the same key resumes at the replacement: it
   does not cancel again, and it does not leave you with no order. A retry
@@ -454,7 +454,7 @@ tag.
 - Lifetime: when supplied, the tag is echoed on order lifecycle events and on
   cached order reads so clients can map exchange-assigned `order_id` values
   back to their own submissions. That includes events the client did not ask
-  for — an unsolicited cancel, an expiry at the close — which are precisely the
+  for (an unsolicited cancel, an expiry at the close), which are precisely the
   ones it cannot correlate any other way.
 
 ### Unsolicited cancels and `cancel_reason`
@@ -480,7 +480,7 @@ cancelled the order for a cause not yet classified under this vocabulary.
 `cancel_reason` is a separate vocabulary from `reject_code`: a cancel is not
 a rejection. New members may be added; existing members are never removed or
 renamed. Clients must ignore values they do not recognise. See
-[Messages — `order.cancelled.{gateway_id}`](../part-5-message-reference/010-message-reference.md#ordercancelledgateway_id)
+[Messages: `order.cancelled.{gateway_id}`](../part-5-message-reference/010-message-reference.md#ordercancelledgateway_id)
 for the same enum at the engine-message level.
 
 ### Category examples
@@ -746,7 +746,7 @@ run in parallel using `asyncio.gather`.
 
 Each response includes an `incomplete` array.  When a field is listed there
 its value is `null`; the rest of the response is still usable.  Required
-fields (marked below) return `503 ENGINE_TIMEOUT` on failure — the response
+fields (marked below) return `503 ENGINE_TIMEOUT` on failure: the response
 would be too incomplete to be useful without them.
 
 ---
@@ -838,7 +838,7 @@ engine query, for read-only keys).
 ### `GET /api/v1/bootstrap/mm`
 
 Purpose: one-request startup payload for MARKET\_MAKER sessions.  Superset of
-`/bootstrap/trader` — adds active quote bootstrap state and quote legs.
+`/bootstrap/trader`: adds active quote bootstrap state and quote legs.
 
 **Access:** MARKET\_MAKER key only.  TRADER and ADMIN keys receive `403`.
 
@@ -948,8 +948,8 @@ flags.
 
 **Optional fields:** `session`, `gateways`, `halts`.
 The `gateways` and `halts` fields are also supplied by the `monitor.snapshot`
-frame that the `WS /api/v1/ws/admin/monitor` socket sends immediately after auth
-— a partial bootstrap response is therefore recoverable without a manual retry.
+frame that the `WS /api/v1/ws/admin/monitor` socket sends immediately after auth:
+a partial bootstrap response is therefore recoverable without a manual retry.
 
 **Errors**
 
@@ -1417,8 +1417,8 @@ Purpose: return one page of market-sim headlines, newest first, plus the
 sector → symbol mapping. The gateway reads them read-only from
 `pm-market-sim`'s news history (`market_sim_news.db` in the data directory),
 which keeps a headline for `news.retention_days` (default 90), so a
-restarted gateway still serves them all. Access: Authenticated key (read-only keys included)
-— unlike most endpoints in this section, it does not require a trading key,
+restarted gateway still serves them all. Access: Authenticated key (read-only keys included),
+unlike most endpoints in this section, it does not require a trading key,
 since this is public information, not a trading action.
 
 **Arguments**
@@ -1437,7 +1437,7 @@ since this is public information, not a trading action.
 
 | Status | Shape | Meaning |
 |---|---|---|
-| `200 OK` | `{ "news": [...], "count": n, "total": n, "has_more": bool, "sectors": {...} }` | `news` is a list of `news.event`-shaped objects (see [Message Reference — news.event](../part-5-message-reference/010-message-reference.md#newsevent)), newest first, each with an added `resolution`: `CONFIRMED` or `RETRACTED` for a rumour that has been resolved (looked up across the whole history, so it is right on any page), and `null` for an open rumour or any other headline. `total` counts every match across all pages. `sectors` maps each sector name to its sorted list of symbols. The `news` list is empty when `pm-market-sim` has never run. |
+| `200 OK` | `{ "news": [...], "count": n, "total": n, "has_more": bool, "sectors": {...} }` | `news` is a list of `news.event`-shaped objects (see [Message Reference: news.event](../part-5-message-reference/010-message-reference.md#newsevent)), newest first, each with an added `resolution`: `CONFIRMED` or `RETRACTED` for a rumour that has been resolved (looked up across the whole history, so it is right on any page), and `null` for an open rumour or any other headline. `total` counts every match across all pages. `sectors` maps each sector name to its sorted list of symbols. The `news` list is empty when `pm-market-sim` has never run. |
 
 **Errors**
 
@@ -1450,7 +1450,7 @@ since this is public information, not a trading action.
 
 Purpose: return the company profile behind one symbol, from the company
 database `pm-compdb-cli init` builds (`companies.db` in the data directory).
-The gateway opens it read-only. Access: Authenticated key (read-only keys included) — the profiles
+The gateway opens it read-only. Access: Authenticated key (read-only keys included); the profiles
 are public information.
 
 **Arguments**
@@ -1710,7 +1710,7 @@ Purpose: return per-symbol tick and risk metadata.
 |---|---|---|
 | `200 OK` | `{ "symbols": [...], "config_version": "..." }` | One object per symbol (each carries its own `symbol`) |
 
-Each symbol object carries `tick_decimals`, `level`, and — when configured —
+Each symbol object carries `tick_decimals`, `level`, and, when configured,
 `collar`, `order_limits` (`max_order_qty` / `max_order_value`) and
 `circuit_breaker`. `collar` is the symbol's **effective** band, its risk
 level's defaults already merged under any per-symbol override; `order_limits`
@@ -1741,7 +1741,7 @@ Purpose: return risk-band definitions and the default risk level.
 | `200 OK` | `{ "default_level", "levels", "config_version" }` | Risk-band configuration |
 
 Each entry of `levels` carries its `name` and, when the level configures one,
-`collar` — as configured, before any per-symbol override. Levels do not carry
+`collar`, as configured, before any per-symbol override. Levels do not carry
 order limits; those are per symbol and appear on `/reference/symbols`. Full
 field law: `RiskLevel` in the [message reference](../part-5-message-reference/010-message-reference.md).
 
@@ -1818,7 +1818,7 @@ subscription agree on the same snapshot.
 
 Purpose: return one symbol's latest book: bid and ask levels (best first), the
 last trade, and the last five prints. Access: Authenticated key (read-only keys
-included) — market data is public.
+included); market data is public.
 
 **Arguments**
 
@@ -2162,7 +2162,7 @@ equity, collateral, buying power or open interest.
 **Scope.** The identity is the gateway; there are no client accounts. An
 `ADMIN` key reads the venue and may narrow any route with `gateway`. A
 `TRADER` or `MARKET_MAKER` key reads its own gateway: without `gateway` it is
-scoped to itself, and naming any other gateway is `403 SCOPE_DENIED` — never a
+scoped to itself, and naming any other gateway is `403 SCOPE_DENIED`, never a
 silent substitution. A read-only key reads no clearing data (`403
 READ_ONLY`). Venue-wide routes (`summary`, `participants`, `symbols`) are
 `ADMIN` only.
@@ -2175,8 +2175,8 @@ only display values may be added across rows; the cross-symbol totals the API
 returns (`participants`, `summary`) are sums of display values. Averages and
 P&L are weighted-average results, so their `_ticks` are not whole numbers.
 
-**Freshness and retention.** `pm-clearing` writes fills in batches — every
-100 trades or 5 seconds by default — so a fill can take up to one flush to
+**Freshness and retention.** `pm-clearing` writes fills in batches (every
+100 trades or 5 seconds by default), so a fill can take up to one flush to
 appear (`last_flush_ts_ns` on `summary`). Raw trades are pruned after
 `pm-clearing --retention-days` (90 by default; `retained_from` on `trades`);
 daily rows and close snapshots are kept. Session and gateway-lifecycle times
@@ -2185,7 +2185,7 @@ clearing saw in the trade ids of its feed; the absence of one does not prove
 the feed was complete.
 
 **Lists.** A list reply is `{"<plural>": [...], "count", "has_more"}`, at most
-`limit` rows in a stable order; `has_more: true` means more rows match — narrow
+`limit` rows in a stable order; `has_more: true` means more rows match: narrow
 the filters. `trades` is keyset-paginated like the history endpoints
 (`has_more`, `next_cursor`, passed back as `after`). Dates are `YYYY-MM-DD`
 trading days in the session timezone; a malformed date, or a `from` after
@@ -2194,7 +2194,7 @@ trading days in the session timezone; a malformed date, or a `from` after
 
 ### `GET /api/v1/clearing/summary`
 
-Purpose: the venue's clearing state — participant and open-position counts, realized/unrealized P&L in display currency, the latest trade and flush times, feed gaps on the latest session date (`gap_count`, `latest_gap`), and `pm-eod`'s newest run (`last_eod_run`; `eod_db_status`: `ok`, `not_run` when there is no ledger yet because `pm-eod` has not run here, or `unreadable`; none of them is an error here).
+Purpose: the venue's clearing state: participant and open-position counts, realized/unrealized P&L in display currency, the latest trade and flush times, feed gaps on the latest session date (`gap_count`, `latest_gap`), and `pm-eod`'s newest run (`last_eod_run`; `eod_db_status`: `ok`, `not_run` when there is no ledger yet because `pm-eod` has not run here, or `unreadable`; none of them is an error here).
 
 **Arguments**
 
@@ -2243,7 +2243,7 @@ Purpose: per gateway with a position row, realized/unrealized/total P&L in displ
 
 ### `GET /api/v1/clearing/participants/{gateway_id}`
 
-Purpose: one gateway's totals (as in `participants`), its positions, `latest_close_date`, and `links` — the scoped routes for its trades, daily rows, close snapshots, gateway sessions, settlements and balances. A gateway clearing has no rows for answers zeros and `positions: []`.
+Purpose: one gateway's totals (as in `participants`), its positions, `latest_close_date`, and `links`: the scoped routes for its trades, daily rows, close snapshots, gateway sessions, settlements and balances. A gateway clearing has no rows for answers zeros and `positions: []`.
 
 **Arguments**
 
@@ -2469,7 +2469,7 @@ Purpose: per symbol traded in the date range: `traded_qty` (counted once per sid
 
 ### `GET /api/v1/clearing/flows`
 
-Purpose: who bought from whom on one trading day — per buyer/seller gateway pair, its `trades`, `quantity` and `value` (display currency, each trade converted with its own precision), largest value first. ADMIN only: it names every trade's counterparty, which a participant never sees. Read from the raw trades, so a day whose raw trades retention has pruned has `trades_retained: false` and no pairs; an empty ledger has `trade_date: null`.
+Purpose: who bought from whom on one trading day: per buyer/seller gateway pair, its `trades`, `quantity` and `value` (display currency, each trade converted with its own precision), largest value first. ADMIN only: it names every trade's counterparty, which a participant never sees. Read from the raw trades, so a day whose raw trades retention has pruned has `trades_retained: false` and no pairs; an empty ledger has `trade_date: null`.
 
 **Arguments**
 
@@ -2495,7 +2495,7 @@ Purpose: who bought from whom on one trading day — per buyer/seller gateway pa
 
 ### `GET /api/v1/clearing/netting`
 
-Purpose: one trading day's trades against the one net amount each gateway is left with — an ADMIN sees every gateway (or the one `gateway` names), a `TRADER` or `MARKET_MAKER` only its own. Per gateway: `bought_value`, `sold_value`, `net_amount` (bought − sold: positive is what the gateway pays for the day's trades, negative what it receives) and `trade_count`. Totals count each trade once (a participant: its buys plus its sells): `trade_count`, `traded_qty`, `gross_value`, `payment_count` (gateways with a non-zero net), `net_paid` and `net_received`. Values are in display currency, every symbol converted before the sum. Trade counts come from the raw trades: once retention has pruned the day, `trades_retained` is false and the counts are null, while the daily-row figures still answer. A day without trades is an empty netting; an empty ledger has `trade_date: null`. This is the cash the day's trades net to, not `pm-eod`'s settlement, which moves the day's change in P&L (`/settlements`).
+Purpose: one trading day's trades against the one net amount each gateway is left with; an ADMIN sees every gateway (or the one `gateway` names), a `TRADER` or `MARKET_MAKER` only its own. Per gateway: `bought_value`, `sold_value`, `net_amount` (bought − sold: positive is what the gateway pays for the day's trades, negative what it receives) and `trade_count`. Totals count each trade once (a participant: its buys plus its sells): `trade_count`, `traded_qty`, `gross_value`, `payment_count` (gateways with a non-zero net), `net_paid` and `net_received`. Values are in display currency, every symbol converted before the sum. Trade counts come from the raw trades: once retention has pruned the day, `trades_retained` is false and the counts are null, while the daily-row figures still answer. A day without trades is an empty netting; an empty ledger has `trade_date: null`. This is the cash the day's trades net to, not `pm-eod`'s settlement, which moves the day's change in P&L (`/settlements`).
 
 **Arguments**
 
@@ -2578,7 +2578,7 @@ Purpose: when clearing saw each gateway connect and disconnect, and the recorded
 
 ### `GET /api/v1/clearing/reconciliation`
 
-Purpose: every day, side, gateway and symbol where the quantity or value counted from the raw trades differs from the daily row (`raw_*`, `summary_*`, `*_diff`, notionals with `_ticks` and `tick_decimals`). It scans the raw trades of the range, so the range is required and the route is an explicit operator action, not a polling query. Raw trades are pruned after the retention window while daily rows stay, so only days from `retained_from` on are compared; `compared_from`/`compared_to` give the window actually compared (both `null` when no day of the range has raw trades left). An empty list means no discrepancy in the compared, retained data — not a verified complete history.
+Purpose: every day, side, gateway and symbol where the quantity or value counted from the raw trades differs from the daily row (`raw_*`, `summary_*`, `*_diff`, notionals with `_ticks` and `tick_decimals`). It scans the raw trades of the range, so the range is required and the route is an explicit operator action, not a polling query. Raw trades are pruned after the retention window while daily rows stay, so only days from `retained_from` on are compared; `compared_from`/`compared_to` give the window actually compared (both `null` when no day of the range has raw trades left). An empty list means no discrepancy in the compared, retained data, not a verified complete history.
 
 **Arguments**
 
@@ -2607,7 +2607,7 @@ Purpose: every day, side, gateway and symbol where the quantity or value counted
 
 ### `GET /api/v1/clearing/health`
 
-Purpose: two separate facts. `database`: whether `clearing.db` is readable (`available`, `detail`), its journal mode, row counts and latest trade and flush times. `process`: whether `pm-clearing`'s receive loop answered a ping within 0.5 s (`alive`, `detail`) — the check `pm-clearing-cli health` makes. A readable database does not prove the process is alive, and a silent process does not hide the database facts; either failure is reported inside a `200`. Each call pings once: poll it sparingly. No file path or socket address is returned.
+Purpose: two separate facts. `database`: whether `clearing.db` is readable (`available`, `detail`), its journal mode, row counts and latest trade and flush times. `process`: whether `pm-clearing`'s receive loop answered a ping within 0.5 s (`alive`, `detail`), the check `pm-clearing-cli health` makes. A readable database does not prove the process is alive, and a silent process does not hide the database facts; either failure is reported inside a `200`. Each call pings once: poll it sparingly. No file path or socket address is returned.
 
 **Arguments**
 
@@ -2630,7 +2630,7 @@ Purpose: two separate facts. `database`: whether `clearing.db` is readable (`ava
 
 ### `GET /api/v1/clearing/settlements`
 
-Purpose: `pm-eod`'s daily settlement per account, newest day first, then account. `amount_minor` is an integer in minor units of the display currency (2 decimals: `1234` is `12.34`) — a different unit from clearing's ticks; `amount` is the same value as a signed decimal string. Positive means the exchange owes the gateway, negative the gateway owes the exchange; the rows of a day sum to zero. `detail` gives the unrounded day P&L per symbol as decimal strings. `run_status` is the day's `pm-eod` run (`ok`, `failed`, `report-failed`); `runs` lists the runs in the date range, including days that ran but did not settle (step messages for ADMIN only). A settlement is the transfer of a day's close-to-close P&L — not margin, collateral or a completed payment. `EXCHANGE` holds the rounding residual and is visible to ADMIN only. A day without a settlement is an empty list; a missing ledger is `503 EOD_DB`.
+Purpose: `pm-eod`'s daily settlement per account, newest day first, then account. `amount_minor` is an integer in minor units of the display currency (2 decimals: `1234` is `12.34`), a different unit from clearing's ticks; `amount` is the same value as a signed decimal string. Positive means the exchange owes the gateway, negative the gateway owes the exchange; the rows of a day sum to zero. `detail` gives the unrounded day P&L per symbol as decimal strings. `run_status` is the day's `pm-eod` run (`ok`, `failed`, `report-failed`); `runs` lists the runs in the date range, including days that ran but did not settle (step messages for ADMIN only). A settlement is the transfer of a day's close-to-close P&L, not margin, collateral or a completed payment. `EXCHANGE` holds the rounding residual and is visible to ADMIN only. A day without a settlement is an empty list; a missing ledger is `503 EOD_DB`.
 
 **Arguments**
 
@@ -2659,7 +2659,7 @@ Purpose: `pm-eod`'s daily settlement per account, newest day first, then account
 
 ### `GET /api/v1/clearing/balances`
 
-Purpose: per account, the opening balance from `pm-eod`'s roster (`ref_data/roster.yaml` beside `eod.db`), the sum of its settlements up to `as_of`, and their total — all integer minor units with decimal-string twins. The balance is derived by the gateway; `pm-eod` stores none. It is a running total of mark-to-market settlements, not cash, equity or collateral. ADMIN sees every account on the roster or in the ledger, `EXCHANGE` included; a participant its own (zeros when it is on neither). `last_settled_date` is the latest settled day the sums include.
+Purpose: per account, the opening balance from `pm-eod`'s roster (`ref_data/roster.yaml` beside `eod.db`), the sum of its settlements up to `as_of`, and their total, all integer minor units with decimal-string twins. The balance is derived by the gateway; `pm-eod` stores none. It is a running total of mark-to-market settlements, not cash, equity or collateral. ADMIN sees every account on the roster or in the ledger, `EXCHANGE` included; a participant its own (zeros when it is on neither). `last_settled_date` is the latest settled day the sums include.
 
 **Arguments**
 
@@ -2997,11 +2997,11 @@ Purpose: return the full cross-gateway lifecycle of one order.
 ### `GET /api/v1/admin/gateways/{gateway_id}/positions`
 
 Purpose: return net position and average cost for *any one* gateway (not
-just the caller's own) -- the admin counterpart to
+just the caller's own), the admin counterpart to
 [GET /api/v1/positions](#get-apiv1positions), which serves the same engine
 round trip for the caller enriched with prices and P&L. It is the REST
 equivalent of `pm-alf-console`'s and `pm-alf-gwy`'s `POS|GW=<gateway_id>`
-command -- all three read the same `system.position_request` /
+command: all three read the same `system.position_request` /
 `system.position_snapshot.<gateway_id>` pair, so they always agree.
 
 **Arguments**

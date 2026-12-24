@@ -27,7 +27,7 @@ AdminActionAction = Literal[
 
 class AdminActionScope(BaseModel):
     """What one admin command acted on, and what it did. Every field is optional
-    because every action uses a different subset -- see the family header on why
+    because every action uses a different subset; see the family header on why
     that is a stated limitation rather than a variant type. The name is inherited
     from the wire key rather than chosen: three of the seven fields are outcome
     counts rather than scope, which makes "AdminActionScope" a slightly generous
@@ -39,7 +39,7 @@ class AdminActionScope(BaseModel):
 
     symbol: str | None = Field(default=None, max_length=16)
     """The instrument, when the command named one. `kill_switch.self` used to emit
-    this as an explicit `null` when unscoped while its siblings omitted the key --
+    this as an explicit `null` when unscoped while its siblings omitted the key:
     two spellings of one absence, and this is now the second.
     """
     target_gateway_id: str | None = Field(default=None, max_length=32)
@@ -54,7 +54,7 @@ class AdminActionScope(BaseModel):
     """
     note: str | None = Field(default=None, max_length=256)
     """The operator's free-text reason, when one was supplied. Regime 4 to match
-    `risk.kill_switch`'s own `note`, which is where this value arrives from -- a
+    `risk.kill_switch`'s own `note`, which is where this value arrives from: a
     field that omits on one message and emits `""` on the next would be two
     answers to one question.
     """
@@ -62,7 +62,7 @@ class AdminActionScope(BaseModel):
     """Outcome, on accepted kill-switch actions only."""
     cancelled_order_ids: list[str] | None = Field(default=None)
     """AR-0.5: the order ids counted in cancelled_orders, mirroring
-    risk.kill_switch_ack (and friends) — see risk.yaml for why this is the right
+    risk.kill_switch_ack (and friends); see risk.yaml for why this is the right
     key even for the quote-cancellation counterpart below.
     """
     cancelled_quotes: int | None = Field(default=None, ge=0)

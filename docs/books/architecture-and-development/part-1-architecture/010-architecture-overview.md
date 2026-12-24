@@ -8,12 +8,12 @@
     - The fundamental messaging concepts: topics, publish/subscribe, point-to-point,
       broadcast, and subscription filters
     - How the ZeroMQ brokerless topology connects all processes in EduMatcher
-    - The internal data structures of an order book — heaps, lazy deletion, price-level
-      indexes — and how to read a visual order book depth diagram
+    - The internal data structures of an order book (heaps, lazy deletion, price-level
+      indexes) and how to read a visual order book depth diagram
     - The time complexity of every core operation: insert, match, cancel, stop trigger
     - The principal data flows, the single-host/remote deployment boundary, and the trust model
     - How state persists and is recovered across a restart, and what is *not* durable
-    - The runtime failure modes — ZeroMQ back-pressure and silent PUB drop to slow consumers
+    - The runtime failure modes: ZeroMQ back-pressure and silent PUB drop to slow consumers
     - Which configuration choices materially change throughput, latency, and memory
 
 !!! info "This page vs. the Detailed Walkthrough"
@@ -25,30 +25,30 @@
 
 
 
-## Why This Architecture?
+## Why this architecture?
 
 ### Three ways to build a trading system
 
 Before looking at what EduMatcher does, it helps to understand the alternatives
 and why they fall short for this use case.
 
-**Option 1 — Monolith**
+**Option 1, Monolith**
 : One process, one program.  The user types an order, matching runs, results print.
   Simple to build, simple to debug.  Falls apart as soon as two users need to trade
   simultaneously, or when you want to add an audit log without touching the matching code.
 
-**Option 2 — Shared memory / threads**
+**Option 2, Shared memory / threads**
 : Multiple threads share an in-process order book protected by a lock.
   Common in C++ HFT cores.  Fast, but extremely hard to reason about:
   lock contention, priority inversion, and data races all wait to bite you.
-  Also single-machine — you can't run the viewer on a separate screen
+  Also single-machine: you can't run the viewer on a separate screen
   without redesigning everything.
 
-**Option 3 — Multi-process message passing**
+**Option 3, Multi-process message passing**
 : Each process owns its own state and communicates by sending messages.
   No shared memory, no locks.  Processes can run on different machines.
   Adding a new observer (an audit logger, a new data feed) means writing a
-  new subscriber — the engine doesn't change.
+  new subscriber: the engine doesn't change.
 
 EduMatcher uses Option 3.  It is also how most real exchange systems are
 actually built: a matching engine core that publishes every event on an internal
@@ -62,7 +62,7 @@ Before reading the topology diagram, it is worth having clear definitions:
 **Topic**
 : A string label attached to every message that identifies what kind of event it
   carries.  Examples: `trade.executed`, `order.fill.GW01`, `book.AAPL`.
-  Think of it like the subject line of an email — the sender sets it, the
+  Think of it like the subject line of an email: the sender sets it, the
   receiver uses it to decide whether to read the body.
 
 **Publish / Subscribe (PUB/SUB)**
@@ -80,7 +80,7 @@ Before reading the topology diagram, it is worth having clear definitions:
 
 **Broadcast**
 : A message sent to all subscribers simultaneously with no specific address.
-  The engine broadcasts `session.state` when the trading phase changes — every
+  The engine broadcasts `session.state` when the trading phase changes: every
   process (gateways, viewers, stats, board) reacts according to its own logic.
 
 **Point-to-point (PUSH/PULL)**
@@ -92,13 +92,13 @@ Before reading the topology diagram, it is worth having clear definitions:
 **Message routing**
 : In a broker-based system, the broker reads the topic and decides which queue
   to put the message in.  In EduMatcher, routing is done by the ZeroMQ
-  layer using the subscription filter — no broker, no routing table, no extra
+  layer using the subscription filter: no broker, no routing table, no extra
   process.
 
 **Private reply over PUB/SUB**
 : The subscription prefix enables a lightweight request/reply pattern without a
   dedicated REQ/REP socket.  When a gateway pushes a `system.symbols_request`
-  command, the engine publishes the answer on `system.symbols.GW01` — a topic
+  command, the engine publishes the answer on `system.symbols.GW01`: a topic
   only that gateway's SUB filter will match; every other subscriber silently
   discards it at the ZMQ layer.  This pattern covers every personalised engine
   response: `order.ack.{GW}`, `system.symbols.{GW}`, `system.quote_bootstrap.{GW}`,
@@ -109,12 +109,12 @@ Before reading the topology diagram, it is worth having clear definitions:
 ## Overview
 
 EduMatcher uses a **broker-less ZeroMQ** topology.  
-The matching engine is the only process that *binds* sockets — all other processes *connect* to it.  
+The matching engine is the only process that *binds* sockets: all other processes *connect* to it.  
 No ZMQ broker daemon, no message queue server, no external dependencies beyond ZMQ itself.
 
 
 
-## ZMQ Topology
+## ZMQ topology
 
 ![Every EduMatcher process, the buses it binds or connects to, and the boundary between the trusted host and the network.](../../../assets/architecture/arch-system-overview.png){ width="100%" }
 
@@ -124,10 +124,10 @@ subject of [The Message Architecture](015-message-architecture.md).
 
 
 
-## Message Topics
+## Message topics
 
 Messages are multipart ZMQ. The first two frames are the message; the frame
-behind them is the **envelope** — metadata about the message rather than
+behind them is the **envelope**: metadata about the message rather than
 content of it, as `|`-separated ASCII fields.
 
 | Frame | PUB (engine → subscribers) | PUSH (client → engine) |
@@ -141,10 +141,10 @@ One frame rather than one per field, because ZeroMQ charges per frame.
 **Why the envelope is not in the payload.** Keeping it in frames means the hot
 publish path never decodes and re-encodes a message to stamp it, and the same
 three fields do not have to be declared on each of the 136 message types in
-`spec/messages/` — and re-declared on every type added later. `decode()` reads
+`spec/messages/`, and re-declared on every type added later. `decode()` reads
 only frames 0 and 1, so a consumer that does not care is unaffected.
 
-**`seq` and `eseq` (PUB) — sequences.** ZeroMQ PUB/SUB drops silently once a
+**`seq` and `eseq` (PUB): sequences.** ZeroMQ PUB/SUB drops silently once a
 subscriber falls behind its high-water mark, and nothing in the delivered
 message reveals it. A monotonic counter, counted *per topic* so that filtering
 by topic prefix does not produce phantom gaps, lets any subscriber notice a
@@ -152,7 +152,7 @@ hole. Read it with `decode_sequence`. `eseq` counts every message the socket
 published, so a subscriber that takes every topic (pm-audit) can prove the
 whole stream complete; read it with `decode_publisher_sequence`.
 
-**The causal envelope** — `msg_id`, `causation_id`, `correlation_id`; see
+**The causal envelope**: `msg_id`, `causation_id`, `correlation_id`; see
 `models/envelope.py` and [Causal envelope](#causal-envelope) below. Read it
 with `decode_envelope` (PUB) or `decode_push_envelope` (PUSH).
 
@@ -174,7 +174,7 @@ engine  PUB   order.fill.TRADER02       msg=E  cause=A  chain=A
 from that submission" is one lookup on `chain`. Neither has to be inferred from
 timing or from shared order ids.
 
-A message with **no** `causation_id` was not caused by anything on the bus — a
+A message with **no** `causation_id` was not caused by anything on the bus: a
 scheduler tick, a circuit-breaker trip, an end-of-day sweep. That is a positive
 statement, not missing data.
 
@@ -182,11 +182,11 @@ Two wrappers in `messaging/bus.py` apply this, rather than each publish site
 remembering to. Both are typed by the `PushSocket` protocol rather than by
 `zmq.Socket`: a caller holds something that *sends frames and can be closed*,
 not a raw socket, and saying so in the types is what keeps a wrapper
-substitutable — by the other wrapper, or by a test double.
+substitutable, by the other wrapper, or by a test double.
 
-- `CausalPusher` — wraps every PUSH socket, stamping a **root** envelope on
+- `CausalPusher`: wraps every PUSH socket, stamping a **root** envelope on
   each client request. A submission is the start of a chain.
-- `CausalPublisher` — wraps the engine's PUB socket. The receive loop calls
+- `CausalPublisher`: wraps the engine's PUB socket. The receive loop calls
   `set_cause(envelope)` with the inbound request before dispatching and clears
   it in a `finally` afterwards, so attribution cannot leak onto the next
   message or onto maintenance work.
@@ -237,7 +237,7 @@ gives every field.
 | `order.orders_request` | ADMIN tools, pm-api-gwy, gateways | The resting (unfilled, non-cancelled) orders a gateway currently has on the books, across all symbols. |
 | `order.orders.{gateway_id}` | pm-engine | The gateway's resting orders in display units, one OrderDisplay record each, connected or not; `status` says which. |
 | `order.price_level_orders_request` | ADMIN tools | Every resting order for one symbol, across every gateway, optionally narrowed to a single price level. |
-| `order.price_level_orders.{gateway_id}` | pm-engine | Per-order detail (not just the aggregate {price, qty, count} book.* already carries) for every resting order matching the request — every gateway, ordered by price then by arrival_seq within a price level so time priority is visible. |
+| `order.price_level_orders.{gateway_id}` | pm-engine | Per-order detail (not just the aggregate {price, qty, count} book.* already carries) for every resting order matching the request: every gateway, ordered by price then by arrival_seq within a price level so time priority is visible. |
 
 #### Quotes
 
@@ -344,7 +344,7 @@ gives every field.
 | `system.symbols_request` | ADMIN tools, pm-api-gwy, gateways, pm-stats | Which instruments are tradable, and on what terms for the asking gateway. |
 | `system.symbols.{gateway_id}` | pm-engine | The tradable instruments, with the tick scale and this caller's market-making terms for each. |
 | `system.reference_request` | pm-api-gwy | The compiled reference-data bundle. |
-| `system.reference.{gateway_id}` | pm-engine | Every piece of static venue configuration in one round trip -- tick scales, risk levels, circuit-breaker ladders, index definitions and the calendar -- with a hash that changes when any of it does. |
+| `system.reference.{gateway_id}` | pm-engine | Every piece of static venue configuration in one round trip (tick scales, risk levels, circuit-breaker ladders, index definitions and the calendar) with a hash that changes when any of it does. |
 | `system.reference_reload` | pm-api-gwy | Re-read static reference data from disk. |
 | `system.reference_reload_ack.{gateway_id}` | pm-engine | The reload verdict, and the new configuration hash when it took. |
 | `system.session_state_request` | ADMIN tools, pm-api-gwy, gateways, pm-scheduler | The current session state, without advancing it. |
@@ -439,7 +439,7 @@ gives every field.
 
 
 
-## Process Roles
+## Process roles
 
 | Process | ZMQ Sockets | Binds/Connects | Role |
 |---------|------------|----------------|------|
@@ -469,7 +469,7 @@ gives every field.
 
 Every long-running process above (not the interactive viewers and consoles)
 also has a `HealthReporter`: a background thread with a PUSH→:5610 socket
-that sends a `health.beacon` to `pm-monitor` every two seconds — memory, CPU,
+that sends a `health.beacon` to `pm-monitor` every two seconds, with memory, CPU,
 how long ago its main loop last completed an iteration, and its counters.
 Sent from a thread rather than the loop, so a hung loop still reports (with a
 growing loop age), and sent without blocking, so a missing `pm-monitor` costs
@@ -477,7 +477,7 @@ nothing. See [Health Monitoring](../../operator-gateways-and-recovery/part-2-obs
 
 
 
-## Data Flows
+## Data flows
 
 Four principal flows move through the system. All of them converge on the
 single-writer engine and fan back out over PUB topics.
@@ -530,9 +530,9 @@ consumer can't keep up is covered in
 
 
 
-## Key Design Decisions
+## Key design decisions
 
-### The Engine as the Sole Binder
+### The engine as the sole binder
 
 The engine is the only process that binds its sockets (:5555, :5556, :5557).
 Every other process connects to the engine.  This has three practical consequences:
@@ -553,15 +553,15 @@ Every other process connects to the engine.  This has three practical consequenc
 :5553/:5554) because they publish something the engine does not; `pm-monitor`
 and `pm-log-srv` do the same for health and logs.
 
-### Two Tiers of Gateways
+### Two tiers of gateways
 
 EduMatcher has two distinct gateway roles:
 
 **Order-entry gateways** connect directly to the engine over ZMQ PUSH/PULL,
 log each participant on with `system.gateway_connect`, and receive personalised
 events on their subscribed `order.*`, `quote.*` and `system.*` topics. The
-network-facing ones — `pm-alf-gwy` (ALF), `pm-balf-gwy` (BALF) and `pm-api-gwy`
-(REST/WebSocket) — admit only participants in the `participants` allowlist;
+network-facing ones, `pm-alf-gwy` (ALF), `pm-balf-gwy` (BALF) and `pm-api-gwy`
+(REST/WebSocket), admit only participants in the `participants` allowlist;
 `pm-api-gwy` alone also asks for a secret, an API key, while ALF and BALF take
 the participant id as given (see
 [Network exposure and trust](../../operator-setup/part-3-run/010-running-the-exchange.md#network-exposure-and-trust)). `pm-alf-console`, `pm-admin` and `pm-mm-bot` run on the
@@ -571,50 +571,50 @@ exchange host and talk to the engine directly.
 engine PUB socket and translate engine events into an external TCP line
 protocol for third-party consumers:
 
-- `pm-md-gwy` (CALF) — real-time order book and trade data for market-data
+- `pm-md-gwy` (CALF): real-time order book and trade data for market-data
   subscribers, with session management, subscription filtering, and gap-recovery
   replay
-- `pm-ralf-gwy` (RALF) — post-trade execution events for external clearing,
+- `pm-ralf-gwy` (RALF): post-trade execution events for external clearing,
   drop-copy, and audit parties over authenticated TCP sessions
-- `pm-dc-gwy` (DC1) — the per-fill drop-copy feed from `:5557`, with replay
+- `pm-dc-gwy` (DC1): the per-fill drop-copy feed from `:5557`, with replay
 
-### Bus Segmentation by Function
+### Bus segmentation by function
 
 Separating traffic onto distinct ports serves both operational and compliance needs:
 
 | Port | Socket | Purpose |
 |------|--------|---------|
-| :5555 | PULL | Order commands — only the engine reads these |
-| :5556 | PUB | Market events — all internal subscribers |
-| :5557 | PUB | Drop-copy — sequenced fill feed for compliance consumers |
-| :5558 | PUB | Index events — separate bus owned by `pm-index` |
-| :5559 | PULL | Index commands — received only by `pm-index` |
-| :5553 / :5554 | PUB / PULL | Market model — owned by `pm-market-sim` |
-| :5610 / :5611 | PULL / PUB | Health beacons in, health snapshots out — owned by `pm-monitor` |
-| :5600 · :5601 / :5602 | TCP · PUB / PULL | Log records in (LALF); log subscriptions out (LALF-PS) — owned by `pm-log-srv` |
+| :5555 | PULL | Order commands; only the engine reads these |
+| :5556 | PUB | Market events: all internal subscribers |
+| :5557 | PUB | Drop-copy: sequenced fill feed for compliance consumers |
+| :5558 | PUB | Index events: separate bus owned by `pm-index` |
+| :5559 | PULL | Index commands: received only by `pm-index` |
+| :5553 / :5554 | PUB / PULL | Market model: owned by `pm-market-sim` |
+| :5610 / :5611 | PULL / PUB | Health beacons in, health snapshots out: owned by `pm-monitor` |
+| :5600 · :5601 / :5602 | TCP · PUB / PULL | Log records in (LALF); log subscriptions out (LALF-PS): owned by `pm-log-srv` |
 | :5561–:5564 | REP | Loopback health pings for pm-stats, pm-audit, pm-clearing and pm-index |
 
 The drop-copy feed on :5557 deliberately isolates the compliance feed from the full
 market event stream.  Each fill event carries a monotonic sequence number and a
 nanosecond timestamp so consumers can detect gaps.
 
-### Single-Threaded Engine as a Correctness Guarantee
+### Single-threaded engine as a correctness guarantee
 
 The engine's main loop processes one message at a time in a single thread.  There
 are no locks, no shared mutable state, and no concurrent modifications.  Combo
 status transitions, cascade-cancels, and session phase changes are all fully
 serialised.  The price is that a long auction uncross blocks all other message
-processing until it finishes — acceptable for an educational system, but a
+processing until it finishes: acceptable for an educational system, but a
 production engine would decompose the critical path or use non-blocking event
 dispatch.
 
-### Deployment Topology & Trust Boundaries
+### Deployment topology & trust boundaries
 
 EduMatcher is **partially multi-host by design**. The core is single-host; remote
 reach is provided only through the external protocol gateways.
 
 - **The engine is never partitioned.** There is exactly one authoritative matching
-  engine. It cannot be sharded or run active/active — a second engine would be a
+  engine. It cannot be sharded or run active/active: a second engine would be a
   second, divergent order book.
 - **The internal ZMQ bus is loopback by default.** The engine binds
   `tcp://127.0.0.1` for `:5555/:5556/:5557` (and `pm-index` for `:5558/:5559`).
@@ -628,7 +628,7 @@ reach is provided only through the external protocol gateways.
   order entry over **ALF** (`pm-alf-gwy`, :5565) and **BALF** (`pm-balf-gwy`, :5560),
   which authenticate sessions against the `participants` allowlist; market data over
   **CALF** (`pm-md-gwy`, :5570) and post-trade over **RALF** (`pm-ralf-gwy`, :5580).
-  A remote trading client or data consumer speaks TCP to one of these — it never
+  A remote trading client or data consumer speaks TCP to one of these: it never
   touches the ZMQ bus.
 
 ```mermaid
@@ -653,7 +653,7 @@ Listeners fall into two planes with different defaults:
 | Override | `EDUMATCHER_ENGINE_BIND_HOST`, `EDUMATCHER_INDEX_BIND_HOST` | `EDUMATCHER_GATEWAY_BIND_HOST`, then `bind_address:` / `host:` |
 
 The core plane is an internal ZMQ bus between co-located processes, so it
-defaults to loopback. Widening it *can* place ZMQ consumers on another machine —
+defaults to loopback. Widening it *can* place ZMQ consumers on another machine,
 but doing so exposes the **unauthenticated** bus over the network and SHOULD only be
 done on a private, trusted segment. The supported remote path is the gateways,
 which default to `0.0.0.0` because being reachable is their purpose; the ALF and
@@ -661,7 +661,7 @@ BALF order-entry gateways authenticate, the read-only feeds do not.
 
 
 
-## Order Book Data Structures
+## Order book data structures
 
 ### Visual: order depth at each price level
 
@@ -714,12 +714,12 @@ OrderBook (per symbol)
 └── _entry_index  dict[order_id → HeapEntry] (bid/ask heap entries)
 ```
 
-**Price-time priority**: within the same price level, the order the book admitted first (lowest `arrival_seq`) is filled first — never a client-supplied timestamp.
-Lazy deletion is used — heap entries are marked invalid on cancel/fill and skipped on next access.
+**Price-time priority**: within the same price level, the order the book admitted first (lowest `arrival_seq`) is filled first, never a client-supplied timestamp.
+Lazy deletion is used: heap entries are marked invalid on cancel/fill and skipped on next access.
 
 
 
-## Thread Model
+## Thread model
 
 Each process runs its main logic on **one thread**. Two kinds of helper thread
 exist beside it:
@@ -736,16 +736,16 @@ is needed. See [One turn of the run loop](015-message-architecture.md#making-zer
 
 
 
-## Core Matching Algorithm — In Depth
+## Core matching algorithm: in depth
 
 This section describes the exact data structures, algorithms, and time complexities
 used by the matching engine.
 
 
 
-### Order Book Organization
+### Order book organization
 
-Each symbol gets its own `OrderBook` instance.  Its **eight primary data structures** are shown below; the book also keeps a trailing-stop list, a per-gateway index (`_orders_by_gateway`) and a waiting room for triggered stops — see [The Order Book: Deep Dive](../part-2-inside-the-engine/010-order-book-deep-dive.md) for all of them:
+Each symbol gets its own `OrderBook` instance.  Its **eight primary data structures** are shown below; the book also keeps a trailing-stop list, a per-gateway index (`_orders_by_gateway`) and a waiting room for triggered stops; see [The Order Book: Deep Dive](../part-2-inside-the-engine/010-order-book-deep-dive.md) for all of them:
 
 ```
 OrderBook("AAPL")
@@ -781,7 +781,7 @@ not used for the FOK pre-check: they leave out an iceberg's hidden reserve, so
 
 
 
-### Heap Entry and Lazy Deletion
+### Heap entry and lazy deletion
 
 Each heap entry is a wrapper object:
 
@@ -814,7 +814,7 @@ Amortized O(1) access to the best price.
 
 
 
-### Matching Algorithm: The Sweep
+### Matching algorithm: the sweep
 
 The core of the matching engine is the `_sweep()` function.  It is called by
 MARKET, LIMIT, FOK, and ICEBERG order types.
@@ -842,7 +842,7 @@ function SWEEP(aggressor, opposite_heap, price_limit):
         APPLY_FILL(aggressor, best, fill_qty, fill_price)
 ```
 
-#### Visual Flow
+#### Visual flow
 
 ```
                  Incoming BUY LIMIT @ 101.0, qty=25
@@ -861,7 +861,7 @@ function SWEEP(aggressor, opposite_heap, price_limit):
           Result: 3 trades (10+8+7 = 25 filled), aggressor FILLED
 ```
 
-#### Order-Type Dispatch
+#### Order-type dispatch
 
 ```
 incoming order
@@ -885,7 +885,7 @@ incoming order
 
 
 
-### Apply Fill
+### Apply fill
 
 When a match is found, `_apply_fill` performs these updates atomically:
 
@@ -907,7 +907,7 @@ function APPLY_FILL(aggressor, passive, fill_qty, fill_price):
 
 
 
-### Stop Order Trigger Mechanism
+### Stop order trigger mechanism
 
 Stop orders live in **separate heaps**, sorted by trigger price:
 
@@ -947,7 +947,7 @@ function CHECK_STOPS(last_trade_price):
 
 
 
-### Resting an Order
+### Resting an order
 
 When a LIMIT order does not fully cross the spread, its remainder is placed on the book:
 
@@ -982,11 +982,11 @@ function CANCEL(order_id):
     return order
 ```
 
-No heap restructuring needed — lazy deletion handles cleanup on next `_peek()`.
+No heap restructuring needed: lazy deletion handles cleanup on next `_peek()`.
 
 
 
-### Time Complexity Summary
+### Time complexity summary
 
 | Operation | Complexity | Notes |
 |-----------|-----------|-------|
@@ -1004,7 +1004,7 @@ Where **n** = total resting orders on one side of one book.
 
 
 
-### Combo Orders — Data Structures and Tracking
+### Combo orders: data structures and tracking
 
 Combo orders are **parent containers** that decompose into normal child orders.
 The engine uses two dictionaries to track the parent-child relationship:
@@ -1031,7 +1031,7 @@ ComboOrder
 └── leg_statuses       dict[leg_index → str] (OrderStatus.value per leg)
 ```
 
-#### Combo Lifecycle State Machine
+#### Combo lifecycle state machine
 
 ```mermaid
 stateDiagram-v2
@@ -1050,7 +1050,7 @@ stateDiagram-v2
     REJECTED --> [*]
 ```
 
-#### Combo Entry Algorithm
+#### Combo entry algorithm
 
 ```
 function HANDLE_COMBO_ORDER(payload):
@@ -1088,7 +1088,7 @@ function HANDLE_COMBO_ORDER(payload):
     UPDATE_COMBO_STATUS(combo)                       O(L)
 ```
 
-#### Combo Status Update (after any child event)
+#### Combo status update (after any child event)
 
 ```
 function CHECK_COMBO_AFTER_CHILD_EVENT(child_order):
@@ -1114,7 +1114,7 @@ function UPDATE_COMBO_STATUS(combo):
         publish combo.status PARTIALLY_MATCHED
 ```
 
-#### Cascade Cancel
+#### Cascade cancel
 
 ```
 function CASCADE_CANCEL(combo, terminal_status):
@@ -1130,7 +1130,7 @@ function CASCADE_CANCEL(combo, terminal_status):
     publish combo.status
 ```
 
-#### Combo Event Propagation Flow
+#### Combo event propagation flow
 
 ```
   ┌─────────────────────────────────────────────────────────────────────┐
@@ -1166,7 +1166,7 @@ function CASCADE_CANCEL(combo, terminal_status):
   └─────────────────────────────────────────────────────────────────────┘
 ```
 
-#### Combo Time Complexity Summary
+#### Combo time complexity summary
 
 | Operation | Complexity | Notes |
 |-----------|-----------|-------|
@@ -1186,13 +1186,13 @@ big-O terms relative to book size n.
 
 
 
-### Session State Machine
+### Session state machine
 
 The engine manages a session state that controls which order types are accepted and
 whether matching occurs.  The scheduler process drives transitions by sending
 `session.transition` messages.
 
-#### States and Transitions
+#### States and transitions
 
 ```mermaid
 stateDiagram-v2
@@ -1207,7 +1207,7 @@ stateDiagram-v2
     CLOSED --> [*] : engine shutdown
 ```
 
-#### Phase Behavior
+#### Phase behavior
 
 | Phase | Matching? | Accepts | Rejects |
 |-------|-----------|---------|---------|
@@ -1220,7 +1220,7 @@ stateDiagram-v2
 During no-matching phases, accepted orders rest on the book but the sweep is never called.
 Stop orders are stored but do not fire (no trades occur to trigger them).
 
-#### Handling a Transition
+#### Handling a transition
 
 ```
 function HANDLE_SESSION_TRANSITION(to_state):
@@ -1249,7 +1249,7 @@ function HANDLE_SESSION_TRANSITION(to_state):
 
 
 
-### Auction Uncross Algorithm — Equilibrium Price
+### Auction uncross algorithm: equilibrium price
 
 When exiting an auction phase, accumulated orders execute at a **single equilibrium price**.
 This is the price that maximizes total traded quantity.
@@ -1301,7 +1301,7 @@ function UNCROSS(book):
 
 **Key difference from continuous matching**: In continuous mode, each fill happens at the
 **resting** order's price (price improvement for the aggressor).  In auction uncross, ALL
-fills happen at the same computed equilibrium price — neither the bid's limit nor the ask's
+fills happen at the same computed equilibrium price: neither the bid's limit nor the ask's
 limit is used directly.
 
 **Self-match prevention.** The pseudo-code shows the plain curves. When a gateway
@@ -1324,7 +1324,7 @@ Where p = distinct price levels, n = total resting orders, k = orders matched.
 
 
 
-### Gateway Authentication
+### Gateway authentication
 
 Before a gateway can submit orders, it must authenticate with the engine.
 If the engine has a `participants` section in its config, only listed gateway IDs are accepted.
@@ -1351,7 +1351,7 @@ reason "Gateway not connected: {GW_ID}".
 
 
 
-### Engine Event Loop
+### Engine event loop
 
 The engine processes messages sequentially in a single thread:
 
@@ -1394,7 +1394,7 @@ perspective.
 
 
 
-## Persistence & Crash Recovery
+## Persistence & crash recovery
 
 The engine holds the authoritative order book **in memory**. Durability is provided
 by two independent tiers: engine **state files**, checkpointed every 10 seconds
@@ -1410,13 +1410,13 @@ subscriber **data stores**, written continuously during the session.
 | `stats.db` (SQLite) | pm-stats | per trade · snapshot every 15 min · EOD · every index.update tick | accumulates | OHLCV, intraday snapshots, trade log, index level snapshots & daily OHLC |
 | `clearing.db` (SQLite) | pm-clearing | per trade · connect/disconnect · EOD | accumulates | positions, VWAP, realised/unrealised P&L |
 | `audit.log` | pm-audit | continuous (rotating) | accumulates | full chronological event trail |
-| `indexes/<ID>_history.jsonl` | pm-index | on structural/corporate-action event only | accumulates | structural/audit trail (`INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST`) — level/EOD history lives in `stats.db` instead |
+| `indexes/<ID>_history.jsonl` | pm-index | on structural/corporate-action event only | accumulates | structural/audit trail (`INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST`): level/EOD history lives in `stats.db` instead |
 | `indexes/<ID>_state.json` | pm-index | on EOD / corporate action | rewritten | divisor, last prices, and intraday OHLC checkpoint for restart |
 
 (Full field-level detail is in the Operator's Guide's
 [Persistence chapter](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#data-files-at-a-glance).)
 
-**Shutdown is an ordered sequence**, not a hard stop — this is what makes GTC
+**Shutdown is an ordered sequence**, not a hard stop; this is what makes GTC
 recovery and clean consumer flush possible:
 
 ```mermaid
@@ -1439,7 +1439,7 @@ sequenceDiagram
 At startup the engine reloads `gtc_orders.json` / `gtc_combos.json`, restoring the orders
 of each symbol **in their saved `arrival_seq` order** so queue priority is
 unchanged, and reseeds
-each symbol's collar and circuit-breaker reference from `book_stats.json` — within
+each symbol's collar and circuit-breaker reference from `book_stats.json`: within
 the session the breaker takes back its whole reference window (the trades its
 reference averages), so a restart halts where an uninterrupted engine would. With
 sessions that holds until the first `PRE_OPEN` of a new day after the restart,
@@ -1456,7 +1456,7 @@ hard kill, and messages still queued for a stalled subscriber are lost even on a
 clean stop (see [What ZeroMQ does with unsent messages at exit](015-message-architecture.md#what-zeromq-does-with-unsent-messages-at-exit)).
 A `SIGKILL` skips the shutdown sequence, so the book comes back from the last
 periodic checkpoint: up to 10 seconds of changes are lost. A process restart is
-not a day boundary — DAY orders are saved and restored, and end with their
+not a day boundary; DAY orders are saved and restored, and end with their
 session: at its close, or at the next day's `PRE_OPEN` if the engine was down
 over the close. Trade ids are `{run_seq:06d}-{n:09d}`: the run
 sequence is persisted (`engine_run_seq.json` in the data directory) and bumped at every
@@ -1464,12 +1464,12 @@ start, so trade ids stay unique across restarts.
 
 
 
-## Failure Modes & Fault Tolerance
+## Failure modes & fault tolerance
 
 The system's resilience is dominated by two facts: there is **one** engine (a single
 point of failure by design), and the two ZeroMQ patterns on the bus behave very
-differently when a queue is full. The full treatment — every buffer and its size,
-the stop order, and how each failure is detected — is in
+differently when a queue is full. The full treatment (every buffer and its size,
+the stop order, and how each failure is detected) is in
 [The Message Architecture](015-message-architecture.md); this is the summary.
 
 ### Back-pressure: PUSH fails fast, PUB drops
@@ -1512,17 +1512,17 @@ Replay itself exists only at the external edges: CALF `replay_window_sec`, RALF
 | Slow / stalled subscriber | PUB drops its messages past its HWM (silent) | deep `RCVHWM` on recorders and gateways; gaps counted from `seq`/`eseq`; external feeds replay |
 | Engine crash (hard) | whole exchange down; in-flight messages lost; book changes since the last checkpoint lost (at most 10 s) | single-writer SPOF by design; no HA. The book is checkpointed every 10 s |
 | Engine restart (clean) | resting GTC and DAY orders, combos, halts and breaker windows restored; a DAY order whose session closed while the engine was down expires at the next day's `PRE_OPEN`; trade ids continue under a new run sequence; gateways close their sessions on `system.startup_recovery` (or, if they missed it, at their 5-second session probe) so clients log on again | ordered shutdown + startup reload |
-| Subscriber crash | isolated — engine and other consumers unaffected | reconnects and resumes; misses what was published meanwhile (pm-clearing warm-starts from `clearing.db` and can rebuild from the audit trail) |
+| Subscriber crash | isolated: engine and other consumers unaffected | reconnects and resumes; misses what was published meanwhile (pm-clearing warm-starts from `clearing.db` and can rebuild from the audit trail) |
 | Gateway disconnect | per-gateway `disconnect_behaviour` (`CANCEL_QUOTES_ONLY` default / `CANCEL_ALL` / `LEAVE_ALL`) | configured per gateway; a silent gateway is disconnected after three missed heartbeats |
 | Malformed message on :5555 | counted and discarded; `system.diagnostic` published | the receive is guarded; the loop continues |
 | Handler raises | the requester gets an `INTERNAL_ERROR` reject where a reply is possible | the dispatch is guarded; the cause is cleared in a `finally` |
-| Wall-clock regression | none — event timestamps stay strictly increasing; queue priority never depended on them | `now_ns()` monotonic guarantee; `arrival_seq` |
+| Wall-clock regression | none: event timestamps stay strictly increasing; queue priority never depended on them | `now_ns()` monotonic guarantee; `arrival_seq` |
 | Drop-copy port (:5557) in use | engine logs a warning and runs **without** the drop-copy feed | deliberate: a port conflict must not stop matching |
 | Long auction uncross | blocks all message processing until it finishes | acceptable for teaching; single-thread trade-off |
 
 
 
-## Performance Optimizations
+## Performance optimizations
 
 A sequence of pure-Python changes (no C extensions, no Cython, no multiprocessing)
 cut the cost of handling an order on the engine's hot path. This section explains
@@ -1550,15 +1550,15 @@ Python stores attributes in a fixed-size C array instead.
 **Why it's faster:**
 
 - Attribute access goes from a hash-table lookup (~60–80 ns) to a direct offset
-  lookup (~30 ns) — roughly 2× faster per access.
+  lookup (~30 ns): roughly 2× faster per access.
 - Each instance uses ~40% less memory (no per-object dict allocation), which
   means less work for the garbage collector.
 
 **Where we applied it:**
 
-- `Order` (the most common object — one per incoming request)
+- `Order` (the most common object: one per incoming request)
 - `Trade` (one per fill)
-- `_HeapEntry` (internal wrapper — thousands live on the book at once)
+- `_HeapEntry` (internal wrapper: thousands live on the book at once)
 - `OrderBook` (only a few instances, but accessed on every single order)
 
 **Before/after for a dataclass:**
@@ -1593,7 +1593,7 @@ class _HeapEntry:
 
 **Drawbacks:**  You can no longer add arbitrary attributes at runtime (e.g.
 `order.debug_tag = "test"` will raise `AttributeError`).  Multiple inheritance
-becomes tricky — all parent classes must also declare `__slots__` or you lose
+becomes tricky: all parent classes must also declare `__slots__` or you lose
 the benefit.  Adding a new field requires updating the `__slots__` tuple, which
 is easy to forget.
 
@@ -1618,7 +1618,7 @@ side = _SIDE_MAP[d["side"]]   # ~50 ns instead of Side("BUY") at ~700 ns
 ```
 
 **Drawbacks:**  If you add a new enum member, you must remember that the lookup
-dict was built at import time — it won't automatically include the new member
+dict was built at import time; it won't automatically include the new member
 unless you rebuild it.  Also, an invalid value like `_SIDE_MAP["INVALID"]` raises
 a `KeyError` instead of the more descriptive `ValueError` that `Side("INVALID")`
 would give, making debugging slightly harder.
@@ -1631,17 +1631,17 @@ would give, making debugging slightly harder.
 result (`now`, an integer nanosecond value) down to every function that needs a
 timestamp.
 
-**Why it's faster:**  reading the clock is a system call — it crosses from Python
+**Why it's faster:**  reading the clock is a system call; it crosses from Python
 into the OS kernel and back (~300–500 ns). A single aggressive order that triggers
 stops could read it 4–6 times. Caching it means we pay the cost exactly once.
 
-The ordering-critical timestamp is `now_ns()` (`models/clock.py`) — a wrapper over
+The ordering-critical timestamp is `now_ns()` (`models/clock.py`): a wrapper over
 `time.time_ns()` that guarantees a **strictly increasing** integer nanosecond value
 (it never returns a duplicate or a value that went backwards, even if the wall
 clock does). `now_ns()` takes a lock to enforce that guarantee across threads. The
-engine's hot path calls `now_ns()` itself rather than the raw `time.time_ns()` —
-even though time priority is actually driven by engine arrival sequence, not by
-this timestamp — because a wall-clock regression (an NTP step, for example) must
+engine's hot path calls `now_ns()` itself rather than the raw `time.time_ns()`
+(even though time priority is actually driven by engine arrival sequence, not by
+this timestamp), because a wall-clock regression (an NTP step, for example) must
 never make event timestamps go backwards. The lock's cost is small and is a
 deliberate trade-off, not one the hot path bypasses.
 
@@ -1657,9 +1657,9 @@ def _apply_fill(self, aggressor, passive, qty, price, trades, events, now):
 ```
 
 **Drawbacks:**  All fills and stop triggers within the same order share the exact
-same timestamp, even if matching takes a few microseconds — you lose sub-microsecond
+same timestamp, even if matching takes a few microseconds; you lose sub-microsecond
 sequencing *within* a single order (across orders, monotonicity still holds). It
-also pollutes function signatures — every internal method carries an extra `now`
+also pollutes function signatures: every internal method carries an extra `now`
 parameter, making the code slightly harder to read and test.
 
 
@@ -1671,7 +1671,7 @@ parameter, making the code slightly harder to read and test.
 engine-run sequence and `n` counts trades within the run.
 
 **Why it's faster:**  `uuid.uuid4()` reads from `/dev/urandom` (a kernel call) and
-then formats 128 random bits into a hyphenated string — total cost ~1.5 µs.
+then formats 128 random bits into a hyphenated string; total cost ~1.5 µs.
 `next(counter)` is a pure-Python operation costing ~30 ns.
 
 ```python
@@ -1690,7 +1690,7 @@ The run sequence is read from `engine_run_seq.json` and bumped by
 (`Trade.create` raises if it has not been set). So ids stay unique across
 restarts, and sort in the order the trades happened.
 
-**Drawbacks:**  Sequential ids leak information — a participant can estimate the
+**Drawbacks:**  Sequential ids leak information; a participant can estimate the
 market's trade count by comparing the ids of two of its own fills. And the
 uniqueness now depends on the run-sequence file: restoring an old data
 directory over a newer one would reuse run numbers.
@@ -1725,10 +1725,10 @@ except ImportError:
 ```
 
 The fallback ensures the code works in environments where `orjson` isn't
-installed — it just runs slower.
+installed: it just runs slower.
 
 **Drawbacks:**  Adds a third-party dependency (`orjson`) that must be installed
-and kept updated.  `orjson` is stricter than stdlib `json` — it rejects `NaN`,
+and kept updated.  `orjson` is stricter than stdlib `json`: it rejects `NaN`,
 `Infinity`, and non-string dict keys that stdlib silently accepts.  If your
 payloads ever contain these edge cases, you'll get a `TypeError` at runtime.
 The library is also platform-specific (compiled C/Rust), so it may not be
@@ -1743,7 +1743,7 @@ dictionary and then passing it to a message function, we build only the keys the
 message actually needs, directly from object attributes.
 
 **Why it's faster:**  `to_dict()` unconditionally copies 25 fields and calls
-`.value` on every enum — cost ~3–4 µs.  The ack message only needs 6 of those
+`.value` on every enum; cost ~3–4 µs.  The ack message only needs 6 of those
 fields.  Building a minimal dict inline costs ~250 ns.
 
 ```python
@@ -1768,7 +1768,7 @@ self.pub_sock.send_multipart([
 instead of in one canonical `to_dict()` method.  If a downstream consumer adds a
 field requirement, you need to find and update every inline dict that builds that
 message type.  Forgetting one is a subtle bug.  It also makes writing integration
-tests harder — you can't just mock `to_dict()` and check its output.
+tests harder: you can't just mock `to_dict()` and check its output.
 
 
 
@@ -1787,7 +1787,7 @@ into a single dict literal + one `orjson.dumps()`:
 | `make_ack_msg(...)` | ~950 ns |
 | Inlined with `_dumps()` | ~450 ns |
 
-**Drawbacks:**  Code duplication — the message format is now repeated at each
+**Drawbacks:**  Code duplication; the message format is now repeated at each
 call site instead of living in one helper.  If the message protocol changes
 (e.g. adding a `"version"` field to all messages), you must update every inline
 construction point.  The engine code also becomes longer and denser, making
@@ -1814,7 +1814,7 @@ self._topic_cache[gw] = f"order.ack.{gw}".encode()
 topic = self._topic_cache[gw]  # ~50 ns instead of ~100 ns
 ```
 
-**Drawbacks:**  The cache grows unboundedly — if gateways connect and disconnect
+**Drawbacks:**  The cache grows unboundedly, if gateways connect and disconnect
 frequently with unique IDs, the dict accumulates stale entries (a minor memory
 leak).  In practice this is a non-issue since gateway IDs are static, but in a
 general-purpose system you'd want eviction logic.  It also adds a layer of
@@ -1846,7 +1846,7 @@ def _sweep(self, aggressor, opposite_heap, ...):
         ...
 ```
 
-**Drawbacks:**  Makes the code less obvious — a reader seeing `_peek(heap)` has
+**Drawbacks:**  Makes the code less obvious; a reader seeing `_peek(heap)` has
 to scroll up to understand it's actually `self._peek`.  If the cached attribute
 is mutable and gets reassigned on `self` during the loop (unlikely here, but
 possible in other contexts), the local copy becomes stale and introduces bugs.
@@ -1861,7 +1861,7 @@ show the value actually used inside the loop.
 calling the dataclass-generated `__init__` with 26 keyword arguments.
 
 **Why it's faster:**  CPython's function-call machinery needs to parse and bind
-each keyword argument — with 26 kwargs this alone costs ~400 ns.  `__new__`
+each keyword argument: with 26 kwargs this alone costs ~400 ns.  `__new__`
 creates a bare instance in ~80 ns, and then each `o.field = value` is a simple
 `STORE_ATTR` (~30 ns with slots).
 
@@ -1879,7 +1879,7 @@ def from_dict(cls, d: dict) -> "Order":
 **Drawbacks:**  Completely bypasses `__init__`, so any validation, default value
 assignment, or `__post_init__` logic in the dataclass is skipped.  If you later
 add a new field with a default value to the dataclass, `from_dict` won't
-automatically pick it up — you'll get an `AttributeError` on first access.
+automatically pick it up: you'll get an `AttributeError` on first access.
 This pattern also breaks the implicit contract that dataclass instances are
 always fully initialized, which can confuse static analysis tools like mypy.
 `Order.from_dict` therefore does the one check that matters itself: the
@@ -1903,16 +1903,16 @@ refused as malformed instead of resting off the tick grid.
 | 9 | Local var caching | ~200–800 ns | Sweep loop |
 | 10 | `__new__` deserialization | ~400 ns | `Order.from_dict()` |
 
-All of these improvements are **pure Python** — no C extensions, no multi-threading,
+All of these improvements are **pure Python**: no C extensions, no multi-threading,
 no unsafe hacks.  The key insight is that in a tight loop, small costs (100 ns here,
 200 ns there) compound rapidly: an order's whole trip through the engine is measured
 in tens of microseconds, so a saving of one microsecond per order is a few percent.
 Absolute figures depend heavily on the CPU and the Python version; if you publish
 one, state both.
 
-## Configuration Choices That Impact Performance
+## Configuration choices that impact performance
 
-Several config values are not just feature toggles — they directly set the system's
+Several config values are not just feature toggles: they directly set the system's
 work rate, memory footprint, and back-pressure thresholds. The most important is the
 market-data throttle.
 
@@ -1925,13 +1925,13 @@ market-data throttle.
 | `market_data_gateway.replay_window_sec` · `post_trade_gateway.replay_retention_sec` | CALF / RALF | `30` · `86400` | Replay reach vs replay-buffer memory. |
 | `*.heartbeat_interval_sec` · `*.idle_timeout_sec` | all gateways | varies | Idle-traffic volume vs dead-peer detection latency. |
 | `*.max_commands_per_second` · `*.max_messages_per_second` · `api rate_limit` | ALF / BALF / API | `100` · `100` · `10` | Ingress throttles that protect the single-threaded engine from a runaway client. |
-| ZeroMQ high-water marks | `messaging/bus.py` and each consumer | PUSH `SNDHWM` 1000 (fail fast); recorder and gateway `RCVHWM` 100 000–300 000; PUB `SNDHWM` 20 000 per subscriber | Decide how large a burst a consumer survives before PUB drops for it. Constants in code, not configuration — see [Buffer sizes](015-message-architecture.md#buffer-sizes-and-why-they-are-what-they-are). |
+| ZeroMQ high-water marks | `messaging/bus.py` and each consumer | PUSH `SNDHWM` 1000 (fail fast); recorder and gateway `RCVHWM` 100 000–300 000; PUB `SNDHWM` 20 000 per subscriber | Decide how large a burst a consumer survives before PUB drops for it. Constants in code, not configuration; see [Buffer sizes](015-message-architecture.md#buffer-sizes-and-why-they-are-what-they-are). |
 
 Rule of thumb: to reduce load, **raise `snapshot_interval_sec`** first (it scales
 across every consumer at once); to reduce latency for a specific external consumer,
 tune that gateway's own knobs rather than the global throttle.
 
-## Tick And Time Representation
+## Tick and time representation
 
 - Internal prices are stored as integer ticks in core engine/model logic.
 - Internal timestamps are stored as integer nanoseconds (`time_ns`).
@@ -1946,11 +1946,11 @@ tune that gateway's own knobs rather than the global throttle.
 `now_ns()` (`models/clock.py`), which wraps `time.time_ns()` and enforces a
 **strictly increasing** sequence: if the raw clock returns a value less than or
 equal to the last one (a duplicate, or a backwards wall-clock step), `now_ns()`
-returns `last + 1` instead. Queue priority does not depend on it — the book
+returns `last + 1` instead. Queue priority does not depend on it (the book
 breaks ties at one price with its own `arrival_seq` counter, so a client-supplied
-or back-dated timestamp can never jump the queue — but every event timestamp
+or back-dated timestamp can never jump the queue), but every event timestamp
 the engine publishes does, and those must never go backwards. The guarantee is
 lock-protected for every caller, including the engine's single-threaded order
 loop: the lock's cost is small and is a deliberate trade-off, not one the hot
 path bypasses, because a wall-clock regression (an NTP step, for example) must
-never make event timestamps go backwards — see [Performance Optimizations](#single-timestamp-call-per-order-cached-nanosecond-clock).
+never make event timestamps go backwards; see [Performance Optimizations](#single-timestamp-call-per-order-cached-nanosecond-clock).

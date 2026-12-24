@@ -50,7 +50,7 @@ types:
       - { name: price, type: float, unit: display_price }
       - { name: quantity, type: int, unit: shares }
       - { name: ts_ns, type: int, unit: epoch_nanos, validate: { ge: 0 },
-          doc: "Epoch nanoseconds, carried through unscaled -- identical to
+          doc: "Epoch nanoseconds, carried through unscaled, identical to
                 the trade.executed print this row mirrors." }
 
 messages:

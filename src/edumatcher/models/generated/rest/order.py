@@ -295,7 +295,7 @@ class OrderDisplay(BaseModel):
     is_seed: bool
     """True when this order was created by config-driven startup seeding
     (market_maker_quotes / market_maker_combos in the engine config) rather than a
-    live gateway submission. Purely observational — nothing in the engine branches
+    live gateway submission. Purely observational: nothing in the engine branches
     on it; origin still governs routing. Lets a post-mortem tell a config
     bootstrap apart from real participant activity without depending on id-naming
     conventions. Absent on records written before this field existed.
@@ -308,22 +308,22 @@ class OrderDisplay(BaseModel):
 
 
 class PriceLevelOrder(BaseModel):
-    """One resting order as reported by order.price_level_orders — the same
-    projection as OrderDisplay (order_to_display_dict, including its ts_ns field —
-    see OrderDisplay's doc for why that one is not converted to display units the
-    way price/stop_price/trail_offset are), with one field added: gateway_id.
+    """One resting order as reported by order.price_level_orders: the same projection
+    as OrderDisplay (order_to_display_dict, including its ts_ns field; see
+    OrderDisplay's doc for why that one is not converted to display units the way
+    price/stop_price/trail_offset are), with one field added: gateway_id.
     OrderDisplay can leave gateway_id topic-only because an order.orders reply is
     always about a single, already-known gateway; a price_level_orders reply spans
     every gateway resting at a symbol/price, so each record must say whose order
     it is. The generator has no type-extension mechanism, so this duplicates
-    OrderDisplay's field list rather than referencing it — keep the two in sync by
+    OrderDisplay's field list rather than referencing it: keep the two in sync by
     hand if OrderDisplay's fields change.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
 
     gateway_id: str = Field(max_length=32)
-    """Owning gateway — the one piece of information OrderDisplay omits because its
+    """Owning gateway: the one piece of information OrderDisplay omits because its
     own topic already says it.
     """
     id: str = Field(max_length=64)
@@ -369,7 +369,7 @@ class PriceLevelOrder(BaseModel):
     is_seed: bool
     """True when this order was created by config-driven startup seeding
     (market_maker_quotes / market_maker_combos in the engine config) rather than a
-    live gateway submission. Purely observational — nothing in the engine branches
+    live gateway submission. Purely observational: nothing in the engine branches
     on it; origin still governs routing. Lets a post-mortem tell a config
     bootstrap apart from real participant activity without depending on id-naming
     conventions. Absent on records written before this field existed.
@@ -417,8 +417,8 @@ class ExecutionReport(BaseModel):
 
 class StopTriggered(BaseModel):
     """A stop, stop-limit or trailing stop of this session has fired. Sent before the
-    order's own execution reports, so a client knows why its stop traded -- the
-    FIX analogue is ExecType=L.
+    order's own execution reports, so a client knows why its stop traded: the FIX
+    analogue is ExecType=L.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -519,7 +519,7 @@ class OrderAck(BaseModel):
     """
     tick_decimals: int | None = Field(default=None, ge=0, le=9)
     """Decimal scale of the `*_ticks` prices in this message (1 tick =
-    10^-tick_decimals) -- the symbol's. Every message that carries a tick price
+    10^-tick_decimals), the symbol's. Every message that carries a tick price
     carries its scale, so a reader of one line, or of a window of the trail that
     begins long after the book snapshot that declared it, can turn it into money
     without guessing. Absent when the message carries no tick price.
@@ -659,7 +659,7 @@ class OrderCancelled(BaseModel):
     leg_index: int | None = Field(default=None)
     command_id: str | None = Field(default=None, max_length=64)
     """The admin/kill-switch command_id (see system.admin_action) that caused this
-    cancel, when one exists — lets a post-mortem join this event back to the exact
+    cancel, when one exists; lets a post-mortem join this event back to the exact
     command that triggered it. Null for a client-requested cancel and for engine-
     initiated cancels with no originating command (e.g. self-match prevention,
     insufficient liquidity, a quote leg cancelled because its sibling filled).
@@ -705,7 +705,7 @@ class OrderExpired(BaseModel):
 class OrderTriggered(BaseModel):
     """A stop, stop-limit or trailing stop has fired: the trade that reached its
     trigger, and what the order became. Published before the order's own fills, so
-    a client knows why its stop traded -- the FIX analogue is ExecType=L.
+    a client knows why its stop traded: the FIX analogue is ExecType=L.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -716,7 +716,7 @@ class OrderTriggered(BaseModel):
     """The order as it was armed."""
     tick_decimals: int | None = Field(default=None, ge=0, le=9)
     """Decimal scale of the `*_ticks` prices in this message (1 tick =
-    10^-tick_decimals) -- the symbol's. Every message that carries a tick price
+    10^-tick_decimals), the symbol's. Every message that carries a tick price
     carries its scale, so a reader of one line, or of a window of the trail that
     begins long after the book snapshot that declared it, can turn it into money
     without guessing. Absent when the message carries no tick price.
@@ -760,7 +760,7 @@ class EngineTrace(BaseModel):
     """ICEBERG_REFILL: the new visible slice. Unit: shares."""
     tick_decimals: int | None = Field(default=None, ge=0, le=9)
     """Decimal scale of the `*_ticks` prices in this message (1 tick =
-    10^-tick_decimals) -- the symbol's. Every message that carries a tick price
+    10^-tick_decimals), the symbol's. Every message that carries a tick price
     carries its scale, so a reader of one line, or of a window of the trail that
     begins long after the book snapshot that declared it, can turn it into money
     without guessing. Absent when the message carries no tick price.
@@ -780,7 +780,7 @@ class EngineTrace(BaseModel):
     surplus: int | None = Field(default=None, ge=0)
     """UNCROSS_PRICE: the unmatched quantity at that price. Unit: shares."""
     rule: EngineTraceRule | None = Field(default=None)
-    """UNCROSS_PRICE: what decided -- the most volume (one price had it), then the
+    """UNCROSS_PRICE: what decided; the most volume (one price had it), then the
     least surplus among those, then the lowest price; OVERRIDE when the price was
     imposed (closing backstop, ADMIN_MANUAL).
     """
@@ -804,9 +804,9 @@ class EngineTrace(BaseModel):
     (more than 0 on a blocked combo is what rejects it). Unit: shares.
     """
     outcome: EngineTraceOutcome | None = Field(default=None)
-    """AON_PREFLIGHT: the combo's outcome, the same on every leg -- every leg fills
-    in full and the legs match; a leg is short and the legs rest unmatched; or a
-    leg is short and one would trade now, so the combo fails at its first leg
+    """AON_PREFLIGHT: the combo's outcome, the same on every leg; every leg fills in
+    full and the legs match; a leg is short and the legs rest unmatched; or a leg
+    is short and one would trade now, so the combo fails at its first leg
     (INSUFFICIENT_LIQUIDITY). Halted symbols and phases without matching rest.
     """
     other_order_id: str | None = Field(default=None, max_length=64)
@@ -855,7 +855,7 @@ class OrderAmended(BaseModel):
     """
     tick_decimals: int | None = Field(default=None, ge=0, le=9)
     """Decimal scale of the `*_ticks` prices in this message (1 tick =
-    10^-tick_decimals) -- the symbol's. Every message that carries a tick price
+    10^-tick_decimals), the symbol's. Every message that carries a tick price
     carries its scale, so a reader of one line, or of a window of the trail that
     begins long after the book snapshot that declared it, can turn it into money
     without guessing. Absent when the message carries no tick price.
@@ -1086,8 +1086,8 @@ class PriceLevelOrdersRequest(BaseModel):
     model_config = ConfigDict(use_attribute_docstrings=True)
 
     gateway_id: str = Field(max_length=32)
-    """The ADMIN participant asking, and the reply's correlation key — not a filter
-    on whose orders come back.
+    """The ADMIN participant asking, and the reply's correlation key, not a filter on
+    whose orders come back.
     """
     symbol: str = Field(max_length=16)
     """Instrument to inspect."""
@@ -1100,7 +1100,7 @@ class PriceLevelOrdersRequest(BaseModel):
 
 class PriceLevelOrders(BaseModel):
     """Engine to ADMIN caller: per-order detail (not just the aggregate {price, qty,
-    count} book.* already carries) for every resting order matching the request —
+    count} book.* already carries) for every resting order matching the request:
     every gateway, ordered by price then by arrival_seq within a price level so
     time priority is visible. Empty, with rejected=true and a reason, when the
     requester is not an ADMIN participant, the symbol is unknown, or the price
@@ -1121,6 +1121,6 @@ class PriceLevelOrders(BaseModel):
     reason: str | None = Field(default=None, max_length=256)
     """Set only when rejected is true."""
     orders: list[PriceLevelOrder]
-    """Matching resting orders, ordered by price then arrival_seq — empty when
+    """Matching resting orders, ordered by price then arrival_seq; empty when
     rejected, or when nothing rests at the requested level.
     """

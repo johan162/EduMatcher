@@ -11,7 +11,7 @@ The complete database inventory, field metadata, and formal DDL are in the
 running each owner's schema initializer against a temporary database; the
 tables, columns, indexes, and views are not duplicated here.
 
-## Storage Behavior
+## Storage behavior
 
 The statistics store retains daily rollups. Raw event and snapshot retention is
 configurable through `pm-stats`; the default keeps all rows. Clearing trade
@@ -44,7 +44,7 @@ Index levels and some derived values are `REAL` values. Timestamps may be UTC
 ISO-8601 text or integer Unix nanoseconds; the generated reference shows each
 column's declared type, and the owning process defines its units.
 
-## Engine State Files (JSON)
+## Engine state files (JSON)
 
 The engine keeps its own state in small JSON files in the data directory,
 outside SQLite. Each is written with `atomic_write_text`: write a temporary file
@@ -56,18 +56,18 @@ leaves the previous version intact, never a truncated file.
 | `gtc_orders.json` | every 10 s while running, and at shutdown | at startup | every resting order (`TIF=GTC` and `TIF=DAY`) as `Order.to_dict()`, with its `arrival_seq`; restored in that order so queue priority survives. With sessions a DAY order ends at its session's close, or at the next day's `PRE_OPEN` if the engine missed it; without sessions one from an earlier calendar date is dropped at startup |
 | `gtc_combos.json` | with `gtc_orders.json` | at startup | live combo parents and the ids of their child legs |
 | `book_stats.json` | with `gtc_orders.json` | at startup | per symbol: last buy and sell price, previous close, each circuit breaker's reference window (`cb_window`) and any operator halt still in force |
-| `schedule_day.json` | with `gtc_orders.json`, once the scheduler has opened a day | at startup | `{"schedule_day": "YYYY-MM-DD"}` — the schedule day of the last scheduler-driven `PRE_OPEN`: the session the resting DAY orders belong to (X62) |
-| `engine_run_seq.json` | once, at every engine start | at every engine start | `{"run_seq": N}` — the engine-run number in every trade id (`{run_seq:06d}-{n:09d}`). A corrupt file stops the engine rather than risk reissuing trade ids |
+| `schedule_day.json` | with `gtc_orders.json`, once the scheduler has opened a day | at startup | `{"schedule_day": "YYYY-MM-DD"}`: the schedule day of the last scheduler-driven `PRE_OPEN`: the session the resting DAY orders belong to (X62) |
+| `engine_run_seq.json` | once, at every engine start | at every engine start | `{"run_seq": N}`: the engine-run number in every trade id (`{run_seq:06d}-{n:09d}`). A corrupt file stops the engine rather than risk reissuing trade ids |
 | `ref_data/engine_config.json` | by `pm-config-deploy` / `pm-setup` | by every process at startup | the compiled configuration, with a digest of its content; a process refuses to start against a copy edited by hand |
 
 If `gtc_orders.json` or `gtc_combos.json` cannot be parsed at startup, the
-engine first copies it aside as `<name>.corrupt-<UTC timestamp>` — its first
-checkpoint will overwrite the original seconds later — and names the copy in a
+engine first copies it aside as `<name>.corrupt-<UTC timestamp>` (its first
+checkpoint will overwrite the original seconds later) and names the copy in a
 CRITICAL log line. Each index's state and structural history are kept in the
 files its `indexes:` entry names (`state_file`, a JSON checkpoint, and
 `history_file`, append-only JSON lines); `pm-index-cli` can check both.
 
-## SQLite Files on Disk
+## SQLite files on disk
 
 `stats.db.lock` is a SQLite sidecar used only to hold the `pm-stats` writer
 lock; it contains no application tables. While a database is open in WAL mode,
@@ -79,7 +79,7 @@ Copying only the main database file while WAL writes are active can omit
 committed transactions. Confirm the effective path before inspecting or backing
 up a file.
 
-## Keeping the Schema Reference Current
+## Keeping the schema reference current
 
 The schema initializer used by a runtime owner is authoritative. After changing
 one, regenerate the reference and verify it:

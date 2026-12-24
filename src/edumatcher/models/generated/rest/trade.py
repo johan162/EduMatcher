@@ -61,7 +61,7 @@ class TradeExecuted(BaseModel):
     an uncross print where there is no true aggressor.
     """
     ts_ns: int = Field(ge=0)
-    """Match time in Unix epoch nanoseconds, exactly as the engine's clock read it --
+    """Match time in Unix epoch nanoseconds, exactly as the engine's clock read it,
     no scaling at publish time. The whole match batch shares one clock read, so
     trades printed in the same batch carry an identical value; `id` (run_seq +
     dense counter) is what orders them. Named `ts_ns` rather than `timestamp` so

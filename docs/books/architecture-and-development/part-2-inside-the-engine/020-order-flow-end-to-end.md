@@ -8,25 +8,25 @@
     - Every check the engine runs before an order can rest or trade, in the
       order it runs them, with the code that runs them
     - How the engine's `ACK` finds its way back to the *one* gateway that sent
-      the order — there is no per-connection routing table, just a topic
+      the order: there is no per-connection routing table, just a topic
       string
-    - What actually happens to the order inside `OrderBook.process()` —
-      resting, partial fill, full fill — with a worked numeric example
+    - What actually happens to the order inside `OrderBook.process()`
+      (resting, partial fill, full fill) with a worked numeric example
     - Exactly when a `TIF=DAY` order leaves the book: on a fill, on an
-      explicit cancel, on the scheduled session close — and, separately, what
+      explicit cancel, on the scheduled session close, and, separately, what
       happens (and does **not** happen) to it across a process restart
     - Where to look first when something about an order's fate is unclear
 
 !!! info "What is covered"
     This page walks one concrete case end to end: gateway `TRADER01` submits
     `NEW BUY 100 AAPL LIMIT @150.00` while the session is `CONTINUOUS`. Every
-    code snippet below is taken from the real files (line numbers omitted —
+    code snippet below is taken from the real files (line numbers omitted:
     they drift; the surrounding context does not). Nothing here is
     simplified into a lie; where a snippet is trimmed for length, the
     omission is marked and the full function is named so you can go read it.
 
 The goal is to make it boring. An exchange matching engine sounds like it
-should be full of clever tricks. It mostly is not — it is a long, explicit
+should be full of clever tricks. It mostly is not: it is a long, explicit
 checklist, run in a fixed order, each step small enough to hold in your head.
 The complexity is in the *number* of steps, not in any single one of them.
 
@@ -48,9 +48,9 @@ graph LR
     PUB -- "order.ack.TRADER01 / order.fill.TRADER01 / ..." --> SUB1
 ```
 
-- **PULL (`:5555`)** — every gateway process `connect()`s a PUSH socket to it
+- **PULL (`:5555`)**: every gateway process `connect()`s a PUSH socket to it
   and sends commands *in*. Many gateways, one engine, one-way traffic.
-- **PUB (`:5556`)** — the engine broadcasts *everything* it does. Every
+- **PUB (`:5556`)**: the engine broadcasts *everything* it does. Every
   gateway `connect()`s a SUB socket and filters, by topic prefix, for only
   the events addressed to the gateway ids it is currently serving.
 
@@ -69,7 +69,7 @@ def make_publisher(addr: str) -> "CausalPublisher":
     return CausalPublisher(SequencedPublisher(sock))
 ```
 
-A message is two frames of **content** — a topic string and a JSON payload —
+A message is two frames of **content** (a topic string and a JSON payload)
 followed by one **envelope** frame that describes the message rather than
 carries it:
 
@@ -98,7 +98,7 @@ def decode(frames: list[bytes]) -> tuple[str, dict[str, Any]]:
     return topic, payload
 ```
 
-Keep that shape in mind — `(topic, payload)` — it is the unit everything
+Keep that shape in mind: `(topic, payload)`; it is the unit everything
 below is built from. The envelope never changes it; `decode` reads frames 0
 and 1 and stops, so every consumer written before the envelope existed still
 works unmodified.
@@ -112,13 +112,13 @@ NEW|SYM=AAPL|SIDE=BUY|QTY=100|PRICE=150.00|TIF=DAY|TYPE=LIMIT
 ```
 
 Session state is `CONTINUOUS`. AAPL's book currently has no resting bids and
-one resting ask at 150.50 for 200 shares. This order does not cross — it
+one resting ask at 150.50 for 200 shares. This order does not cross: it
 will rest. [Handing the order to the book](#handing-the-order-to-the-book) below re-runs the same order at a price that *does*
 cross, to show a partial fill too.
 
 ## From keystroke to the engine's doorstep
 
-`pm-alf-gwy` parses the ALF text line, builds an `Order`, and pushes it —
+`pm-alf-gwy` parses the ALF text line, builds an `Order`, and pushes it:
 there is no engine-visible difference between an order that arrived over
 ALF, BALF, REST, or from `pm-alf-console` directly; they all end up as the
 same `order.new` PULL message.
@@ -142,12 +142,12 @@ Two things worth pausing on:
 
 - **`gateway_id` comes from the session, not from the wire fields.** A
   client cannot claim to be a different gateway than the one it
-  authenticated as — `_require_gw(session)` raises if the session never
-  completed `HELLO`. This is the fact the ACK routing in [The ACK — sent before the book ever sees the order](#the-ack-sent-before-the-book-ever-sees-the-order) depends
+  authenticated as: `_require_gw(session)` raises if the session never
+  completed `HELLO`. This is the fact the ACK routing in [The ACK: sent before the book ever sees the order](#the-ack-sent-before-the-book-ever-sees-the-order) depends
   on.
 - **Price is already converted to ticks** (`self._ticks(...)`) before the
   order ever leaves the gateway process. The engine never does float
-  arithmetic on a price — see `docs-design/EduMatcher-Requirements.md`
+  arithmetic on a price; see `docs-design/EduMatcher-Requirements.md`
   section 15.2 if you want the full story on ticks vs. display money.
 
 `_send_to_engine` is a thin wrapper around the PUSH socket:
@@ -160,14 +160,14 @@ def _send_to_engine(self, frames: list[bytes], ...) -> None:
 
 **This send is where the causal chain begins.** `make_pusher` returns a
 `CausalPusher`, which appends an envelope frame carrying a fresh `msg_id`
-(a ULID), no `causation_id` — nothing on the bus caused this, the trader
-typed it — and a `correlation_id` equal to its own `msg_id`. Everything the
+(a ULID), no `causation_id` (nothing on the bus caused this, the trader
+typed it) and a `correlation_id` equal to its own `msg_id`. Everything the
 engine publishes in response will cite that id and carry that chain, which
 is what makes "show me everything this submission caused" a lookup rather
 than a reconstruction. The gateway code above does not mention any of it:
 wrapping the socket is what stops every client process having to
 remember. See `models/envelope.py` and
-[Architecture — Causal envelope](../part-1-architecture/010-architecture-overview.md#causal-envelope).
+[Architecture: Causal envelope](../part-1-architecture/010-architecture-overview.md#causal-envelope).
 
 ```mermaid
 sequenceDiagram
@@ -205,21 +205,21 @@ while self._running:
 ```
 
 `_echo_command` re-publishes the command onto the PUB socket before it is
-handled, so the audit trail holds the request ahead of its ACK — and holds it
+handled, so the audit trail holds the request ahead of its ACK, and holds it
 even if the engine dies while handling it. A read query (a `*_request` topic)
 is not echoed, so its reply is not attributed to it: a reply citing a message
 nobody recorded would look exactly like one whose cause was lost.
 
 The `set_cause`/`clear_cause` pair is the entire causality mechanism on the
-engine side. While a cause is set, **everything** published — the ACK, the fills,
-the trade print, a cascade of OCO cancels — is attributed to this message
+engine side. While a cause is set, **everything** published (the ACK, the fills,
+the trade print, a cascade of OCO cancels) is attributed to this message
 and inherits its chain, without a single publish site knowing. Three things
 about that are worth understanding rather than skimming:
 
 - **`decode()` still reads only frames 0 and 1.** The envelope rides behind
   them, so nothing downstream of the payload changed.
 - **The `finally` is load-bearing.** If a handler raises, the cause must be
-  cleared anyway — otherwise `_run_maintenance()` below, which has no
+  cleared anyway: otherwise `_run_maintenance()` below, which has no
   external cause at all, would publish scheduler ticks and circuit-breaker
   trips attributed to an order that had already failed.
 - **This is safe only because the loop is single-threaded.** Exactly one
@@ -232,7 +232,7 @@ it declares `causation_id = null`, which is the engine positively stating
 that it decided this by itself.
 
 `_dispatch_pull_message` is a plain `if/elif` chain from topic string to
-handler method — no registry, no magic, just a long ladder:
+handler method: no registry, no magic, just a long ladder:
 
 ```python
 # engine/main.py — _dispatch_pull_message (trimmed)
@@ -256,7 +256,7 @@ except Exception as exc:
 The `try/except` around the whole ladder is deliberate: one malformed or
 unexpected payload must never take the process down, and it must never
 leave the submitting gateway simply waiting forever for an ACK that will
-never come — `_reject_after_error` sends a `REJECTED` with
+never come; `_reject_after_error` sends a `REJECTED` with
 `code=INTERNAL_ERROR` so the caller's wait always terminates in *something*.
 
 Our message matches `TOPIC_ORDER_NEW`, so `_handle_new_order(payload)` runs
@@ -300,7 +300,7 @@ flowchart TD
 
 The code, one gate at a time:
 
-**Gate 1 — gateway connected and allowed.**
+**Gate 1: gateway connected and allowed.**
 
 ```python
 ok, reason = self._gateway_status(order.gateway_id)
@@ -310,7 +310,7 @@ if not ok:
     return
 ```
 
-**Gate 2 — symbol allowlist.**
+**Gate 2: symbol allowlist.**
 
 ```python
 if self._allowed_symbols and order.symbol not in self._allowed_symbols:
@@ -319,7 +319,7 @@ if self._allowed_symbols and order.symbol not in self._allowed_symbols:
     return
 ```
 
-**Gate 3 — boundary validation**, all in one place
+**Gate 3: boundary validation**, all in one place
 (`_validate_new_order`), run *before* any ACK so a malformed order never
 reaches the book:
 
@@ -346,10 +346,10 @@ and `trail_offset` each order type needs, may carry, or must not carry. The
 engine applies it again as the backstop for every transport, to OCO and combo
 legs too, so a mistake gets the same `reject_code` however it arrives.
 
-Our order is `LIMIT`, `quantity=100`, `price=15000` ticks — every check
+Our order is `LIMIT`, `quantity=100`, `price=15000` ticks: every check
 here passes.
 
-**Gate 4 — session gating.**
+**Gate 4: session gating.**
 
 ```python
 if self._sessions_enabled and not accepts_orders(self._session_state):
@@ -359,22 +359,22 @@ if self._sessions_enabled and not accepts_orders(self._session_state):
 
 Session is `CONTINUOUS`, which `accepts_orders()` allows.
 
-**Gate 5 — ATO/ATC window.** `TIF=DAY` skips both of these gates outright
+**Gate 5: ATO/ATC window.** `TIF=DAY` skips both of these gates outright
 (they only fire for `TIF=ATO` outside `OPENING_AUCTION` and `TIF=ATC`
 outside `CLOSING_AUCTION`).
 
-**Gate 6 — halt check.** AAPL is not halted, so this falls straight
+**Gate 6: halt check.** AAPL is not halted, so this falls straight
 through.
 
-**Gate 7 — price collar.** If a collar is configured for AAPL,
+**Gate 7: price collar.** If a collar is configured for AAPL,
 `validate_collar` compares 150.00 against the reference price and the
 configured band. Assume it passes.
 
-**Gate 8 — no-match-phase rejection.** Only bites `MARKET`/`FOK`/`IOC`
+**Gate 8: no-match-phase rejection.** Only bites `MARKET`/`FOK`/`IOC`
 orders when `do_match` is `False` (auction phase or halted symbol forcing
 LIMIT-only resting). Our order is `LIMIT`, so this is a no-op either way.
 
-**Gate 9 — a trailing stop needs something to trail.** A `TRAILING_STOP` with
+**Gate 9: a trailing stop needs something to trail.** A `TRAILING_STOP` with
 no explicit stop price, on a symbol that has not traded yet, is refused with
 `MISSING_FIELD`. Not our case.
 
@@ -384,7 +384,7 @@ even build an `Order` is refused with `MALFORMED_MESSAGE`.
 
 Every gate passed. The order is now **accepted**.
 
-## The ACK — sent before the book ever sees the order
+## The ACK: sent before the book ever sees the order
 
 This is the detail most people expect to be complicated and is not: the ACK
 is built and published *before* `book.process()` runs at all (for every
@@ -416,7 +416,7 @@ self.pub_sock.send_multipart([
 ```
 
 **How does the engine know which gateway to answer?** It doesn't look
-anything up — `order.gateway_id` is already `"TRADER01"`, carried in the
+anything up; `order.gateway_id` is already `"TRADER01"`, carried in the
 payload since [From keystroke to the engine's doorstep](#from-keystroke-to-the-engines-doorstep) (`self._require_gw(session)`), and it becomes half
 of the outbound *topic string*: `order.ack.TRADER01`. There is no
 per-connection socket or address to remember on the engine side at all.
@@ -425,7 +425,7 @@ per-connection socket or address to remember on the engine side at all.
 *not* contain: anything about correlation. The `send_multipart` call goes
 through the `CausalPublisher` wrapper, which stamps `causation_id` = the
 submitting message's `msg_id` from the cause [The engine's front door](#the-engines-front-door) set. So the ACK
-answers a specific *message*, not merely a gateway — which matters the
+answers a specific *message*, not merely a gateway, which matters the
 moment a trader has two orders in flight and both acks route to the same
 topic. Before the envelope this had to be inferred by matching `order_id`
 between the submission and the ack; now the engine states it.
@@ -448,7 +448,7 @@ When `TRADER01` authenticates, `pm-alf-gwy` calls `SUBSCRIBE` on exactly
 those topic strings. The engine's PUB socket broadcasts to *every* gateway
 process indiscriminately; each one's SUB socket silently drops anything that
 does not match one of its subscribed prefixes. `MM01`'s gateway process
-never even receives `order.ack.TRADER01` — ZeroMQ filters it at the network
+never even receives `order.ack.TRADER01`: ZeroMQ filters it at the network
 layer before it reaches Python.
 
 ```mermaid
@@ -526,15 +526,15 @@ while aggressor.remaining_qty > 0 and opposite_heap:
 That's the entire matching algorithm for a LIMIT order: **peek, compare
 price, fill the smaller of the two remaining quantities, repeat.** No
 special cases beyond price-time priority (best price first, then arrival
-order at a tied price — see the heap key in `_rest` below) and self-match
-prevention (skipped here for brevity — see
+order at a tied price; see the heap key in `_rest` below) and self-match
+prevention (skipped here for brevity; see
 [The First Match](../part-1-architecture/020-guided-tour.md#the-first-match-how-two-orders-become-a-trade)
 for the full sweep including SMP).
 
-### Outcome 1 — the order rests (our scenario)
+### Outcome 1: the order rests (our scenario)
 
 AAPL's best ask is 150.50; our bid is 150.00. `150.50 > 150.00`, so the very
-first price check in `_sweep` breaks the loop immediately — nothing trades.
+first price check in `_sweep` breaks the loop immediately: nothing trades.
 Back in `_match_limit`, `order.remaining_qty` is still 100, so it rests:
 
 ```python
@@ -561,13 +561,13 @@ That's the whole "resting order" concept: a heap entry keyed
 first), plus two dict lookups (`_order_index`, `_entry_index`) so a later
 `CANCEL`/`AMEND` can find it in O(1) instead of scanning a heap.
 
-`book.process` returns `trades=[]`, `events=[]` — nothing to publish. The
+`book.process` returns `trades=[]`, `events=[]`: nothing to publish. The
 book is now dirty (marked via `self._mark_dirty(order.symbol)`) and will
 appear in the next throttled `book.AAPL` snapshot.
 
-### Outcome 2 — a crossing order (worked example)
+### Outcome 2: a crossing order (worked example)
 
-Suppose instead `TRADER01` had bid **150.50 for 50 shares** — at or above
+Suppose instead `TRADER01` had bid **150.50 for 50 shares**, at or above
 the resting ask. `_sweep`'s price check now passes (`150.50` is not
 `> 150.50`), so it fills:
 
@@ -576,11 +576,11 @@ fill_qty = min(50, 200) = 50
 _apply_fill(aggressor=bid, resting=ask@150.50, fill_qty=50, price=150.50, ...)
 ```
 
-`_apply_fill` (not reproduced in full — see `order_book.py`) does three
+`_apply_fill` (not reproduced in full; see `order_book.py`) does three
 things: creates a `Trade`, decrements both orders' `remaining_qty`, and sets
 each order's `status` (`FILLED` if `remaining_qty` hits zero, `PARTIAL`
-otherwise). The aggressor's `remaining_qty` is now 0 — the loop exits
-because `aggressor.remaining_qty > 0` is false — and since it is not
+otherwise). The aggressor's `remaining_qty` is now 0 (the loop exits
+because `aggressor.remaining_qty > 0` is false), and since it is not
 `> 0`, `_match_limit` does **not** rest it. The resting ask had 200 shares
 and is now down to 150, still resting with `status=PARTIAL`.
 
@@ -599,19 +599,19 @@ sequenceDiagram
 ```
 
 `trades` now has one `Trade`, `events` has both `Order` objects (the filled
-aggressor and the partially-filled resting order) — [Publishing what happened](#publishing-what-happened) covers what
+aggressor and the partially-filled resting order): [Publishing what happened](#publishing-what-happened) covers what
 happens to them next.
 
 ## Publishing what happened
 
 Back in `_handle_new_order`, `trades` and `events` (every order whose status
 just changed) go to `_publish_dispatch`. Every path that matches calls the
-same method -- a quote, a combo child, an OCO leg, an amend that crosses, an
-auction uncross -- so what a participant is told cannot depend on how the
+same method (a quote, a combo child, an OCO leg, an amend that crosses, an
+auction uncross), so what a participant is told cannot depend on how the
 order that hit them arrived. The important subtlety is deduplication: a
 single aggressive order that sweeps several price levels appears **once per
 level** in `events`, each occurrence carrying the same order object with its
-*final*, cumulative state — so a naive loop would publish the same fill
+*final*, cumulative state, so a naive loop would publish the same fill
 several times with the wrong quantity split. Each order is handled once:
 
 ```python
@@ -636,12 +636,12 @@ for trade in trades:
 ```
 
 **`fill_qty` is "matched in this dispatch," not `evt.quantity - evt.remaining_qty`.**
-The obvious formula is the order's *cumulative* fill since it first rested — correct
+The obvious formula is the order's *cumulative* fill since it first rested: correct
 only the first time an order fills, and silently wrong (reporting the running total
 again) the second time a resting order is hit. `order.fill.fill_qty` is specified as
 quantity matched in *this* event, not cumulatively (`spec/messages/order.yaml`), so
 `_executions(trades)` builds the per-order increment directly from this
-dispatch's own `trades` list instead — the sum of every trade in `trades` that named
+dispatch's own `trades` list instead: the sum of every trade in `trades` that named
 this order as either side. This needs no "before" state and is correct for a first
 fill, a second hit on a still-resting order, and everything in between.
 
@@ -651,11 +651,11 @@ position ledgers (`_update_position`), feeds the drop-copy relay if one is
 attached, and checks whether this print should trip a circuit breaker. This
 is the *only* place any of those four things happen, regardless of whether
 the trade came from a plain NEW order, a quote leg, a combo child, an OCO
-leg, or an auction uncross — one path, four side effects, always in that
+leg, or an auction uncross: one path, four side effects, always in that
 order.
 
-Every one of those messages — the ACK from [The ACK — sent before the book ever sees the order](#the-ack-sent-before-the-book-ever-sees-the-order), each `order.fill`,
-the `trade.executed` print, the drop-copy relay — carries the same
+Every one of those messages, the ACK from [The ACK: sent before the book ever sees the order](#the-ack-sent-before-the-book-ever-sees-the-order), each `order.fill`,
+the `trade.executed` print, the drop-copy relay, carries the same
 `correlation_id`, because all of them are published inside the dispatch
 window [The engine's front door](#the-engines-front-door) opened. One aggressive order that sweeps four price levels
 produces a dozen messages across five topics and two gateways, and they are
@@ -664,14 +664,14 @@ attributing at the socket rather than at the publish site: the fan-out did
 not have to thread anything through to get it.
 
 Note also what this does *not* claim. The counterparty's `order.fill` is
-caused by **our** submission, and says so — the resting order's own
+caused by **our** submission, and says so: the resting order's own
 submission, minutes earlier, is a different chain. Causality here means
 "this message exists because that one was processed", not "these belong to
 the same trader".
 
 If nothing filled (our resting-order scenario, Outcome 1), `events` and
-`trades` are both empty — the loop above simply does nothing, and the
-resting order's only trace on the wire so far is the ACK from [The ACK — sent before the book ever sees the order](#the-ack-sent-before-the-book-ever-sees-the-order).
+`trades` are both empty: the loop above simply does nothing, and the
+resting order's only trace on the wire so far is the ACK from [The ACK: sent before the book ever sees the order](#the-ack-sent-before-the-book-ever-sees-the-order).
 
 ## TIF and the lifetime of a resting order
 
@@ -698,12 +698,12 @@ stateDiagram-v2
 There are exactly four ways a `TIF=DAY` order stops resting. Two are the
 same for every TIF; two are DAY-specific.
 
-**1 & 2 — fill and explicit cancel.** Nothing DAY-specific here: a fill
+**1 & 2: fill and explicit cancel.** Nothing DAY-specific here: a fill
 happens the moment a crossing order sweeps it (Outcome 2 above); a cancel happens
 the moment the owning gateway sends `CANCEL` (`Engine._handle_cancel`). Both
 apply identically to `GTC`.
 
-**3 — the end of the trading day**, *if and only if* `sessions_enabled` is
+**3: the end of the trading day**, *if and only if* `sessions_enabled` is
 `true`: the transition to `CLOSED`, or, when the engine was down over that
 close, the next day's `PRE_OPEN` (X62):
 
@@ -738,14 +738,14 @@ def _expire_tif(self, tif: TIF) -> None:
 
 This is the *only* code path that ever publishes `order.expired` for a
 `TIF=DAY` order. If `sessions_enabled` is `false` (many training/demo
-configs run this way), **this path never runs at all** — nothing in the
+configs run this way), **this path never runs at all**: nothing in the
 engine ever expires a DAY order on a clock. It rests exactly as long as a
 `GTC` order would, until something else removes it.
 
-**4 — a stale restart with sessions disabled**, which is a completely
+**4: a stale restart with sessions disabled**, which is a completely
 different mechanism and does *not* publish anything.
 
-### What happens at shutdown — and it is *not* removal
+### What happens at shutdown: and it is *not* removal
 
 ```python
 # engine/main.py — _shutdown (trimmed)
@@ -768,11 +768,11 @@ atomic_write_text(path, json.dumps(gtc, indent=2))   # temp file, fsync, rename
 ```
 
 **A `TIF=DAY` order is persisted to `data/gtc_orders.json` on shutdown,
-exactly like a `GTC` order.** Nothing is expired, nothing is discarded — a
+exactly like a `GTC` order.** Nothing is expired, nothing is discarded: a
 clean shutdown (SIGINT/SIGTERM) and a crash both leave the file in this
 state (a crash loses at most `_PERSIST_INTERVAL_SEC` = 10 seconds of changes,
 via the periodic `_flush_persistence` checkpoint that runs the same
-save on every maintenance tick — see `_run_maintenance`). **A process exit
+save on every maintenance tick; see `_run_maintenance`). **A process exit
 is not a day boundary.**
 
 ### What happens at the next startup
@@ -797,20 +797,20 @@ for order in orders:                                  # loaded from the JSON fil
 ```
 
 The check is a calendar-date comparison, in the exchange's session timezone,
-against the order's original `ts_ns`, evaluated **once, at process startup** — not continuously, not
+against the order's original `ts_ns`, evaluated **once, at process startup**, not continuously, not
 at midnight. Two consequences follow directly from that:
 
 - If the engine is restarted several times *within* the same calendar day, a
-  `TIF=DAY` order survives every restart unchanged — the date comparison
+  `TIF=DAY` order survives every restart unchanged: the date comparison
   keeps passing.
 - If the engine simply never restarts, a `TIF=DAY` order with
-  `sessions_enabled=false` never expires at all, ever — there is no
+  `sessions_enabled=false` never expires at all, ever: there is no
   wall-clock timer for it, only the two checks above (session-close, or a
   restart after the date has rolled over).
 
 And critically: **a stale order discarded here never generates an
 `order.expired` message.** By the time this code runs, the PUB socket may
-not even have a single subscriber yet — the order is simply absent from the
+not even have a single subscriber yet: the order is simply absent from the
 book that gets rebuilt, and absent from the file the next time it is
 re-saved. A gateway reconnecting after a multi-day outage learns about the
 loss only by *absence*: it is not in the `ORDERS` snapshot it requests on
@@ -821,12 +821,12 @@ will ever arrive.
 
 | Trigger | Applies to | Publishes `order.expired`? | Where in the code |
 |---|---|---|---|
-| Fill (full or partial) | any TIF | no — `order.fill` instead | `OrderBook._apply_fill` |
-| Explicit `CANCEL` | any TIF | no — `order.cancelled` instead | `Engine._handle_cancel` |
+| Fill (full or partial) | any TIF | no: `order.fill` instead | `OrderBook._apply_fill` |
+| Explicit `CANCEL` | any TIF | no: `order.cancelled` instead | `Engine._handle_cancel` |
 | Session → `CLOSED` | `TIF=DAY` (and `ATO`/`ATC` at their own phase boundaries) | **yes** | `Engine._expire_tif`, called from `_handle_session_transition` |
-| Process shutdown (clean or crash) | none — it is persisted, not removed | no | `Engine._shutdown` / `_flush_persistence` |
+| Process shutdown (clean or crash) | none: it is persisted, not removed | no | `Engine._shutdown` / `_flush_persistence` |
 | Next day's `PRE_OPEN` after a close the engine missed (sessions enabled) | `TIF=DAY` only | **yes** | `Engine._expire_tif`, called from `_handle_session_transition` |
-| Process restart, order's date has passed (sessions disabled) | `TIF=DAY` only | no — silently dropped | `Engine._restore_gtc` |
+| Process restart, order's date has passed (sessions disabled) | `TIF=DAY` only | no: silently dropped | `Engine._restore_gtc` |
 
 ## Debugging cheat-sheet
 
@@ -835,15 +835,15 @@ look, roughly in the order you should look at them:
 
 | Question | Where to look |
 |---|---|
-| Was the order rejected, and why? | The `REJECT_CODE`/`reason` on the `ACK` — every reject in [The gauntlet: every check, in order](#the-gauntlet-every-check-in-order) goes through `Engine._reject`, which always sets both |
+| Was the order rejected, and why? | The `REJECT_CODE`/`reason` on the `ACK`; every reject in [The gauntlet: every check, in order](#the-gauntlet-every-check-in-order) goes through `Engine._reject`, which always sets both |
 | Did the engine even see it? | Engine log at `INFO`: `NEW {id} {symbol} {side} ...` is logged right before `book.process` in `_handle_new_order` |
 | Did it fill, partially or fully? | `order.fill.{gateway_id}` on the wire; `trade.executed` for the public tape; engine log `TRADE {id} {symbol} qty=... @...` |
-| Is it still resting? | `ORDERS` (ALF) / `order.orders_request` — walks `book.resting_orders()` directly, so it can never disagree with the book |
+| Is it still resting? | `ORDERS` (ALF) / `order.orders_request`: walks `book.resting_orders()` directly, so it can never disagree with the book |
 | Did it expire, and when? | `order.expired.{gateway_id}`; only ever sent from `_expire_tif`: at the transition to `CLOSED`, or at the next day's `PRE_OPEN` after a missed close |
-| Did I lose it across a restart? | With sessions disabled, check the engine's startup log for `Discarding stale TIF=DAY order ...` — if you see it, that order is gone and nothing else will tell you |
-| Is a handler silently swallowing exceptions? | It cannot — every branch of `_dispatch_pull_message` is wrapped, and any exception increments `self._error_count` and logs at `ERROR` with the topic name |
-| Fine-grained counters for a whole class of rejects | `self._debug_counts` (`new_order_reject_gateway`, `_reject_symbol`, `_reject_validation`, `_reject_session`, `_reject_halt`, `_reject_collar`, `_reject_no_match_phase`, ...) — logged as one summary line every 5 seconds at `DEBUG` via `_flush_debug_summary` |
-| **What did this one submission cause?** | Grep the audit log for its `chain=` id — every descendant carries it. This replaces walking `order_id` → `trade_ids` → counterparty `order_id` by hand |
+| Did I lose it across a restart? | With sessions disabled, check the engine's startup log for `Discarding stale TIF=DAY order ...`; if you see it, that order is gone and nothing else will tell you |
+| Is a handler silently swallowing exceptions? | It cannot: every branch of `_dispatch_pull_message` is wrapped, and any exception increments `self._error_count` and logs at `ERROR` with the topic name |
+| Fine-grained counters for a whole class of rejects | `self._debug_counts` (`new_order_reject_gateway`, `_reject_symbol`, `_reject_validation`, `_reject_session`, `_reject_halt`, `_reject_collar`, `_reject_no_match_phase`, ...): logged as one summary line every 5 seconds at `DEBUG` via `_flush_debug_summary` |
+| **What did this one submission cause?** | Grep the audit log for its `chain=` id: every descendant carries it. This replaces walking `order_id` → `trade_ids` → counterparty `order_id` by hand |
 | **Why was this message published at all?** | Its `cause=` id names the message that caused it. Grep for that `msg=` to find it. A *missing* `cause=` is an answer too: the engine decided it alone |
 | Did the bus drop anything? | `seq=` in the audit line is dense **per topic**, so a jump means messages were lost on that topic. PUB/SUB drops silently once a subscriber falls behind; this is the only thing that reveals it |
 
@@ -863,7 +863,7 @@ grep 'chain=01ARZ3NDEKTSV4RRFFQ69G5FAV' data/audit.log
 
 The lines come back in audit-receipt order. For true publication order, sort
 by the `msg=` id: ULIDs are minted in publish order, so lexicographic order
-is the order the engine did things — across all topics, not just one.
+is the order the engine did things, across all topics, not just one.
 
 ## The whole thing, end to end
 
@@ -899,13 +899,13 @@ sequenceDiagram
 Note the last message. The expiry is **not** in the order's chain: hours
 after the submission, a session transition removed the order, and nothing the
 trader sent caused it. Its `cause` is the scheduler's `session.transition`
-command — the message whose handling produced it — and it belongs to that
+command (the message whose handling produced it), and it belongs to that
 command's chain, together with the `session.state` broadcast and every other
 expiry of that close. That is the honest record: attributing the expiry to the
 original submission would make an automatic venue action look like a
 consequence of something the trader did.
 
 Every arrow in that diagram is a function call or a ZMQ message you can grep
-for by name. The messages are two frames of content — topic and payload —
+for by name. The messages are two frames of content, topic and payload,
 plus the envelope frame behind them (`[topic, payload, seq|eseq|envelope]` on
 PUB, `[topic, payload, envelope]` on PUSH). There is no step in between.

@@ -262,7 +262,7 @@ _KILL_SWITCH_ACK_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "list",
         "unit": None,
         "required": False,
-        "doc": 'AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote\'s own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list\'s key even when present.',
+        "doc": 'AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote\'s own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list\'s key even when present.',
     },
     {
         "name": "command_id",
@@ -479,7 +479,7 @@ _KILL_SWITCH_GATEWAY_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "bool",
         "unit": None,
         "required": False,
-        "doc": "Cancel only the target's quotes, leaving its other resting orders. With `symbol`, this is an admin pulling one market maker's quote on one instrument -- through this ADMIN message rather than by sending the participant's own quote.cancel, which would put the target's name on the audit trail and fail while it is disconnected.",
+        "doc": "Cancel only the target's quotes, leaving its other resting orders. With `symbol`, this is an admin pulling one market maker's quote on one instrument, through this ADMIN message rather than by sending the participant's own quote.cancel, which would put the target's name on the audit trail and fail while it is disconnected.",
     },
     {
         "name": "note",
@@ -736,7 +736,7 @@ _KILL_SWITCH_GATEWAY_ACK_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "list",
         "unit": None,
         "required": False,
-        "doc": 'AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote\'s own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list\'s key even when present.',
+        "doc": 'AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote\'s own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list\'s key even when present.',
     },
     {
         "name": "command_id",
@@ -993,8 +993,8 @@ class GatewayKick:
     The ADMIN counterpart of system.gateway_disconnect, which names only the gateway it
     ends and so cannot say who asked: sent on another participant's behalf it reached
     the audit trail as that participant's own logout, and an unknown id was ignored
-    without an answer (L044). Here `gateway_id` is the ADMIN making the request -- role
-    and connection are checked against it, and the ack is addressed to it -- and
+    without an answer (L044). Here `gateway_id` is the ADMIN making the request (role
+    and connection are checked against it, and the ack is addressed to it) and
     `target_gateway_id` is the session that is ended. The broadcast system.gateway_bye
     names the ADMIN in its `reason`.
     """
@@ -1537,7 +1537,7 @@ _KILL_SWITCH_GLOBAL_ACK_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "list",
         "unit": None,
         "required": False,
-        "doc": 'AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote\'s own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list\'s key even when present.',
+        "doc": 'AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote\'s own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list\'s key even when present.',
     },
     {
         "name": "affected_gateways",
@@ -1552,7 +1552,7 @@ _KILL_SWITCH_GLOBAL_ACK_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "list",
         "unit": None,
         "required": False,
-        "doc": "AR-0.5: the gateway ids counted in affected_gateways — every gateway that had at least one order or quote leg cancelled by this sweep.",
+        "doc": "AR-0.5: the gateway ids counted in affected_gateways: every gateway that had at least one order or quote leg cancelled by this sweep.",
     },
     {
         "name": "command_id",
@@ -1779,7 +1779,7 @@ _BAND_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "int",
         "unit": "dimensionless",
         "required": False,
-        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals) -- the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing.",
+        "doc": "Decimal scale of the `*_ticks` prices in this message (1 tick = 10^-tick_decimals), the symbol's. Every message that carries a tick price carries its scale, so a reader of one line can turn it into money without guessing.",
         "constraints": {"ge": 0, "le": 9},
     },
     {
@@ -2225,7 +2225,7 @@ _SYMBOL_HALT_ACK_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "list",
         "unit": None,
         "required": False,
-        "doc": 'AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote\'s own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list\'s key even when present.',
+        "doc": 'AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote\'s own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list\'s key even when present.',
     },
     {
         "name": "command_id",
@@ -3003,7 +3003,7 @@ _CANCEL_SYMBOL_ACK_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "list",
         "unit": None,
         "required": False,
-        "doc": 'AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote\'s own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list\'s key even when present.',
+        "doc": 'AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote\'s own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list\'s key even when present.',
     },
     {
         "name": "command_id",
@@ -3908,7 +3908,7 @@ _CIRCUIT_BREAKER_HALT_ALL_ACK_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "list",
         "unit": None,
         "required": False,
-        "doc": 'AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects — a quote\'s own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list\'s key even when present.',
+        "doc": 'AR-0.5: the order ids counted in cancelled_quotes. Named "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes has always counted cancelled quote LEGS, each an independent Order with its own order_id, not quote objects: a quote\'s own quote_id is client-supplied and optional (see quote.yaml), so it cannot serve as this list\'s key even when present.',
     },
 )
 

@@ -77,7 +77,7 @@ class SymbolInfo(BaseModel):
     """
     enforce_mm_obligation: bool | None = Field(default=None)
     """Whether this caller carries a market-making obligation on this instrument.
-    Absent when the caller is not a configured gateway -- regime 3 rather than
+    Absent when the caller is not a configured gateway: regime 3 rather than
     `false`, because "no obligation configured" and "obligation explicitly
     disabled" are different answers and the console renders them differently.
     """
@@ -144,7 +144,7 @@ class OrderLimits(BaseModel):
     max_order_value: float | None = Field(default=None, gt=0)
     """Largest notional (`quantity * price`) a single order may carry. Absent when no
     cap is configured, and never evaluated for an order that carries no price on
-    the wire -- MARKET and IOC -- which the collar's price bands already skip for
+    the wire (MARKET and stops), which the collar's price bands already skip for
     the same reason. Unit: money.
     """
 
@@ -162,7 +162,7 @@ class CircuitBreakerLevel(BaseModel):
     """Unit: percent."""
     halt_duration_ns: int | None = Field(ge=0)
     """How long a halt at this rung lasts; null for a rung that halts for the rest of
-    the day. A duration, not an instant -- the distinction `epoch_nanos` could not
+    the day. A duration, not an instant: the distinction `epoch_nanos` could not
     make, and the reason the unit registry gained `duration_nanos` in this phase.
     See design section 28.7. Unit: duration_nanos.
     """
@@ -179,8 +179,8 @@ class SymbolCircuitBreaker(BaseModel):
 
 
 class CheckpointOrder(BaseModel):
-    """One order as a book checkpoint holds it: enough to rebuild the book exactly --
-    its place in the queue, hidden iceberg quantity, its stop and trailing
+    """One order as a book checkpoint holds it: enough to rebuild the book exactly,
+    with its place in the queue, hidden iceberg quantity, its stop and trailing
     triggers, and the links to its quote, OCO pair or combo.
     """
 
@@ -248,10 +248,10 @@ class ReferenceSymbol(BaseModel):
     `risk.levels`. Absent on a symbol with no level configured.
     """
     collar: Collar | None = Field(default=None)
-    """Both bands or neither -- section 16.2's combination."""
+    """Both bands or neither, section 16.2's combination."""
     order_limits: OrderLimits | None = Field(default=None)
     """The symbol's order-size and notional caps. Configured per symbol and nowhere
-    else -- there is no level or global default -- so an absent cap is one that is
+    else (there is no level or global default), so an absent cap is one that is
     not enforced.
     """
     circuit_breaker: SymbolCircuitBreaker | None = Field(default=None)
@@ -267,7 +267,7 @@ class RiskLevel(BaseModel):
     name: str = Field(max_length=32)
     collar: Collar | None = Field(default=None)
     """The level's default bands, which a symbol may override. Absent when the level
-    configures none -- previously an empty `collar` object, which said the same
+    configures none: previously an empty `collar` object, which said the same
     thing in more bytes.
     """
 
@@ -285,12 +285,12 @@ class ReferenceRisk(BaseModel):
 class SessionTimes(BaseModel):
     """The trading day's clock, as five wall-clock times. Carried by
     `system.session_schedule` and, nested inside `ReferenceSchedule`, by
-    `system.reference` -- one shape declared once rather than two declarations
-    that can drift apart. The values are strings because that is what the config
-    file holds and what every consumer renders. Individually nullable at the wire
-    level for structural uniformity, though in practice all five are always
-    populated together: `config_loader` rejects a `schedule:` day block that
-    defines some of the five keys but not all.
+    `system.reference`: one shape declared once rather than two declarations that
+    can drift apart. The values are strings because that is what the config file
+    holds and what every consumer renders. Individually nullable at the wire level
+    for structural uniformity, though in practice all five are always populated
+    together: `config_loader` rejects a `schedule:` day block that defines some of
+    the five keys but not all.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -331,13 +331,13 @@ class WeeklySchedule(BaseModel):
     (mon..sun, any of which may be null for CLOSED) plus a separate holidays
     entry, mirroring `edumatcher.engine.config_loader.ScheduleConfig`. The
     `weekdays`/ `weekend` shortcuts and per-day overrides in the YAML are already
-    resolved by the time this is built -- every field here is one concrete day,
+    resolved by the time this is built: every field here is one concrete day,
     never a shortcut. `today`/`today_is_holiday` are a server-computed
     convenience: the engine already runs the same `python-holidays` lookup for pm-
     scheduler, so it resolves "which entry applies right now" once and publishes
     the answer, rather than making every client (in particular a browser) carry
     its own holiday calendar just to answer that one question. `today` is still
-    `SessionTimes | null` -- null means CLOSED today, exactly like any other day
+    `SessionTimes | null`: null means CLOSED today, exactly like any other day
     slot. "Today" is the business date in the session timezone
     (`locale.session_timezone`), resolved for each reply, so a long run never
     reports yesterday. `upcoming_holidays` answers the next question, "when is the
@@ -396,7 +396,7 @@ class ReferenceSchedule(BaseModel):
 
 
 class IndexDefinition(BaseModel):
-    """One index as configured -- its membership and its starting level, not its
+    """One index as configured, its membership and its starting level, not its
     current one. `GET /history/index-daily` serves the live value; see
     `index.rebalance`.
     """
@@ -413,7 +413,7 @@ class IndexDefinition(BaseModel):
 class EodBookLevel(BaseModel):
     """One aggregated price level of a closing book. The same three fields as
     `book.BookLevel`, redeclared because records are family-scoped and the IDL has
-    no cross-family reference -- see design section 28.5 on why that stays a known
+    no cross-family reference; see design section 28.5 on why that stays a known
     duplication rather than becoming a shared-types construct on the strength of
     one instance. `price` is required here. `BookLevelPayload`, the hand-written
     dataclass this replaces, made it optional; the only producer is
@@ -453,7 +453,7 @@ class EodBook(BaseModel):
 class HaltedSymbol(BaseModel):
     """One currently-halted instrument. The circuit-breaker detail is present only
     when a circuit breaker is what halted it: an ADMIN halt sets the flag without
-    a breaker behind it, so the three fields travel together or not at all --
+    a breaker behind it, so the three fields travel together or not at all,
     section 16.2's combination, expressed as three regime-3 fields rather than a
     record because they are three independent CALF-side values and no reader holds
     them as a unit (section 26.2's reasoning, second application).
@@ -543,9 +543,9 @@ class QuoteLeg(BaseModel):
 
 class QuoteLegSnapshot(BaseModel):
     """A leg as it stood when its quote left the book. No live qty/remaining here in
-    the sense the name suggests -- these are the final values, recorded at
-    removal, because once an order leaves the book its state is not available
-    anywhere in the engine.
+    the sense the name suggests: these are the final values, recorded at removal,
+    because once an order leaves the book its state is not available anywhere in
+    the engine.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -606,7 +606,7 @@ class LiveCircuitBreaker(BaseModel):
     """Flat, and named without the `corridor.` box it used to sit in.
     `_corridor_payload` returns `{corridor_low, corridor_high, expansion}` and
     `risk_state` nested that under a key called `corridor`, so the wire read
-    `corridor.corridor_low` -- the prefix and the box saying the same thing twice.
+    `corridor.corridor_low`: the prefix and the box saying the same thing twice.
     The same helper is splatted *flat* into `circuit_breaker.halt`, so one
     producer was emitting two shapes of one value. Flat here matches the event.
     See design 29.2. Unit: display_price.
@@ -623,8 +623,8 @@ class LiveCircuitBreaker(BaseModel):
 
 
 class SymbolRiskState(BaseModel):
-    """One symbol's live risk state. Was a map entry keyed by symbol -- section
-    19.2's shape for the twelfth time.
+    """One symbol's live risk state. Was a map entry keyed by symbol: section 19.2's
+    shape for the twelfth time.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -675,15 +675,15 @@ class GatewayConnect(BaseModel):
     model_config = ConfigDict(use_attribute_docstrings=True)
 
     gateway_id: str = Field(max_length=32)
-    """Who is connecting. The engine's PULL socket is a boundary of its own --
-    section 22.3 -- so this is clamped on arrival.
+    """Who is connecting. The engine's PULL socket is a boundary of its own (section
+    22.3), so this is clamped on arrival.
     """
 
 
 class GatewayAuth(BaseModel):
     """Engine to all subscribers: a participant's connection was accepted or
     rejected. The PUB-side answer to `system.gateway_connect`, and the widest-read
-    message in this half -- five consumers structurally, and it is in
+    message in this half: five consumers structurally, and it is in
     `PRIVATE_PREFIXES`.
     """
 
@@ -749,7 +749,7 @@ class GatewayHeartbeat(BaseModel):
     dies without sending `gateway_disconnect` (kill -9, a crashed host, a dropped
     network) would otherwise keep its ID marked connected for ever, and the engine
     refuses a second connect for an ID that is already connected. The engine
-    counts the beats it expects -- one per `interval_sec` -- and disconnects the
+    counts the beats it expects, one per `interval_sec`, and disconnects the
     session, applying its `disconnect_behaviour`, after three consecutive misses.
     The clock starts at connect, at the default 60-second interval until the first
     beat carries the sender's own, so a session that never sends one is timed out
@@ -781,7 +781,7 @@ class GatewayBye(BaseModel):
 
 class Eod(BaseModel):
     """Engine to all subscribers, once, before shutdown: the closing book of every
-    instrument. Four consumers -- clearing, index, stats and the RALF gateway --
+    instrument. Four consumers (clearing, index, stats and the RALF gateway),
     which is the widest fan-out in this half, and the reason the record is
     declared rather than left to a `from_dict`.
     """
@@ -803,9 +803,8 @@ class BookCheckpoint(BaseModel):
     with its hidden quantity, every armed stop with its current trigger, the last
     prices. Published for every symbol after startup (what the restore and the
     seeds made), after each session transition, and at shutdown. A replay can
-    start from any of them -- an audit that begins mid-day, or continues after an
-    engine restart -- and, where it already holds the book, compare order by
-    order.
+    start from any of them (an audit that begins mid-day, or continues after an
+    engine restart) and, where it already holds the book, compare order by order.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -829,7 +828,7 @@ class BookCheckpoint(BaseModel):
     """The trade that set the last trade price."""
     tick_decimals: int | None = Field(default=None, ge=0, le=9)
     """Decimal scale of the `*_ticks` prices in this message (1 tick =
-    10^-tick_decimals) -- the symbol's. Every message that carries a tick price
+    10^-tick_decimals), the symbol's. Every message that carries a tick price
     carries its scale, so a reader of one line, or of a window of the trail that
     begins long after the book snapshot that declared it, can turn it into money
     without guessing. Absent when the message carries no tick price.
@@ -839,11 +838,10 @@ class BookCheckpoint(BaseModel):
 class Startup(BaseModel):
     """Engine to all subscribers, the first message of every start, before the
     restore: which engine, which configuration and which persisted state this run
-    began from. Makes an audit trail self-describing -- a replay rebuilds the
-    engine from this message alone, years later, without the data dir's
-    `ref_data/` (which the next deploy overwrites) or a guess at the engine
-    version. Also the marker of an engine start: every per-topic `seq` begins
-    again after it.
+    began from. Makes an audit trail self-describing: a replay rebuilds the engine
+    from this message alone, years later, without the data dir's `ref_data/`
+    (which the next deploy overwrites) or a guess at the engine version. Also the
+    marker of an engine start: every per-topic `seq` begins again after it.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -873,12 +871,13 @@ class Startup(BaseModel):
 class StartupRecovery(BaseModel):
     """Engine to all subscribers, once, right after `_restore_gtc()` and before the
     config-seed step runs: how much of the previous session's resting state came
-    back. Every one of these counts previously only reached `log.info`/`log.error`
-    — invisible to `pm-audit`, which is a bare PUB subscriber and sees nothing
-    that is not published (see ../../docs/books/operator-gateways-and-
-    recovery/part-2-observe-and-recover/020-audit-trail.md). A post-mortem
-    investigating "why does the book look different after a restart" needs this
-    the same way it needs `order.cancelled` for a live cancel.
+    back. Every one of these counts previously only reached
+    `log.info`/`log.error`, invisible to `pm-audit`, which is a bare PUB
+    subscriber and sees nothing that is not published (see
+    ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-
+    recover/020-audit-trail.md). A post-mortem investigating "why does the book
+    look different after a restart" needs this the same way it needs
+    `order.cancelled` for a live cancel.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -914,7 +913,7 @@ class StartupRecovery(BaseModel):
 class RecoveryItem(BaseModel):
     """Engine to all subscribers: one restored, discarded or failed entity from
     `_restore_gtc()` (AR-0.5). `startup_recovery`'s order and combo counts say
-    *how many*; this says *which ones* — "which order failed to restore?" was
+    *how many*; this says *which ones*: "which order failed to restore?" was
     unanswerable from either the counts alone or the process log, since a post-
     mortem investigating a startup only sees what was published (see
     ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-
@@ -938,7 +937,7 @@ class RecoveryItem(BaseModel):
     DISCARDED_UNCONFIGURED is an order the deployed configuration no longer allows
     (see `startup_recovery.discarded_unconfigured_orders`). QUOTE_REMNANT is a
     second, additional line for a RESTORED quote-origin order whose sibling leg
-    did not come back — see the example_note above. COMBO-kind lines are always
+    did not come back; see the example_note above. COMBO-kind lines are always
     RESTORED today: `load_gtc_combos()` has no per-combo guard, so there is no
     combo failure path to report yet.
     """
@@ -947,7 +946,7 @@ class RecoveryItem(BaseModel):
     than one symbol across its legs and has none of its own.
     """
     detail: str | None = Field(default=None, max_length=512)
-    """Free text, when there is something worth saying beyond kind and outcome — the
+    """Free text, when there is something worth saying beyond kind and outcome: the
     exception message for a FAILED order, in particular.
     """
 
@@ -977,7 +976,7 @@ class Diagnostic(BaseModel):
     absorbed and kept running past, so trading was not interrupted but the event
     still happened and a post-mortem needs to see it. Before this existed, a
     maintenance-flush exception, a handler crash, an undecodable inbound message,
-    or a message on an unhandled topic reached only the process log — `pm-audit`'s
+    or a message on an unhandled topic reached only the process log: `pm-audit`'s
     bare PUB subscription on the engine's :5556 socket (see
     ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-
     recover/020-audit-trail.md) never saw any of them, so a bug that only ever
@@ -992,14 +991,14 @@ class Diagnostic(BaseModel):
     component: DiagnosticComponent
     """Which internal area this diagnostic came from."""
     detail: str = Field(max_length=256)
-    """What within component — the flush function name, the message topic, or empty
+    """What within component: the flush function name, the message topic, or empty
     when there is no finer-grained name (an undecodable message has no topic to
     report).
     """
     error: str = Field(max_length=512)
     """The exception text, when this diagnostic came from one."""
     count: int = Field(ge=0)
-    """This component's running occurrence count for the process lifetime — the same
+    """This component's running occurrence count for the process lifetime: the same
     counter the log line already reports, carried onto the wire so a subscriber
     can tell a first occurrence from a recurring one without correlating
     timestamps against the log.
@@ -1030,7 +1029,7 @@ class Symbols(BaseModel):
 
 class ReferenceRequest(BaseModel):
     """Any caller to engine: the compiled reference-data bundle. Static configuration
-    only -- nothing that changes during a session.
+    only: nothing that changes during a session.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -1044,8 +1043,8 @@ class ReferenceRequest(BaseModel):
 
 class Reference(BaseModel):
     """Engine to caller: every piece of static venue configuration in one round trip
-    -- tick scales, risk levels, circuit-breaker ladders, index definitions and
-    the calendar -- with a hash that changes when any of it does.
+    (tick scales, risk levels, circuit-breaker ladders, index definitions and the
+    calendar) with a hash that changes when any of it does.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -1068,7 +1067,7 @@ class Reference(BaseModel):
 
 class ReferenceReload(BaseModel):
     """ADMIN to engine: re-read static reference data from disk. Deliberately
-    narrower than a startup load -- it never re-seeds quotes, creates or removes
+    narrower than a startup load: it never re-seeds quotes, creates or removes
     books, or touches session and halt state, so a reload that changed the symbol
     set is rejected rather than partially applied. The engine also rejects reloads
     when the active config cannot be reconstructed from the audit trail: compiled
@@ -1082,7 +1081,7 @@ class ReferenceReload(BaseModel):
     gateway_id: str = Field(max_length=32)
     command_id: str = Field(max_length=64)
     """Correlated by the ack. Read off the wire unclamped before this phase, and
-    quoted straight into a bounded ack field -- section 22.3's silent non-answer,
+    quoted straight into a bounded ack field: section 22.3's silent non-answer,
     four reply paths.
     """
 
@@ -1104,8 +1103,8 @@ class ReferenceReloadAck(BaseModel):
 
 class SessionStateRequest(BaseModel):
     """Caller to engine: what session are we in, without advancing it. The scheduler
-    is the dominant producer -- it asks rather than assuming, because it is not
-    the only thing that can move the session.
+    is the dominant producer: it asks rather than assuming, because it is not the
+    only thing that can move the session.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)
@@ -1124,10 +1123,10 @@ class SessionStatus(BaseModel):
     state: str = Field(max_length=32)
     """Same values as `session.state.state`."""
     state_since: str = Field(max_length=32)
-    """UTC instant the engine entered `state` -- its last accepted transition, else
-    its start -- as `YYYY-MM-DDTHH:MM:SS.mmmZ`. Lets a caller tell a state left
-    over from an earlier day, such as a `CONTINUOUS` whose close never came, from
-    the same state entered today.
+    """UTC instant the engine entered `state` (its last accepted transition, else its
+    start) as `YYYY-MM-DDTHH:MM:SS.mmmZ`. Lets a caller tell a state left over
+    from an earlier day, such as a `CONTINUOUS` whose close never came, from the
+    same state entered today.
     """
     sessions_enabled: bool
     """False when the deployment runs continuously with no session schedule at all,
@@ -1253,7 +1252,7 @@ class QuoteLegsRequest(BaseModel):
     show: QuoteLegsRequestShow
     """Which half to return. `ACTIVE` is live legs, `RECENT` is the removal history,
     `ALL` is both. Enumerated rather than a free string because the handler
-    branches on exactly these three and treats anything else as `ACTIVE` -- a typo
+    branches on exactly these three and treats anything else as `ACTIVE`: a typo
     currently answers, quietly, with the wrong half.
     """
 

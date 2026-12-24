@@ -76,7 +76,7 @@ class QuoteAck(BaseModel):
     symbol: str = Field(max_length=16)
     """Instrument the quote was for. `order.ack` has always carried this; `quote.ack`
     did not, which left every market-making client to work out for itself which
-    symbol an ack belonged to -- the topic is per-gateway, not per-symbol. Empty
+    symbol an ack belonged to: the topic is per-gateway, not per-symbol. Empty
     only on a rejection raised before the symbol was known (a malformed payload,
     or a missing SYM).
     """
@@ -96,7 +96,7 @@ class QuoteStatus(BaseModel):
     reason: str = Field(max_length=512)
     command_id: str | None = Field(default=None, max_length=64)
     """The admin/kill-switch command_id (see system.admin_action) that caused this
-    quote to leave the book, when one exists — same correlation purpose as
+    quote to leave the book, when one exists; same correlation purpose as
     order.cancelled.command_id. Null when the quote left for a reason with no
     originating command (participant cancel, replacement by a new quote, a leg
     fill).

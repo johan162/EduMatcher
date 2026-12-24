@@ -62,12 +62,12 @@ the gateway sends only `ERR`.
 - trade prints (`TRADE`) by symbol
 - state transitions (`STATE`) for session-wide and symbol-level changes
 - index level updates (`IDX`) from `pm-index`
-- aggregated multi-level order book updates (`DEPTH`) — Level 2, not
+- aggregated multi-level order book updates (`DEPTH`): Level 2, not
   order-by-order
-- auction uncross results (`AUCTION`) — equilibrium price, matched quantity,
+- auction uncross results (`AUCTION`): equilibrium price, matched quantity,
   and imbalance for open/close auctions and circuit-breaker reopening
   auctions
-- full circuit-breaker halt/resume detail (`CB`) — trigger price, reference
+- full circuit-breaker halt/resume detail (`CB`): trigger price, reference
   price, ladder level, auto-resume time, and halt cause, alongside the
   coarse `STATE` transition
 - point-in-time stream baselines (`SNAP`) for `TOP`, `STATE`, `INDEX`,
@@ -80,7 +80,7 @@ the gateway sends only `ERR`.
 
 ### Out of scope in CALF `1.0.0`
 
-- full order-by-order (Level 3) market data — `DEPTH` is Level 2
+- full order-by-order (Level 3) market data: `DEPTH` is Level 2
   (aggregated per price level), never per-order
 - `SYM=*` for `INDEX`, `DEPTH`, or `CB`
 - multicast / UDP transport
@@ -111,7 +111,7 @@ A CALF client connection is long-lived.
 If no `HELLO` is received within 5 seconds, the gateway sends
 `EXIT|REASON=auth_timeout` and closes the socket. Once the gateway has sent
 the line that ends a session (`ERR|CODE=AUTH_REQUIRED`, for example), it
-ignores anything more the client sends — a `HELLO` pipelined behind a
+ignores anything more the client sends: a `HELLO` pipelined behind a
 refused first line is not answered.
 
 
@@ -175,7 +175,7 @@ contain half a line, one full line, or many lines.
 
 Optional fields are omitted when not present. Empty required values are invalid.
 One optional field pair carries meaning when empty rather than being malformed:
-`MD`'s `BID`/`ASK`, where an empty value marks that book side as withdrawn —
+`MD`'s `BID`/`ASK`, where an empty value marks that book side as withdrawn;
 see **Withdrawal of a book side** under `MD`.
 
 
@@ -198,14 +198,14 @@ CALF groups market data into logical channels.
 
 A client does not subscribe to `SNAP` directly. The gateway auto-sends `SNAP`
 for new `SUB` requests on `TOP`, `STATE`, `INDEX`, `DEPTH`, and `CB`. `TRADE`
-and `AUCTION` have no baseline `SNAP` — only future events are delivered for
+and `AUCTION` have no baseline `SNAP`: only future events are delivered for
 those two channels, since neither has a persistent "current value" to
 snapshot.
 
 `SYM=*` for `TOP` does not produce a single `SNAP|SYM=*`. Top-of-book has no
 meaningful "wildcard" value, so the gateway instead sends one real `SNAP` per
-currently known symbol, then live `MD` for any symbol — including ones that
-become known only after the `SUB` — via the same wildcard subscription entry.
+currently known symbol, then live `MD` for any symbol (including ones that
+become known only after the `SUB`) via the same wildcard subscription entry.
 
 ### Subscription rules
 
@@ -213,8 +213,8 @@ become known only after the `SUB` — via the same wildcard subscription entry.
 - A multi-value `SUB` applies to the Cartesian product of channels and symbols.
 - `SYM=*` is valid when the channel set is a subset of
   `{STATE, TOP, TRADE, AUCTION}`, in any combination. `SYM=*` combined with
-  `INDEX`, `DEPTH`, or `CB` — alone or mixed with any other channel in the
-  same `SUB` — is invalid.
+  `INDEX`, `DEPTH`, or `CB` (alone or mixed with any other channel in the
+  same `SUB`) is invalid.
 - A wildcard subscription (`SYM=*`) counts as exactly one entry toward
   `max_symbols_per_client`, not one entry per known symbol.
 - Re-subscribing an already active pair is idempotent.
@@ -225,7 +225,7 @@ become known only after the `SUB` — via the same wildcard subscription entry.
 - For non-`INDEX` channels, a non-wildcard `SYM` is validated against the
   gateway's known instrument list (populated from the engine's configured
   symbols at startup); an unrecognized symbol returns
-  `ERR|CODE=INVALID_SYMBOL`. `INDEX` is exempt from this check — index ids
+  `ERR|CODE=INVALID_SYMBOL`. `INDEX` is exempt from this check: index ids
   live in a separate namespace from tradable instrument symbols, so any
   non-empty id is accepted at `SUB` time regardless of whether a matching
   index is actually configured. The exemption is per pair: in
@@ -247,7 +247,7 @@ symbol count; `CB` halts/resumes are rare, per-symbol operator-relevant
 events rather than a firehose use case. `AUCTION`, by contrast, allows
 `SYM=*`: auction events are extremely low frequency (at most a handful per
 symbol per trading day), so a wildcard subscription poses none of `DEPTH`'s
-bandwidth risk, and — like `TRADE` — `AUCTION` has no baseline `SNAP` to
+bandwidth risk, and, like `TRADE`, `AUCTION` has no baseline `SNAP` to
 burst per symbol on subscribe.
 
 ```text
@@ -305,7 +305,7 @@ SUB|CH=CB|SYM=AAPL
 **Purpose:** Session handshake.
 
 **Response:** `WELCOME` on successful handshake, or `ERR|CODE=AUTH_REQUIRED`
-(connection closed) if `CLIENT`/`PROTO` fail validation — the same code
+(connection closed) if `CLIENT`/`PROTO` fail validation, the same code
 `pm-ralf-gwy` and `pm-dc-gwy` use.
 
 | Field    | Req | Description                     |
@@ -326,7 +326,7 @@ HELLO|CLIENT=bot01|PROTO=CALF1
 
 > **Changed:** replay is no longer requested through a `RESUME=1` flag on
 > `HELLO`. Because `HELLO` is only ever processed once per connection, that
-> form could resume a single stream and no more — leaving any client that
+> form could resume a single stream and no more: leaving any client that
 > follows several streams, which is most of them, unable to recover the rest
 > after a reconnect. Replay now has its own repeatable
 > [`RESUME`](#resume) command, sent after the handshake.
@@ -342,9 +342,9 @@ HELLO|CLIENT=bot01|PROTO=CALF1
 | `HBINT`        | Yes | Heartbeat interval in seconds        |
 | `REPLAY`       | Yes | Replay window in seconds             |
 | `EPOCH`        | Yes | Identifies this run of the gateway process (8 hex digits, new at every start). Every stream's `SEQ` is counted within one run and begins again at 1 after a restart, so a `RESUME` names the run its `LASTSEQ` came from. |
-| `SYMBOLS`      | No  | Comma-separated snapshot of instrument symbols known to the gateway at connect time. Omitted when the gateway has no known symbols yet. The known-symbol set can grow after `WELCOME` is sent, as new `book.{SYMBOL}`/trade events arrive from the engine — this field is a point-in-time snapshot, not a fixed universe, and a symbol absent here may still become subscribable later without a new `WELCOME`. |
-| `REF`          | No  | Per-symbol reference data as `SYM:DEC` tuples, where `DEC` is the instrument's display precision (`tick_decimals`). Covers exactly the symbols listed in `SYMBOLS=`, and is omitted whenever that field is. Absent entirely from gateways predating CALF `1.1.0` — a client detects support by its presence, not by `PROTO`, and falls back to `2` decimals when it is missing. |
-| `CH_SUPPORTED` | No  | Comma-separated list of channels this gateway build supports. Present on every CALF `1.0.0`+ gateway; omitted entirely by earlier gateways. A client uses its presence — not the `PROTO` value, which does not change — to detect whether `DEPTH`/`INDEX` and the `SYM=*` wildcard extension are available. |
+| `SYMBOLS`      | No  | Comma-separated snapshot of instrument symbols known to the gateway at connect time. Omitted when the gateway has no known symbols yet. The known-symbol set can grow after `WELCOME` is sent, as new `book.{SYMBOL}`/trade events arrive from the engine: this field is a point-in-time snapshot, not a fixed universe, and a symbol absent here may still become subscribable later without a new `WELCOME`. |
+| `REF`          | No  | Per-symbol reference data as `SYM:DEC` tuples, where `DEC` is the instrument's display precision (`tick_decimals`). Covers exactly the symbols listed in `SYMBOLS=`, and is omitted whenever that field is. Absent entirely from gateways predating CALF `1.1.0`: a client detects support by its presence, not by `PROTO`, and falls back to `2` decimals when it is missing. |
+| `CH_SUPPORTED` | No  | Comma-separated list of channels this gateway build supports. Present on every CALF `1.0.0`+ gateway; omitted entirely by earlier gateways. A client uses its presence (not the `PROTO` value, which does not change) to detect whether `DEPTH`/`INDEX` and the `SYM=*` wildcard extension are available. |
 
 ```text
 WELCOME|PROTO=CALF1|GW=md-gwy01|HBINT=1|REPLAY=30|EPOCH=3f9a01bc|SYMBOLS=AAPL,MSFT|CH_SUPPORTED=AUCTION,CB,DEPTH,INDEX,STATE,TOP,TRADE|REF=AAPL:2,MSFT:4
@@ -428,7 +428,7 @@ Validation rules:
 - A stream the session does not yet hold that would take it past
   `max_symbols_per_client` is `ERR|CODE=SUB_LIMIT`, with nothing replayed.
 - An unknown channel is `ERR|CODE=INVALID_CHANNEL`.
-- `SYM=*` is `ERR|CODE=INVALID_SYMBOL` on every channel — see
+- `SYM=*` is `ERR|CODE=INVALID_SYMBOL` on every channel; see
   "Reconnect behavior".
 
 All of these leave the session open. A client recovering several streams
@@ -466,7 +466,7 @@ malformed reply.
 
 **Why this exists, given `WELCOME|SYMBOLS=`.** That field is optional, sent
 once, and omitted entirely when the gateway was started without a readable
-engine config — a misconfiguration that otherwise looks, from the client side,
+engine config: a misconfiguration that otherwise looks, from the client side,
 exactly like an exchange with no instruments. The gateway's set also *grows*
 as symbols first appear on the engine bus, so a client that connected before a
 given instrument traded could not learn of it without reconnecting. `SYMBOLS`
@@ -475,11 +475,11 @@ makes the universe both askable and refreshable.
 Repeatable at any time. A client that needs the universe up front should send
 it immediately after `WELCOME` rather than depending on the handshake field.
 
-#### `REF` — per-symbol display precision
+#### `REF`: per-symbol display precision
 
 `REF` answers "how many decimal places does this instrument quote in?". The
 only other source is `GET /api/v1/reference/symbols` on the API gateway, which
-needs an API key and an HTTP client beside the CALF connection — so before this
+needs an API key and an HTTP client beside the CALF connection, so before this
 field existed every CALF client assumed the default of `2` and was quietly
 wrong about any instrument configured otherwise.
 
@@ -498,7 +498,7 @@ Three properties are deliberate:
   `2` *knowingly* rather than by accident.
 - **The tuple has room to grow.** `SYM:DEC` reuses the colon-delimited grammar
   `DEPTH` already uses for `price:qty:count`, and extends to
-  `SYM:DEC:MULT:CCY` as further reference fields are defined — without another
+  `SYM:DEC:MULT:CCY` as further reference fields are defined, without another
   protocol change. Clients must ignore trailing components they do not
   recognise rather than treating the entry as malformed.
 
@@ -550,7 +550,7 @@ Common fields:
 | `LAST`   | No  | Last trade price |
 | `LASTSZ` | No  | Last trade size  |
 
-A `SUB|CH=TOP|SYM=*` never produces a `SNAP` with a literal `SYM=*` — see
+A `SUB|CH=TOP|SYM=*` never produces a `SNAP` with a literal `SYM=*`; see
 "Channel model" above. Each `SNAP` in the resulting burst has a real `SYM`
 and uses that symbol's own `(TOP, SYM)` sequence.
 
@@ -560,7 +560,7 @@ and uses that symbol's own `(TOP, SYM)` sequence.
 |-----------|-----|---------------------|
 | `SESSION` | Yes | Current state value |
 
-`CH=INDEX` fields: identical field set to the `IDX` message — see that
+`CH=INDEX` fields: identical field set to the `IDX` message; see that
 section below. Since CALF `1.0.0`, `SUB|CH=INDEX` sends a baseline `SNAP`
 before any live `IDX` updates, the same as `TOP`/`STATE`/`DEPTH`. A `SNAP`
 with no `LEVEL` (and no `SESSION`) means the gateway has received no level
@@ -568,17 +568,17 @@ for that id since it started: pm-index publishes on change, so this is normal
 outside trading hours and for an id that does not exist. Wait for the first
 `IDX`.
 
-`CH=DEPTH` fields: identical field set to the `DEPTH` message — see that
+`CH=DEPTH` fields: identical field set to the `DEPTH` message; see that
 section below. `BIDS`/`ASKS` are omitted entirely (not sent as empty
 strings) when a symbol's book has no resting orders on that side yet.
 
-`CH=CB` fields: identical field set to the `CB` message — see that section
-below. Reflects the **last known** circuit-breaker status for the symbol —
+`CH=CB` fields: identical field set to the `CB` message; see that section
+below. Reflects the **last known** circuit-breaker status for the symbol:
 `STATUS=ACTIVE` with no further fields if the symbol has never halted.
 
 `TRADE`/`AUCTION` stream note:
 
-- Neither `CH=TRADE` nor `CH=AUCTION` has a `SNAP` variant in CALF `1.0.0` —
+- Neither `CH=TRADE` nor `CH=AUCTION` has a `SNAP` variant in CALF `1.0.0`:
   both are pure event streams with no persistent "current value."
 - Delivery for both starts from events that occur after the subscription is
   active (plus any replay via `RESUME`, see "Sequence and recovery
@@ -624,7 +624,7 @@ them differently:
 | On the wire | Meaning                                          |
 |-------------|--------------------------------------------------|
 | `BID=150.11`| New value for this side                          |
-| `BID=`      | This side is now **empty** — discard the price    |
+| `BID=`      | This side is now **empty**: discard the price    |
 | *(absent)*  | Unchanged since the previous message              |
 
 An empty value is the *only* way the gateway can say "there is no bid". This
@@ -638,7 +638,7 @@ MD|CH=TOP|SYM=AAPL|SEQ=1052|TS=2026-06-07T10:16:00.210Z|BID=|BIDSZ=0
 
 A client that treats a withdrawal as "unchanged" will display the last known
 price indefinitely, and will disagree with any client that reconnects and
-receives a fresh `SNAP` — which omits the side correctly. Merging code must
+receives a fresh `SNAP`, which omits the side correctly. Merging code must
 therefore *remove* the field on an empty value, not overwrite it.
 
 `LAST`/`LASTSZ` are never withdrawn: once a symbol has traded, its last price
@@ -658,7 +658,7 @@ other:
 A client that wants every print subscribes to `TRADE`; a client that only wants
 "what did this last trade at" can rely on `TOP` alone, including its `SNAP`
 baseline. Several trades inside one throttle window collapse to the latest
-price on `TOP` — that is the intended behaviour, not a dropped update.
+price on `TOP`: that is the intended behaviour, not a dropped update.
 
 A `SNAP` reports a trade immediately, without waiting for the next book
 republish, so a client subscribing between the two is not handed a stale
@@ -748,7 +748,7 @@ down to, and a time with no phase does not say what happens when it arrives.
 no timetable, and the engine *clears* whatever the scheduler last advertised
 rather than leaving it in place: it has just moved somewhere the schedule did
 not predict, so the old target has stopped being a fact about anything. A
-client must render that as silence, not as a countdown to zero — and must not
+client must render that as silence, not as a countdown to zero, and must not
 substitute a schedule it read from configuration, which describes what
 *should* happen rather than what the engine is actually going to do.
 
@@ -760,7 +760,7 @@ look identical.
 **An exchange transition is published twice: once as `SYM=*`, and once per
 symbol.** A subscription matches on `SYM=*` *or* an exact symbol, so a client
 that subscribed to one instrument would otherwise see its halts and resumes
-but never the session around them — it would not learn the exchange had
+but never the session around them: it would not learn the exchange had
 opened or closed. Wildcard subscribers receive both forms; that is
 deliberate, and the `SYM=*` line remains the authoritative exchange-level
 event.
@@ -771,8 +771,8 @@ when it ends.
 
 A resume returns the symbol to whatever the exchange is doing *at that
 moment*, which is not necessarily `CONTINUOUS`. Circuit-breaker halts expire
-on elapsed time with no session check, so an L2 halt — 15 minutes by default
-— triggered shortly before the close resumes into `CLOSING_AUCTION` or
+on elapsed time with no session check, so an L2 halt, 15 minutes by default,
+triggered shortly before the close resumes into `CLOSING_AUCTION` or
 `CLOSED`.
 
 ### `IDX`
@@ -808,7 +808,7 @@ IDX|CH=INDEX|SYM=EDU50|SEQ=12|TS=2026-06-07T10:16:00.000Z|LEVEL=5123.45|SESSION=
 
 **Direction:** Gateway -> Client
 
-**Purpose:** Aggregated, multi-level order book update — CALF's Level 2
+**Purpose:** Aggregated, multi-level order book update: CALF's Level 2
 view. Each level is an aggregate of every resting order at that price;
 individual order identity is never exposed (Level 3 is explicitly out of
 scope, see "Out of scope in CALF 1.0.0" above).
@@ -841,14 +841,14 @@ levels actually changed since the previous `DEPTH`/`SNAP` for the symbol.
 
 `PRICE` is decimal text, `QTY` is the aggregated resting quantity at that
 price, `COUNT` is the number of individual resting orders aggregated into
-it. `:` and `,` are ordinary field-value characters in CALF — the only
+it. `:` and `,` are ordinary field-value characters in CALF: the only
 reserved wire character is `|`.
 
 ```text
 DEPTH|CH=DEPTH|SYM=AAPL|SEQ=2|TS=2026-07-11T14:32:00.512Z|LEVELS=10|BIDS=150.10:1400:4,150.09:800:2,150.08:400:1|ASKS=150.12:900:2,150.13:600:1,150.14:250:1
 ```
 
-`SYM=*` is invalid for `SUB|CH=DEPTH` — see "Subscription rules" above.
+`SYM=*` is invalid for `SUB|CH=DEPTH`; see "Subscription rules" above.
 
 ```mermaid
 sequenceDiagram
@@ -870,7 +870,7 @@ sequenceDiagram
 
 **Direction:** Gateway -> Client
 
-**Purpose:** Result of one auction uncross for a symbol — a scheduled
+**Purpose:** Result of one auction uncross for a symbol: a scheduled
 opening/closing auction, a circuit-breaker reopening auction, or the pass
 over restored GTC orders at engine startup. Published exactly once per
 uncross, even when there was no crossable interest at all.
@@ -888,12 +888,12 @@ uncross, even when there was no crossable interest at all.
 | `IMBQTY`  | Yes | Residual imbalance quantity at `EQPX` (`0` when balanced or no cross)       |
 | `REASON`  | No  | Which uncross this was: `SCHEDULED` (leaving an auction or other non-matching phase), `REOPEN` (a halted symbol reopening), `RECOVERY` (restored GTC orders at engine startup), `BACKSTOP` (the closing backstop forcing a still-halted symbol to reopen) or `ADMIN_MANUAL` (an operator force-uncrossing one symbol) |
 
-Without `REASON` the five are indistinguishable — the fields are otherwise
-identical — so a client cannot tell a circuit-breaker reopening from the
+Without `REASON` the five are indistinguishable (the fields are otherwise
+identical), so a client cannot tell a circuit-breaker reopening from the
 closing auction. Treat an unrecognised value as absent rather than as an
 error: it means a gateway newer than the client.
 
-`AUCTION` has no baseline `SNAP` (see "Channel model" above) — a new
+`AUCTION` has no baseline `SNAP` (see "Channel model" above): a new
 subscriber only receives auction results from the next uncross onward,
 unless it also uses `RESUME` to replay recent history.
 
@@ -940,7 +940,7 @@ asserts a clearing level the book does not have.
 
 **Why publish it at all.** An imbalance nobody can see before the uncross is
 an imbalance nobody can offset. Disseminating it is what lets participants
-supply the offsetting interest that resolves it — the same reasoning the
+supply the offsetting interest that resolves it: the same reasoning the
 circuit-breaker path already applies to a reopening, and it holds with more
 force at the open and the close, where the largest volume of the day prints.
 The field names are shared with that path deliberately: a reopening auction
@@ -950,7 +950,7 @@ one should not have to learn the other.
 **Cadence.** A fixed interval, configurable engine-side
 (`auction_indicative_interval_sec`, default 1s), not one message per book
 change: bounded cost regardless of how heavy order entry gets. Every symbol
-is republished every interval, including ones whose reading has not changed —
+is republished every interval, including ones whose reading has not changed:
 otherwise a client cannot tell a stable indicative from a stalled feed.
 
 **Halted symbols are excluded.** A halt is its own reopening auction with its
@@ -969,7 +969,7 @@ INDIC|CH=AUCTION|SYM=TSLA|SEQ=12|TS=2026-07-20T13:29:45.000Z|INDICQTY=0|IMBQTY=0
 
 **Direction:** Gateway -> Client
 
-**Purpose:** Full circuit-breaker halt/resume detail for one symbol —
+**Purpose:** Full circuit-breaker halt/resume detail for one symbol:
 trigger price, reference price, ladder level, scheduled auto-resume time,
 and what caused the halt. `STATE` (above) still carries the coarse
 `SESSION=HALTED`/`SESSION=CONTINUOUS` transition unchanged; `CB` is emitted
@@ -986,21 +986,21 @@ that also want the detail.
 | `LEVEL`     | No  | Ladder level (e.g. `L1`/`L2`/`L3`, config-defined) or `ADMIN_ALL`/`ADMIN_SYMBOL` for an operator-initiated halt; present only when `STATUS=HALTED` |
 | `TRIGGERPX` | No  | Trigger price; present only for an automatic (non-`ADMIN_*`) halt currently in effect    |
 | `REFPX`     | No  | Reference price at trigger time; present only for an automatic halt currently in effect  |
-| `RESUMEAT`  | No  | Scheduled auto-resume time, UTC ISO-8601 with ms (same format as `TS`); present only for a timed halt currently in effect — absent for rest-of-day or manual/`ADMIN_*` halts |
+| `RESUMEAT`  | No  | Scheduled auto-resume time, UTC ISO-8601 with ms (same format as `TS`); present only for a timed halt currently in effect: absent for rest-of-day or manual/`ADMIN_*` halts |
 | `CORRLO`    | No  | Lower bound of the ACE reopening corridor; present only while `STATUS=HALTED` and ACE is enabled for the symbol |
 | `CORRHI`    | No  | Upper bound of the same corridor                                                          |
 | `EXP`       | No  | Number of ACE extensions consumed so far. `0` on the initial halt                        |
 | `SRC`       | No  | What halted the symbol: `CB` for an automatic breaker trigger, `ADMIN` for an operator halt |
 | `INDICPX`   | No  | Indicative uncross price observed at the end of a call phase. Extension events only      |
 | `INDICQTY`  | No  | Quantity that would have executed at `INDICPX`. Extension events only                    |
-| `IMB`       | No  | `BUY` or `SELL` — which side the imbalance ran. Extension events only                    |
+| `IMB`       | No  | `BUY` or `SELL`, which side the imbalance ran. Extension events only                    |
 | `REASON`    | No  | `CLOSING_BACKSTOP` when the resume was forced by the end of the trading day. Resume events only |
 | `CLAMPED`   | No  | `1` when the backstop printed *at* the corridor boundary rather than at the equilibrium. Resume events only |
 | `PRINTPX`   | No  | The price the backstop printed at. Resume events only                                     |
 
 `LEVEL`/`TRIGGERPX`/`REFPX`/`RESUMEAT`/`CORRLO`/`CORRHI`/`EXP` describe the
 halt that just ended and are always omitted on a resume event
-(`STATUS=ACTIVE`) — only `SRC` carries over, since what caused the halt is
+(`STATUS=ACTIVE`): only `SRC` carries over, since what caused the halt is
 meaningful on the way out as well as in.
 
 **Halts learnt from the engine's halt list.** The gateway asks the engine for
@@ -1018,7 +1018,7 @@ resume) gets resume events: `STATE` to the current phase and
 
 A halt does not necessarily end when `RESUMEAT` arrives. If the indicative
 uncross price falls outside `[CORRLO, CORRHI]`, the symbol stays halted, the
-corridor widens by one ladder rung and a fresh call phase begins — see
+corridor widens by one ladder rung and a fresh call phase begins; see
 [Risk Controls - Automated Corridor Expansion](../../operator-market/part-1-open-the-market/040-risk-controls.md#automated-corridor-expansion-ace).
 
 The gateway publishes this as a further `CB` event with `STATUS=HALTED` and an
@@ -1029,7 +1029,7 @@ before and is halted after, so the coarse session state has not changed.
 
 `INDICPX`/`INDICQTY`/`IMB` are carried on extension events only. They are
 computed once, at the instant the call phase ends, so they are deliberately
-absent from the `SNAP` baseline — replaying them later would assert a stale
+absent from the `SNAP` baseline: replaying them later would assert a stale
 price for a book that has kept moving. Disseminating them at all mirrors the
 order-imbalance indicator real venues publish during a reopening, which is
 what lets participants supply the offsetting interest that resolves the halt.
@@ -1063,7 +1063,7 @@ present); the second is an ADMIN exchange-wide halt (`trigger`/`reference`/
 the third is the resume that follows the first halt (`STATUS=ACTIVE`, only
 `SRC` retained).
 
-An ACE sequence — halt, one extension, then a reopen inside the widened
+An ACE sequence: halt, one extension, then a reopen inside the widened
 corridor:
 
 ```text
@@ -1079,7 +1079,7 @@ corridor boundary rather than at the equilibrium:
 CB|CH=CB|SYM=AAPL|SEQ=9|TS=2026-07-20T16:05:00.010Z|STATUS=ACTIVE|SRC=CB|REASON=CLOSING_BACKSTOP|CLAMPED=1|PRINTPX=120.00
 ```
 
-`SYM=*` is invalid for `SUB|CH=CB` — see "Subscription rules" above.
+`SYM=*` is invalid for `SUB|CH=CB`; see "Subscription rules" above.
 
 ```mermaid
 sequenceDiagram
@@ -1148,7 +1148,7 @@ Normative error codes:
 |-------------------|---------------------------------------------------------------------------------|
 | `AUTH_REQUIRED`   | Non-`HELLO` message sent before successful handshake, or `HELLO` missing `CLIENT`, `CLIENT` over 32 chars, or `PROTO != CALF1` |
 | `INVALID_CHANNEL` | `CH` not in `{TOP, TRADE, STATE, INDEX, DEPTH, AUCTION, CB}`                     |
-| `INVALID_SYMBOL`  | Symbol not in the gateway's known instrument list (does not apply to `INDEX`, which has no known-id check — see "Subscription rules"), `SYM=*` used with `INDEX`/`DEPTH`/`CB` on `SUB` (alone or mixed with any other channel), `SYM=*` used at all on `RESUME` (every channel, including `TOP`/`TRADE`/`STATE`/`AUCTION`), a `SUB` with no `SYM` at all, or `CH=INDEX` combined with an empty symbol |
+| `INVALID_SYMBOL`  | Symbol not in the gateway's known instrument list (does not apply to `INDEX`, which has no known-id check; see "Subscription rules"), `SYM=*` used with `INDEX`/`DEPTH`/`CB` on `SUB` (alone or mixed with any other channel), `SYM=*` used at all on `RESUME` (every channel, including `TOP`/`TRADE`/`STATE`/`AUCTION`), a `SUB` with no `SYM` at all, or `CH=INDEX` combined with an empty symbol |
 | `SUB_LIMIT`       | Subscription would exceed `max_symbols_per_client`                              |
 | `REPLAY_MISS`     | `RESUME\|EPOCH=` names another gateway run (the gateway restarted), events after `LASTSEQ` are no longer in the replay window, or `LASTSEQ` is ahead of the stream; a `SNAP` follows on `TOP`/`STATE`/`INDEX`/`DEPTH`/`CB`, but not on `TRADE`/`AUCTION` |
 | `SLOW_CLIENT`     | Outbound queue exceeded `max_client_queue`; connection closed                   |
@@ -1188,8 +1188,8 @@ EXIT
 EXIT|REASON=idle_timeout|TS=2026-06-07T10:16:05.000Z
 ```
 
-When the gateway ends a session — `EXIT`, `SLOW_CLIENT`, a refused `HELLO`,
-an oversized line — the final line is the last thing sent; the gateway then
+When the gateway ends a session (`EXIT`, `SLOW_CLIENT`, a refused `HELLO`,
+an oversized line), the final line is the last thing sent; the gateway then
 closes the socket once it has drained, or after at most 5 seconds if the
 client has stopped reading. This is the same close behaviour as
 `pm-ralf-gwy` and `pm-dc-gwy`.
@@ -1224,7 +1224,7 @@ On first subscribe to a `TOP`, `STATE`, `INDEX`, `DEPTH`, or `CB` stream:
 2. Client stores `last_seq[(CH,SYM)] = SNAP.SEQ`.
 3. Next incremental event for that stream must be `SEQ + 1`.
 
-`TRADE` and `AUCTION` have no step 1 — see the `SNAP` section above.
+`TRADE` and `AUCTION` have no step 1; see the `SNAP` section above.
 
 ### Reconnect behavior (`RESUME`)
 
@@ -1238,7 +1238,7 @@ it wants that it has no sequence position for.
 - An `EPOCH` that is not the current run's is answered `ERR|CODE=REPLAY_MISS`
   (plus a `SNAP` where the channel has one): the gateway restarted, its
   sequences began again at 1, and nothing it holds continues the old
-  position — even when its own stream has already passed `LASTSEQ`.
+  position, even when its own stream has already passed `LASTSEQ`.
 - `CH` and `SYM` must each contain exactly one value.
 - `LASTSEQ` must be a positive base-10 integer.
 - If missing events are inside replay window, gateway replays in order then
@@ -1247,18 +1247,18 @@ it wants that it has no sequence position for.
   A fresh `SNAP` follows on `TOP`/`STATE`/`INDEX`/`DEPTH`/`CB`. It does **not**
   on `TRADE` or `AUCTION`: those carry discrete events, and there is no
   snapshot of a print that already happened, so the missed events are simply
-  gone. Do not wait for a baseline that will not arrive — and if you are
+  gone. Do not wait for a baseline that will not arrive, and if you are
   talking to an older gateway that sends one anyway, discard it: it is an
   envelope with no payload, and a decoder keyed on `CH` alone will read it as
   a print of zero shares at zero price.
 - **A `SNAP` re-baselines the stream; it is never a gap.** Whatever `SEQ` it
   carries becomes your new `last_seq` for that stream, with no gap check. Gap
   checking a `SNAP` would ask to replay history it just superseded, and on the
-  replay-miss path — whose answer *is* a `SNAP` — loops `RESUME` against a
+  replay-miss path, whose answer *is* a `SNAP`, loops `RESUME` against a
   window already known to be too old.
 - **A replay is not disjoint from live delivery.** `RESUME|LASTSEQ=n` returns
   every buffered message with `SEQ > n`, and `n` is your position from *before*
-  the gap — so the reply re-sends the message that revealed the gap, plus
+  the gap, so the reply re-sends the message that revealed the gap, plus
   anything delivered live while your request was in flight. Replayed and live
   lines share one ordered connection, so duplicates always arrive after their
   originals. **Discard any message at or below the `SEQ` you have already
@@ -1267,7 +1267,7 @@ it wants that it has no sequence position for.
   backfill you asked for from a print you already have.
 - Zero replay lines and no error mean exactly one thing: `LASTSEQ` is the
   stream's current sequence, so nothing was missed. Every other case the
-  gateway cannot serve is a `REPLAY_MISS` — including a stream whose
+  gateway cannot serve is a `REPLAY_MISS`, including a stream whose
   retained events have all aged out, and a `LASTSEQ` ahead of the stream
   (or on a stream this gateway has never emitted).
 - `SYM=*` is always invalid for `RESUME`, for every channel, even for
@@ -1281,7 +1281,7 @@ it wants that it has no sequence position for.
   after reconnecting.
 - Beyond the wildcard rule above, `RESUME`'s `SYM` value is otherwise
   **not** checked against the gateway's known-symbol list the way `SUB`'s
-  is — a resume for a symbol the gateway doesn't currently know about is
+  is: a resume for a symbol the gateway doesn't currently know about is
   still accepted and added to the session's subscriptions; it simply won't
   match any live event until the gateway learns about that symbol.
 
@@ -1390,7 +1390,7 @@ All supported CALF `1.0.0` configuration fields are listed below.
 | `market_data_gateway.max_messages_per_second` | Integer, `> 0` | `200` | Per-client inbound token-bucket rate limit; excess messages receive `ERR|CODE=RATE_LIMITED` and are dropped without disconnecting the client. |
 | `market_data_gateway.max_symbols_per_client` | Integer, `> 0` | `200` | Per-client subscription symbol limit across active subscriptions. A wildcard subscription counts as one entry. |
 | `market_data_gateway.max_client_queue` | Integer, `> 0` | `10000` | Per-client outbound queue cap; overflow triggers `ERR|CODE=SLOW_CLIENT` and disconnect. |
-| `market_data_gateway.depth_levels` | Integer, `> 0` | `10` | Number of price levels per side included in `DEPTH`/`SNAP(CH=DEPTH)` messages. There is no separate enable/disable flag — `DEPTH` is on by default in CALF `1.0.0`; this only tunes ladder depth. |
+| `market_data_gateway.depth_levels` | Integer, `> 0` | `10` | Number of price levels per side included in `DEPTH`/`SNAP(CH=DEPTH)` messages. There is no separate enable/disable flag: `DEPTH` is on by default in CALF `1.0.0`; this only tunes ladder depth. |
 
 Operational notes:
 
@@ -1406,7 +1406,7 @@ Operational notes:
 - `max_client_queue` controls slow-client backpressure behavior.
 - `depth_levels` affects `DEPTH` message size and bandwidth; lower it on
   bandwidth-constrained deployments rather than expecting clients to request
-  fewer levels — there is no per-client `LEVELS=` override in CALF `1.0.0`.
+  fewer levels: there is no per-client `LEVELS=` override in CALF `1.0.0`.
 
 
 **Example:**
@@ -1437,20 +1437,20 @@ market_data_gateway:
   receive `ERR|CODE=AUTH_REQUIRED`.
 - Keep `SNAP` semantics explicit: it is a message type, not a subscribable
   channel; `TOP`, `STATE`, `INDEX`, `DEPTH`, and `CB` subscriptions
-  auto-trigger `SNAP` — `TRADE` and `AUCTION` never do.
+  auto-trigger `SNAP`; `TRADE` and `AUCTION` never do.
 - For a wildcard `TOP` subscription, do not call the per-symbol snapshot
-  builder with a literal `SYM="*"` — it has no meaningful per-symbol state
+  builder with a literal `SYM="*"`: it has no meaningful per-symbol state
   and will silently produce an empty snapshot. Iterate known symbols and send
   one real `SNAP` each.
 - Enforce `SYM=*` constraints exactly (`STATE`, `TOP`, `TRADE`, `AUCTION`
-  only — never `INDEX`, `DEPTH`, or `CB`, and never when mixed with any of
+  only, never `INDEX`, `DEPTH`, or `CB`, and never when mixed with any of
   those three in the same `SUB`) and validate multi-value `SUB` as Cartesian
   stream requests.
 - `DEPTH` is a full-ladder replace per message, not a per-level diff like
   `MD`. Do not attempt incremental per-level patching on either the gateway
   or client side.
 - `CB` and `STATE` are emitted from the same underlying
-  `circuit_breaker.halt.*`/`circuit_breaker.resume.*` engine event — do not
+  `circuit_breaker.halt.*`/`circuit_breaker.resume.*` engine event: do not
   let `CB`'s richer detail leak into `STATE`'s field set, and do not let a
   `CB` normaliser failure suppress the `STATE` emission (or vice versa);
   both should be independent `_emit_stream_event` calls from the same handler.
@@ -1461,7 +1461,7 @@ market_data_gateway:
 - Treat `RESUME` as single-stream only and validate `CH`, `SYM`, and
   `LASTSEQ` strictly.
 - Bound replay by configured window and emit deterministic `REPLAY_MISS`
-  behavior when outside window — with a fresh `SNAP` only on the channels that
+  behavior when outside window, with a fresh `SNAP` only on the channels that
   have one (`TOP`/`STATE`/`INDEX`/`DEPTH`/`CB`), never on `TRADE`/`AUCTION`.
 - Apply slow-client backpressure deterministically: queue overflow must produce
   `SLOW_CLIENT` and disconnect.
@@ -1478,8 +1478,8 @@ If you are implementing a CALF client, the most important protocol truths are:
 2. `HELLO` is mandatory before any subscription command.
 3. `SNAP` is a message type, not a subscribable channel.
 4. Sequence tracking is per `(CH, SYM)` stream.
-5. `SYM=*` is valid for `STATE`, `TOP`, `TRADE`, and `AUCTION` subscriptions
-   — never for `INDEX`, `DEPTH`, or `CB`.
+5. `SYM=*` is valid for `STATE`, `TOP`, `TRADE`, and `AUCTION` subscriptions,
+   never for `INDEX`, `DEPTH`, or `CB`.
 6. A wildcard `TOP` subscription never yields a `SNAP` with a literal
    `SYM=*`; it yields one real `SNAP` per known symbol.
 7. Replay resume is single-stream per `RESUME`; send one per stream.
@@ -1488,34 +1488,34 @@ If you are implementing a CALF client, the most important protocol truths are:
    price level in isolation.
 10. `WELCOME|CH_SUPPORTED=`, not `PROTO`, is how a client detects whether a
     gateway build supports `DEPTH`, `INDEX`, `AUCTION`, `CB`, or the `SYM=*`
-    wildcard extension — `PROTO=CALF1` does not change across CALF `1.0.0`.
+    wildcard extension: `PROTO=CALF1` does not change across CALF `1.0.0`.
 11. Heartbeats and ping/pong are separate liveness mechanisms.
 12. A `SLOW_CLIENT` error indicates disconnect and reconnect is required.
 13. Protocol values and keys are uppercase by convention and should be emitted
     uppercase for interoperability.
 14. `CB` is always emitted alongside `STATE` for the same halt/resume engine
-    event, never instead of it — a client that only wants the coarse
+    event, never instead of it: a client that only wants the coarse
     transition can ignore `CB` entirely and keep using `STATE` exactly as
     before this extension.
 15. `AUCTION` fires exactly once per uncross, including when there was no
-    crossable interest — absence of `EQPX`/`IMBSIDE` signals "no cross" or
+    crossable interest: absence of `EQPX`/`IMBSIDE` signals "no cross" or
     "balanced," not a suppressed/missing event.
 
 ## See also
 
 **In this book:**
 
-- [CALF Protocol Spy (pm-calf-spy)](../part-4-writing-clients/040-the-spy-tools-calf.md) — read-only CLI for inspecting the live wire format
-- [External Protocols Overview](../part-1-choosing-and-connecting/010-protocols-overview.md) — ALF/BALF/CALF/RALF at a glance
+- [CALF Protocol Spy (pm-calf-spy)](../part-4-writing-clients/040-the-spy-tools-calf.md): read-only CLI for inspecting the live wire format
+- [External Protocols Overview](../part-1-choosing-and-connecting/010-protocols-overview.md): ALF/BALF/CALF/RALF at a glance
 
 **Operator's Guide:**
 
-- [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) — operational guide and client examples
-- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — circuit-breaker engine behavior behind the `CB` channel
-- [Session Scheduling and Auctions](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md) — auction uncross mechanics behind the `AUCTION` channel
-- [Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md) — the index levels behind the `INDEX` channel
+- [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md): operational guide and client examples
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md): circuit-breaker engine behavior behind the `CB` channel
+- [Session Scheduling and Auctions](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md): auction uncross mechanics behind the `AUCTION` channel
+- [Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md): the index levels behind the `INDEX` channel
 
 **Reference Manual:**
 
-- [Processes, Environment, and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — where `pm-md-gwy` sits in the process model
-- [Engine Config Specification](../../reference-manual/part-3-configuration/030-formal-specification.md#63-market_data_gateway-pm-md-gwy-calf) — `market_data_gateway` field law
+- [Processes, Environment, and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md): where `pm-md-gwy` sits in the process model
+- [Engine Config Specification](../../reference-manual/part-3-configuration/030-formal-specification.md#63-market_data_gateway-pm-md-gwy-calf): `market_data_gateway` field law

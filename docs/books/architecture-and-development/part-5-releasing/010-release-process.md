@@ -60,7 +60,7 @@ ghcr.io/johan162/edumatcher-audit-gui       the Audit review client
 ```
 
 `latest` is only moved for an exact `vMAJOR.MINOR.PATCH` tag, so a pre-release
-never becomes what a new user gets by default — the same rule the PyPI workflow
+never becomes what a new user gets by default: the same rule the PyPI workflow
 uses to choose between PyPI and TestPyPI.
 
 ### Publishing by hand
@@ -76,7 +76,7 @@ make ghcr-push TAG=0.20.6 FORCE=1 LATEST=1  # as a release tag
 
 It builds only for the architecture you are on. Pushing a single-architecture
 image over a release tag replaces the manifest list, and users on the other
-architecture then get "no matching manifest" — which you will not notice,
+architecture then get "no matching manifest", which you will not notice,
 because your own machine keeps working. That is why a release-looking tag needs
 `FORCE=1` and why `latest` is never moved unless asked.
 
@@ -123,7 +123,7 @@ somebody who is not you.
     ./scripts/mkghrelease.sh
     ```
 
-   If the image workflow fails, the GitHub release still exists — only the
+   If the image workflow fails, the GitHub release still exists; only the
    images are missing. Re-run just that part:
    ```bash
    gh run view <run-id> --log-failed
@@ -133,7 +133,7 @@ somebody who is not you.
 ### After the release
 
 6. **Verify the one-line install as a stranger would.** First **stop any stack
-   you already have running** — the released deployment and the source-built one
+   you already have running**; the released deployment and the source-built one
    use the same container names and host ports, so an install started beside a
    running stack silently attaches to it and verifies nothing:
 
@@ -157,13 +157,13 @@ somebody who is not you.
 !!! tip "Where releases usually go wrong"
     Two failures are quiet rather than loud. An image built from PyPI instead
     of the checkout looks like a successful build but ships the *previous*
-    release — step 5's image-workflow log should show `Installing local wheel`
+    release: step 5's image-workflow log should show `Installing local wheel`
     (the line the Dockerfile prints when it finds a wheel staged by the build,
     rather than installing from PyPI). And private GHCR packages fail only for
-    other people, never for the maintainer who is already authenticated —
+    other people, never for the maintainer who is already authenticated:
     step 6, done as a stranger with no credentials, is what catches that.
 
-## Summary: To make a release, step-by-step
+## Summary: to make a release, step-by-step
 
 ```bash
 # 1. Bump version in pyproject.toml
@@ -192,7 +192,7 @@ git switch main && git pull --ff-only
 ```
 
 ---
-##  Appendix: The release scripts
+##  Appendix: the release scripts
 
 ## What `mkbld.sh` does
 
@@ -265,7 +265,7 @@ It auto-detects pre-releases from tags ending in `rcN` (or you can force with
 
 ### Forgetting which data directory is live
 
-In a source checkout, `src/data/` — not `~/.local/share/edumatcher/` — is the
+In a source checkout, `src/data/`, not `~/.local/share/edumatcher/`, is the
 data directory every local process reads and writes. A "compiled config is
 intact but was compiled against a different configuration schema" error from
 a local service, or a `pm-config-deploy` you ran that doesn't seem to take
@@ -275,7 +275,7 @@ above.
 
 ### Starting clients before the engine
 
-A client may start first — ZeroMQ connects as soon as the engine binds — but
+A client may start first (ZeroMQ connects as soon as the engine binds), but
 every command it sends before then is refused at once (`ENGINE_UNAVAILABLE`),
 because PUSH sockets fail fast rather than queue. Start `pm-engine` first, as
 `pm-opctl-cli start` does.

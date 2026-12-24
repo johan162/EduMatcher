@@ -49,7 +49,7 @@ messages:
       see_also: ["drop_copy.replay.{RECIPIENT_ID}", "order.fill.{GW_ID}"]
       example_note: >
         Fed from the engine's single trade-publication path, so it covers
-        every fill-producing flow -- new orders, quotes, combo legs, OCO legs,
+        every fill-producing flow: new orders, quotes, combo legs, OCO legs,
         auction uncrosses, stop cascades and amend-rematches. It was once
         wired only into the new-order loop, and quote and auction fills were
         invisible to clearing as a result.
@@ -90,7 +90,7 @@ messages:
         doc: >
           One value today. An enum rather than a free string so that a second
           event type is a spec change with a regenerated binding, rather than
-          a new dict key no reader knows about -- `DropCopyPublisher`'s own
+          a new dict key no reader knows about: `DropCopyPublisher`'s own
           docstring promised "every fill and cancel" while only fills existed,
           which is how the gap went unnoticed. Section 27.3.
       - name: order_id
@@ -111,7 +111,7 @@ messages:
         type: float
         unit: display_price
         validate: { gt: 0 }
-        doc: "Display money, not ticks -- converted once in `_publish_trade`."
+        doc: "Display money, not ticks, converted once in `_publish_trade`."
       - name: liquidity_flag
         type: enum
         values: [MAKER, TAKER, AUCTION]
@@ -143,7 +143,7 @@ messages:
       see_also: ["drop_copy.event.{GW_ID}"]
       example_note: >
         The body is byte-identical to the live event, including the original
-        `seq` and `timestamp` -- a replayed fill is the same fill, not a new
+        `seq` and `timestamp`; a replayed fill is the same fill, not a new
         one. Only the topic differs, and it names the *recipient* rather than
         the gateway, so two simultaneous replays do not interleave.
 
@@ -154,11 +154,11 @@ messages:
 
         There is no request message. `DropCopyPublisher.replay()` is
         in-process only, callable from the engine and reachable by no
-        protocol -- the module docstring described a
+        protocol: the module docstring described a
         `drop_copy.replay_request` that was never built. Section 27.3.
     fields:
       - { name: recipient_id, type: string, validate: { max_len: 32 },
-          doc: "Who asked for the replay. Topic-only — deliberately not in
+          doc: "Who asked for the replay. Topic-only, deliberately not in
                 the body, which is byte-identical to the live event." }
       - name: seq
         type: int
@@ -167,7 +167,7 @@ messages:
         doc: "Original sequence number in this gateway's live stream."
       - { name: timestamp, type: int, unit: epoch_nanos }
       - { name: gateway_id, type: string, validate: { max_len: 32 },
-          doc: "Whose fill this was — not the recipient the topic names." }
+          doc: "Whose fill this was, not the recipient the topic names." }
       - { name: event_type, type: enum, values: ["order.fill"] }
       - { name: order_id, type: string, validate: { max_len: 64 } }
       - { name: trade_ids, type: list, item: string, validate: { min_items: 1 } }

@@ -44,7 +44,7 @@ class DropCopyEvent(BaseModel):
     event_type: DropCopyEventEventType
     """One value today. An enum rather than a free string so that a second event type
     is a spec change with a regenerated binding, rather than a new dict key no
-    reader knows about -- `DropCopyPublisher`'s own docstring promised "every fill
+    reader knows about: `DropCopyPublisher`'s own docstring promised "every fill
     and cancel" while only fills existed, which is how the gap went unnoticed.
     Section 27.3.
     """
@@ -59,7 +59,7 @@ class DropCopyEvent(BaseModel):
     fill_qty: int = Field(gt=0)
     """Unit: shares."""
     fill_price: float = Field(gt=0)
-    """Display money, not ticks -- converted once in `_publish_trade`. Unit:
+    """Display money, not ticks, converted once in `_publish_trade`. Unit:
     display_price.
     """
     liquidity_flag: DropCopyEventLiquidityFlag
@@ -82,7 +82,7 @@ class DropCopyReplay(BaseModel):
     timestamp: int
     """Unit: epoch_nanos."""
     gateway_id: str = Field(max_length=32)
-    """Whose fill this was — not the recipient the topic names."""
+    """Whose fill this was, not the recipient the topic names."""
     event_type: DropCopyReplayEventType
     order_id: str = Field(max_length=64)
     trade_ids: list[str] = Field(min_length=1)

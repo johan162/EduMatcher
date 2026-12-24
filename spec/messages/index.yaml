@@ -382,7 +382,7 @@ messages:
           The divisor immediately before this action was applied. Same
           field name and purpose as HistoryRecord.old_divisor, so a
           post-mortem does not need pm-index's local JSONL archive to see
-          what changed — the wire event is self-contained. Present only
+          what changed: the wire event is self-contained. Present only
           alongside divisor, i.e. on acceptance.
       - name: shares_outstanding
         type: int
@@ -433,7 +433,7 @@ messages:
           The divisor immediately before this action was applied. Same
           field name and purpose as HistoryRecord.old_divisor, so a
           post-mortem does not need pm-index's local JSONL archive to see
-          what changed — the wire event is self-contained. Present only
+          what changed: the wire event is self-contained. Present only
           alongside divisor, i.e. on acceptance.
       - { name: command_id, type: string, required: false,
           omit_when_empty: true, validate: { max_len: 64 } }
@@ -475,7 +475,7 @@ messages:
           The divisor immediately before this action was applied. Same
           field name and purpose as HistoryRecord.old_divisor, so a
           post-mortem does not need pm-index's local JSONL archive to see
-          what changed — the wire event is self-contained. Present only
+          what changed: the wire event is self-contained. Present only
           alongside divisor, i.e. on acceptance.
       - { name: command_id, type: string, required: false,
           omit_when_empty: true, validate: { max_len: 64 } }

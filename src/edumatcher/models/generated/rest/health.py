@@ -178,7 +178,7 @@ class ProcessHealth(BaseModel):
     """Measured with pm-monitor's receive clock. Unit: duration_millis."""
     spark: Sparkline
     metrics: list[MetricSample]
-    """The application metrics of the latest beacon, as sent -- except pm-engine's
+    """The application metrics of the latest beacon, as sent, except pm-engine's
     labelled samples (one per participant or symbol, thousands at 300 symbols):
     the trading, participants and books blocks carry those derived, and metrics.db
     keeps them. Its unlabelled samples and engine.diagnostics are kept.
@@ -253,8 +253,8 @@ class TradingStats(BaseModel):
     same samples. Unit: duration_millis.
     """
     other_p99_us: float = Field(ge=0)
-    """engine.other_us_p99: every message but order entry -- heartbeats, connects,
-    queries, admin. Unit: duration_micros.
+    """engine.other_us_p99: every message but order entry, that is heartbeats,
+    connects, queries, admin. Unit: duration_micros.
     """
     gc_pause_max_us: float = Field(ge=0)
     """engine.gc_pause_us_max: the engine's longest garbage collection in the last

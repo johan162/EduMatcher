@@ -33,7 +33,7 @@ types:
   AdminActionScope:
     doc: >
       What one admin command acted on, and what it did. Every field is
-      optional because every action uses a different subset -- see the family
+      optional because every action uses a different subset; see the family
       header on why that is a stated limitation rather than a variant type.
 
       The name is inherited from the wire key rather than chosen: three of the
@@ -51,7 +51,7 @@ types:
         doc: >
           The instrument, when the command named one. `kill_switch.self` used
           to emit this as an explicit `null` when unscoped while its siblings
-          omitted the key -- two spellings of one absence, and this is now the
+          omitted the key: two spellings of one absence, and this is now the
           second.
       - name: target_gateway_id
         type: string
@@ -85,7 +85,7 @@ types:
         doc: >
           The operator's free-text reason, when one was supplied. Regime 4 to
           match `risk.kill_switch`'s own `note`, which is where this value
-          arrives from -- a field that omits on one message and emits `""` on
+          arrives from: a field that omits on one message and emits `""` on
           the next would be two answers to one question.
       - name: cancelled_orders
         type: int
@@ -102,7 +102,7 @@ types:
         omit_when_empty: true
         doc: >
           AR-0.5: the order ids counted in cancelled_orders, mirroring
-          risk.kill_switch_ack (and friends) — see risk.yaml for why this is
+          risk.kill_switch_ack (and friends); see risk.yaml for why this is
           the right key even for the quote-cancellation counterpart below.
       - name: cancelled_quotes
         type: int
@@ -149,7 +149,7 @@ messages:
         This is the one topic in the system addressed to a gateway that is
         **not** for that gateway. The suffix names the ADMIN caller so a
         monitor can filter by operator, but the event must never reach that
-        caller's own private trading stream -- `EngineClient._handle_event`
+        caller's own private trading stream: `EngineClient._handle_event`
         checks the prefix before the private/market-data split for exactly
         that reason, and `ADMIN_ACTION_PREFIX` is deliberately absent from
         `PRIVATE_PREFIXES`.
@@ -159,7 +159,7 @@ messages:
         forwarded or rendered without its topic still says who ran the
         command.
 
-        Publishing is a no-op without a `command_id` — with nothing to
+        Publishing is a no-op without a `command_id`: with nothing to
         correlate against, a monitor record is an entry no client can tie to
         a request.
     fields:

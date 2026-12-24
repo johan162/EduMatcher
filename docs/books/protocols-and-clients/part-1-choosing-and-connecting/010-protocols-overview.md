@@ -14,16 +14,16 @@
 EduMatcher exposes and documents six external protocol families, plus the
 internal ZeroMQ message bus that ties its own processes together:
 
-1. ALF — order entry
-2. BALF — binary order entry
-3. CALF — market data
-4. RALF — post-trade dissemination
-5. LALF — centralized process logging
-6. REST/WebSocket (`pm-api-gwy`) — HTTP access to order entry and history
+1. ALF: order entry
+2. BALF: binary order entry
+3. CALF: market data
+4. RALF: post-trade dissemination
+5. LALF: centralized process logging
+6. REST/WebSocket (`pm-api-gwy`): HTTP access to order entry and history
 
 A seventh, narrower wire format, DC1 (spoken by `pm-dc-gwy`), gives plain-TCP
 clients a text-line view of the same fill data RALF's `DROP_COPY` role and the
-engine's own drop-copy PUB socket already carry — see
+engine's own drop-copy PUB socket already carry; see
 [Drop Copy](../part-3-session-behaviour/060-drop-copy.md) for how the three relate.
 
 They serve different connectivity purposes. This page is the quick map that
@@ -47,8 +47,8 @@ connects each protocol to:
 | **LALF** | Centralized process logging | Text line protocol over TCP | n/a | Implemented and active | `pm-log-srv` |
 | **REST/WebSocket** | HTTP/WS access to order entry and history, for browser UIs and dashboards | JSON over HTTP + WebSocket | Decimal display price | Implemented and active | `pm-api-gwy` |
 
-BALF is the one protocol here whose wire encoding of price actually differs —
-a scaled 64-bit integer, not a decimal string — so a client written against
+BALF is the one protocol here whose wire encoding of price actually differs
+(a scaled 64-bit integer, not a decimal string), so a client written against
 ALF/CALF/RALF/REST needs a different price parser for BALF.
 
 
@@ -62,8 +62,8 @@ ALF is available in two runtime forms:
 
 | Process | Purpose | Transport |
 |---------|---------|----------|
-| `pm-alf-console` | Interactive REPL for a human at a terminal — stdin/stdout, tab completion, P&L display | Local process; stdin/stdout |
-| `pm-alf-gwy` | TCP gateway for external bots and remote clients — same ALF protocol over a plain TCP socket | TCP (default port `5565`) |
+| `pm-alf-console` | Interactive REPL for a human at a terminal: stdin/stdout, tab completion, P&L display | Local process; stdin/stdout |
+| `pm-alf-gwy` | TCP gateway for external bots and remote clients: same ALF protocol over a plain TCP socket | TCP (default port `5565`) |
 
 Use ALF when you need:
 
@@ -183,7 +183,7 @@ Where to read more:
 
 ## Drop copy and DC1 (`pm-dc-gwy`)
 
-Drop copy is not a separate protocol family in the sense of the six above —
+Drop copy is not a separate protocol family in the sense of the six above:
 it is a second way to reach the same fill data RALF's `DROP_COPY` role
 already carries. The engine publishes fills directly on its own dedicated
 ZMQ PUB socket (port `5557`); `pm-dc-gwy` relays that feed as a lightweight
@@ -201,7 +201,7 @@ Where to read more:
 
 Everything above is the *external* surface. Internally, every EduMatcher
 process talks to every other one over a shared ZeroMQ bus of topic-tagged
-messages — the catalogue the protocols above are themselves built from.
+messages: the catalogue the protocols above are themselves built from.
 
 Where to read more:
 

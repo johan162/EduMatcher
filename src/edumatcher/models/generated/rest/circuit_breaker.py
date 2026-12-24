@@ -43,12 +43,12 @@ class CircuitBreakerHalt(BaseModel):
     """
     halt_source: CircuitBreakerHaltHaltSource | None = Field(default=None)
     """What put the symbol into the halt. Mirrors `CircuitBreakerState.halt_source`,
-    which is `None` only while no halt is in effect -- so the key is present on
+    which is `None` only while no halt is in effect, so the key is present on
     every halt event.
     """
     level: str | None = Field(default=None, max_length=32)
-    """Which rung of the ladder fired -- a name from the symbol's
-    `circuit_breaker.levels` config -- or `ADMIN_ALL` / `ADMIN_SYMBOL` for an
+    """Which rung of the ladder fired (a name from the symbol's
+    `circuit_breaker.levels` config) or `ADMIN_ALL` / `ADMIN_SYMBOL` for an
     operator halt. Not an enum: the ladder is configuration, so the value set
     differs per deployment.
     """
@@ -98,14 +98,14 @@ class CircuitBreakerExtend(BaseModel):
     corridor_high: float = Field(gt=0)
     """Upper bound of the widened corridor. Unit: display_price."""
     expansion: int = Field(gt=0)
-    """Rungs consumed after this widening -- at least 1, since the event is published
+    """Rungs consumed after this widening, at least 1, since the event is published
     by the widening itself.
     """
 
 
 class CircuitBreakerResume(BaseModel):
     """Engine to all: the symbol is trading again. It rejoins whatever the exchange
-    is currently doing rather than returning to continuous trading -- a halt that
+    is currently doing rather than returning to continuous trading: a halt that
     expires near the close resumes into CLOSING_AUCTION or CLOSED. It comes before
     the reopening auction's prints and the stops they trigger; a stop's trade can
     halt the symbol again, and that halt follows it, so the last halt or resume is
@@ -125,8 +125,7 @@ class CircuitBreakerResume(BaseModel):
     """True when the print price was forced to the corridor boundary instead of the
     equilibrium. A client showing a clamped price as a discovered one would
     mislead. Absent on the three ordinary resumes, where no price is imposed at
-    all -- which is a different statement from `false`, and worth keeping
-    distinct.
+    all, which is a different statement from `false`, and worth keeping distinct.
     """
     print_price: float | None = Field(default=None, gt=0)
     """The price the backstop uncross printed at. Absent when there was no crossing

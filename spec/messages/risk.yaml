@@ -114,7 +114,7 @@ messages:
           AR-0.5: the order ids counted in cancelled_quotes. Named
           "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes
           has always counted cancelled quote LEGS, each an independent Order
-          with its own order_id, not quote objects — a quote's own quote_id
+          with its own order_id, not quote objects: a quote's own quote_id
           is client-supplied and optional (see quote.yaml), so it cannot
           serve as this list's key even when present.
       - { name: command_id, type: string, required: false,
@@ -155,7 +155,7 @@ messages:
         doc: >
           Cancel only the target's quotes, leaving its other resting orders.
           With `symbol`, this is an admin pulling one market maker's quote on
-          one instrument -- through this ADMIN message rather than by sending
+          one instrument, through this ADMIN message rather than by sending
           the participant's own quote.cancel, which would put the target's
           name on the audit trail and fail while it is disconnected.
       - { name: note, type: string, required: false, omit_when_empty: true,
@@ -211,7 +211,7 @@ messages:
           AR-0.5: the order ids counted in cancelled_quotes. Named
           "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes
           has always counted cancelled quote LEGS, each an independent Order
-          with its own order_id, not quote objects — a quote's own quote_id
+          with its own order_id, not quote objects: a quote's own quote_id
           is client-supplied and optional (see quote.yaml), so it cannot
           serve as this list's key even when present.
       - { name: command_id, type: string, required: false,
@@ -235,8 +235,8 @@ messages:
         the gateway it ends and so cannot say who asked: sent on another
         participant's behalf it reached the audit trail as that participant's
         own logout, and an unknown id was ignored without an answer (L044).
-        Here `gateway_id` is the ADMIN making the request -- role and
-        connection are checked against it, and the ack is addressed to it --
+        Here `gateway_id` is the ADMIN making the request (role and
+        connection are checked against it, and the ack is addressed to it)
         and `target_gateway_id` is the session that is ended. The broadcast
         system.gateway_bye names the ADMIN in its `reason`.
     fields:
@@ -340,7 +340,7 @@ messages:
           AR-0.5: the order ids counted in cancelled_quotes. Named
           "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes
           has always counted cancelled quote LEGS, each an independent Order
-          with its own order_id, not quote objects — a quote's own quote_id
+          with its own order_id, not quote objects: a quote's own quote_id
           is client-supplied and optional (see quote.yaml), so it cannot
           serve as this list's key even when present.
       - { name: affected_gateways, type: int, unit: dimensionless,
@@ -351,7 +351,7 @@ messages:
         required: false
         default: []
         doc: >
-          AR-0.5: the gateway ids counted in affected_gateways — every
+          AR-0.5: the gateway ids counted in affected_gateways: every
           gateway that had at least one order or quote leg cancelled by this
           sweep.
       - { name: command_id, type: string, required: false,
@@ -402,7 +402,7 @@ messages:
         validate: { ge: 0, le: 9 }
         doc: >
           Decimal scale of the `*_ticks` prices in this message (1 tick =
-          10^-tick_decimals) -- the symbol's. Every message that carries a tick
+          10^-tick_decimals), the symbol's. Every message that carries a tick
           price carries its scale, so a reader of one line can turn it into
           money without guessing.
       - { name: reference_price_ticks, type: ticks, unit: ticks,
@@ -477,7 +477,7 @@ messages:
           AR-0.5: the order ids counted in cancelled_quotes. Named
           "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes
           has always counted cancelled quote LEGS, each an independent Order
-          with its own order_id, not quote objects — a quote's own quote_id
+          with its own order_id, not quote objects: a quote's own quote_id
           is client-supplied and optional (see quote.yaml), so it cannot
           serve as this list's key even when present.
       - { name: command_id, type: string, required: false,
@@ -587,7 +587,7 @@ messages:
           AR-0.5: the order ids counted in cancelled_quotes. Named
           "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes
           has always counted cancelled quote LEGS, each an independent Order
-          with its own order_id, not quote objects — a quote's own quote_id
+          with its own order_id, not quote objects: a quote's own quote_id
           is client-supplied and optional (see quote.yaml), so it cannot
           serve as this list's key even when present.
       - { name: command_id, type: string, required: false,
@@ -749,7 +749,7 @@ messages:
           AR-0.5: the order ids counted in cancelled_quotes. Named
           "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes
           has always counted cancelled quote LEGS, each an independent Order
-          with its own order_id, not quote objects — a quote's own quote_id
+          with its own order_id, not quote objects: a quote's own quote_id
           is client-supplied and optional (see quote.yaml), so it cannot
           serve as this list's key even when present.
     encoding:

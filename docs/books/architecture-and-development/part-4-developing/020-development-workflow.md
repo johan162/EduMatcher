@@ -8,7 +8,7 @@
     - Why a change in `web-apps/` is invisible after `make up-all`, and the one
       flag that fixes it
     - How to run a web application on your own machine, with hot reload, against
-      the exchange running in containers — and why that works without any
+      the exchange running in containers, and why that works without any
       configuration
     - Exactly what each of the eight applications needs from a running backend:
       which ports, which files, which credentials
@@ -24,7 +24,7 @@ chapter is about choosing between them.
 | | What runs where | Feedback | Use it for |
 |---|---|---|---|
 | **Container loop** | Everything in containers | ~1–3 min per web-app change | Verifying what you will ship; anything touching the Dockerfile, compose files or the entrypoint |
-| **Hybrid loop** | Exchange in containers, one web app on the host | Instant — Vite HMR, `tsx watch` | Almost all front-end and bridge work |
+| **Hybrid loop** | Exchange in containers, one web app on the host | Instant: Vite HMR, `tsx watch` | Almost all front-end and bridge work |
 | **Local loop** | Everything on the host (`pm-setup`, `pm-opctl-cli`) | Instant | Python work on the engine, gateways and CLIs |
 
 The hybrid loop is the one to reach for by default when working on
@@ -86,7 +86,7 @@ Podman, override the `*_HOST` variables to `host.containers.internal`. The hybri
 loop below is unaffected, because it uses `127.0.0.1`.
 
 
-## Part 1 — Why `make up-all` does not pick up your change
+## Part 1: Why `make up-all` does not pick up your change
 
 `up-all` runs `compose up -d`, deliberately *without* `--build`. Compose only
 builds an image that does not exist yet, so an image tagged
@@ -140,7 +140,7 @@ flowchart LR
 ```
 
 
-## Part 2 — The hybrid loop, and why it needs no wiring
+## Part 2: The hybrid loop, and why it needs no wiring
 
 Run the exchange in containers and one web application directly on your
 machine. You get Vite hot module replacement in the browser and `tsx watch`
@@ -170,7 +170,7 @@ Three facts make this work with no configuration:
 1. **Each app's Vite config already proxies to its own bridge.** `/api` and
    `/ws` on the dev server are forwarded to `127.0.0.1:<bridge port>`, so the
    browser only ever talks to one origin and there is no CORS question.
-2. **Each bridge defaults every connect target to `127.0.0.1`** — `CALF_HOST`,
+2. **Each bridge defaults every connect target to `127.0.0.1`**: `CALF_HOST`,
    `LOG_SRV_HOST`, `API_GATEWAY_URL`, all of them.
 3. **The stack publishes to `127.0.0.1`** by default (`BIND_ADDR`). The two
    halves meet without either being told about the other.
@@ -197,8 +197,8 @@ export PM_TERMINAL_API_KEY=key-readonly-2kqhcbckg7rk5mkdf6c3ldjd9hbc8ve5
 $ eval "$(make -s dev-env GUI=terminal-gui)"
 ```
 
-Warnings — a missing credential, an unpublished port, a `log.db` that does not
-exist yet — go to **stderr**, so they reach you on the terminal without ending
+Warnings (a missing credential, an unpublished port, a `log.db` that does not
+exist yet) go to **stderr**, so they reach you on the terminal without ending
 up inside the `eval`.
 
 Re-run it after `make up-all CONFIG=<other>`: the read-only key is different in
@@ -222,7 +222,7 @@ The dev ports are deliberately `81xx`/`51xx` against the containers' `80xx`, so
 both can run at once.
 
 
-## Part 3 — Per-application recipes
+## Part 3: Per-application recipes
 
 Each app needs `make install` once (and again after a dependency change).
 
@@ -244,7 +244,7 @@ the bridge is stable and only the React app is changing.
 
 What it connects to: `pm-md-gwy` on 5570 for the live CALF feed, `pm-api-gwy`
 on **8081** for history, and `pm-log-srv` on 5600 for its own logging uplink.
-All three are always published — no `ZMQ=1` needed.
+All three are always published, no `ZMQ=1` needed.
 
 | Symptom | Cause |
 |---|---|
@@ -268,8 +268,8 @@ Open <http://localhost:8191>.
 
 **`ZMQ=1` is required here, as for dash-gui.** The log bridge subscribes
 to `pm-log-srv`'s LALF-PS sockets on 5601/5602, and those are ZeroMQ sockets
-published only by the ZMQ overlay. Without it you get the history views —
-which read `log.db` directly — and no live stream. `dev-env` checks for this
+published only by the ZMQ overlay. Without it you get the history views,
+which read `log.db` directly, and no live stream. `dev-env` checks for this
 and says so.
 
 `dev-env` also exports two paths:
@@ -279,7 +279,7 @@ and says so.
 - `ACK_STORE_PATH` → `data/log-ui-acks.db`, the bridge's own store. In the
   container this is a named volume; on the host it sits beside `log.db`.
 
-If `log.db` does not exist yet, the exchange has not logged anything —
+If `log.db` does not exist yet, the exchange has not logged anything:
 `pm-log-srv` creates it on the first entry.
 
 ### trader-gui
@@ -290,8 +290,8 @@ cd ../../web-apps/trader-gui && make install && make dev
 ```
 
 Open <http://localhost:8193>. **No `dev-env` needed**: trader-gui has no
-bridge, and `vite.config.ts` proxies `/api` — REST and the WebSocket upgrades
-under `/api/v1/ws/` (`private`, `market-data`, `admin/monitor`) — straight to
+bridge, and `vite.config.ts` proxies `/api`, REST and the WebSocket upgrades
+under `/api/v1/ws/` (`private`, `market-data`, `admin/monitor`), straight to
 `http://localhost:8080`, the `desk` instance. Trading credentials are entered
 in the browser, so there is no key to inject.
 
@@ -310,7 +310,7 @@ Fastify server on 5192 shells out to the Python `pm-setup` tooling and talks to
 no exchange. That is also why it is opt-in (`CONFIG_GUI=1`) in the container
 stack.
 
-Its dev server needs the Python side available on your `PATH` — `npm run
+Its dev server needs the Python side available on your `PATH`: `npm run
 verify:python` checks that.
 
 ### clearing-gui
@@ -344,12 +344,12 @@ says so.
 `data/metrics.db` and `data/ref_data/engine_config.json`, both opened
 read-only), `MONITOR_HOST`, and the log-gui and book-gui addresses for the
 drawers' links. `make test-e2e` at the repository root runs the built page in
-headless Chrome against a real exchange — see
+headless Chrome against a real exchange; see
 [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md)
 for what each part shows.
 
 
-## Part 4 — Choosing a loop
+## Part 4: Choosing a loop
 
 | The change you are making | Loop | Command |
 |---|---|---|
@@ -361,8 +361,8 @@ for what each part shows.
 | Anything before a release | Container | It is what CI builds and users install |
 
 The rule behind the table: **the hybrid loop is faster but does not exercise
-the container topology.** A change that is invisible to the network — a
-component, a query, a formatter — is safe to develop hybrid and verify once in
+the container topology.** A change that is invisible to the network (a
+component, a query, a formatter) is safe to develop hybrid and verify once in
 containers at the end. A change to how processes find each other has to be
 tested where the namespaces are real, because the hybrid loop routes everything
 over host loopback and will happily hide a bind-address mistake. See
@@ -373,12 +373,12 @@ over host loopback and will happily hide a bind-address mistake. See
 Each app is an npm workspace root, and the Vite configs alias
 `@edumatcher/<pkg>` to the package's `src/` rather than its build output. A
 change in `packages/calf-protocol/` therefore hot-reloads in the browser with
-no build step — but only for the *web* half. The bridge imports the compiled
+no build step, but only for the *web* half. The bridge imports the compiled
 package, so `tsx watch` picks it up on save without a rebuild too, while a
 production `make build` does compile them.
 
 
-## Part 5 — Things that will bite
+## Part 5: Things that will bite
 
 | Symptom | Cause |
 |---|---|
@@ -391,12 +391,12 @@ production `make build` does compile them.
 | Hybrid app works, containerised one does not | Almost always a bind address or a hostname: the hybrid path uses `127.0.0.1`, the container path uses the service name `edumatcher`. This is exactly the class of bug the hybrid loop cannot see |
 | `make dev` fails on a missing module | `make install` has not run since a dependency changed |
 | Backend change has no effect | The image was built from PyPI, not your checkout |
-| A locally run service fails with `ArtifactError: compiled config is intact but was compiled against a different configuration schema` | Your checkout's runtime data directory is `src/data/`, not `~/.local/share/edumatcher/` — its compiled `ref_data/engine_config.json` is stale relative to the code you just pulled. Recompile it: `poetry run pm-config-deploy --example <name>` (or `pm-setup --force`). The pytest suite uses a separate temporary directory and does not need this local deployment. See [Where your data directory actually is](010-development-practice.md#where-your-data-directory-actually-is) |
+| A locally run service fails with `ArtifactError: compiled config is intact but was compiled against a different configuration schema` | Your checkout's runtime data directory is `src/data/`, not `~/.local/share/edumatcher/`: its compiled `ref_data/engine_config.json` is stale relative to the code you just pulled. Recompile it: `poetry run pm-config-deploy --example <name>` (or `pm-setup --force`). The pytest suite uses a separate temporary directory and does not need this local deployment. See [Where your data directory actually is](010-development-practice.md#where-your-data-directory-actually-is) |
 
 !!! tip "Two exchanges, one set of ports"
     `deployment/curl/` uses the same container names and host ports as
     `deployment/docker/`. If a released install is running, the dev stack
-    refuses to start rather than attaching to it — but a *hybrid* app has no
+    refuses to start rather than attaching to it, but a *hybrid* app has no
     such guard, and will happily connect to whichever exchange owns 5570.
     `./edumatcher.sh stop` in `~/.edumatcher`, or `make mounts` to see which
     data directory is really behind the container you are talking to.
