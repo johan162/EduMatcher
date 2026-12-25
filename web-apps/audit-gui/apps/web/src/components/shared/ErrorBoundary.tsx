@@ -56,7 +56,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           <button
             type="button"
             onClick={this.reset}
-            className="rounded bg-elevated px-3 py-1.5 text-xs font-semibold text-white hover:brightness-110"
+            className="rounded bg-elevated px-3 py-1.5 text-xs font-semibold text-fg hover:brightness-110"
           >
             Try again
           </button>

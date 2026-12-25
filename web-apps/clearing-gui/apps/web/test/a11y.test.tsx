@@ -102,6 +102,6 @@ describe("keyboard and announcements", () => {
     renderApp("/overview");
     const health = await screen.findByRole("region", { name: "Health" });
     await waitFor(() => expect(health.textContent).toMatch(/OK.*Database/));
-    expect(screen.getByText(/^API (connected|unreachable)$|^API: no request yet$/)).toBeTruthy();
+    expect(screen.getByTestId("connection-badge").textContent).toMatch(/^(LIVE|OFFLINE|CONNECTING)/);
   });
 });

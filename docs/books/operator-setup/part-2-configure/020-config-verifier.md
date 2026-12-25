@@ -560,7 +560,7 @@ is validated while parsing `circuit_breaker_defaults`.
 | `M029` | ERROR    | A `monitor.thresholds` band is in the wrong order: `warn` must be strictly below `crit`, except `disk_free_pct`, where a lower value is worse and `warn` must be strictly above `crit` |
 | `M030` | ERROR    | `monitor.hung_after_sec` is not greater than `monitor.beacon_interval_sec` |
 | `M031` | WARN     | `monitor.bind_address` is neither a wildcard nor `monitor.host` (loopback on both sides counts as a match): every process sends its beacons to `host`, where pm-monitor may not be listening. A warning because `EDUMATCHER_GATEWAY_BIND_HOST` overrides the bind address at run time |
-| `M032` | WARN     | An `api_gateways` section has no read-only API credential (`gateway_id: null`): pm-dash has no session schedule, terminal-gui no history and book-gui no data. A file without `api_gateways` is not warned |
+| `M032` | WARN     | An `api_gateways` section has no read-only API credential (`gateway_id: null`): pm-dash-ui has no session schedule, terminal-gui no history and book-gui no data. A file without `api_gateways` is not warned |
 | `M033` | ERROR    | `idle_timeout_sec` is not more than twice `heartbeat_interval_sec` in `post_trade_gateway`, `market_data_gateway` or `dc_gateway` (an omitted field is checked at its default). The gateway's own heartbeats keep a reading client from timing out, so a timeout this close to the interval drops healthy quiet sessions |
 
 ### Layer 4: Completeness (`C001`–`C013`)

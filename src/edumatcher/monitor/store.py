@@ -61,6 +61,7 @@ from datetime import datetime, time as dtime
 from pathlib import Path
 from typing import IO, Any
 
+from edumatcher.db_version import claim_version
 from edumatcher.monitor.timefmt import iso_utc
 from edumatcher.stats.trading_day import resolve_timezone, trading_date
 
@@ -78,6 +79,9 @@ MINUTE = 60.0
 #: older ones are dropped and counted (``dropped_rows``), so a full or
 #: read-only disk costs history, not memory.
 BACKLOG_SEC = 600.0
+
+#: Format version of metrics.db (see db_version.claim_version).
+SCHEMA_VERSION = 1
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS metrics_meta (
@@ -164,7 +168,7 @@ class StoreLockedError(RuntimeError):
 
 
 class IncompatibleStoreError(RuntimeError):
-    """The file was recorded under a different session timezone."""
+    """The file has another session timezone or format version."""
 
 
 def initialize_schema(conn: sqlite3.Connection) -> None:
@@ -223,6 +227,7 @@ class MetricsStore:
             self.conn.execute("PRAGMA auto_vacuum = INCREMENTAL")
             self.conn.execute("PRAGMA journal_mode = WAL")
             self.conn.execute("PRAGMA synchronous = NORMAL")
+            claim_version(self.conn, SCHEMA_VERSION, IncompatibleStoreError)
             initialize_schema(self.conn)
             self._pin_timezone(session_tz_name)
             self._series: dict[SeriesKey, int] = {

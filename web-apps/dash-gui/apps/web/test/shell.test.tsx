@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExchangeStatusName, HealthSnapshot, ServerFrame } from "@edumatcher/dash-types";
 import App from "../src/App.js";
 import { useDashStore } from "../src/store/useDashStore.js";
-import { useFontSizeStore } from "../src/store/useFontSizeStore.js";
+import { SIZE_KEY, startDisplay, THEME_KEY, useDisplayStore } from "../src/shell/display.js";
 import { usePrefsStore } from "../src/store/usePrefsStore.js";
 import { FakeSocket } from "./fake-socket.js";
 import { fixtureSnapshot } from "./fixtures/snapshots.js";
@@ -62,8 +62,9 @@ beforeEach(() => {
     range: "1h",
     refresh: "10s",
   });
-  usePrefsStore.setState({ theme: "dark", statColorMode: "value" });
-  useFontSizeStore.setState({ fontSize: "XS" });
+  useDisplayStore.setState({ theme: "dark", fontSize: "XS" });
+  startDisplay();
+  usePrefsStore.setState({ statColorMode: "value" });
 });
 
 afterEach(() => {
@@ -214,7 +215,7 @@ describe("disconnected banner (D1.4)", () => {
 describe("settings (D1.5)", () => {
   function openSettings() {
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    return screen.getByRole("menu", { name: "Settings" });
+    return screen.getByRole("group", { name: "Settings" });
   }
 
   it("sets theme, font size and stat tile colour, and remembers them", () => {
@@ -225,10 +226,10 @@ describe("settings (D1.5)", () => {
     fireEvent.click(within(within(menu).getByRole("radiogroup", { name: "Stat tile colour" })).getByText("Background"));
     expect(document.documentElement.classList.contains("dark")).toBe(false);
     expect(JSON.parse(localStorage.getItem("dash-prefs") ?? "{}").state).toMatchObject({
-      theme: "light",
       statColorMode: "background",
     });
-    expect(JSON.parse(localStorage.getItem("dash-font-size") ?? "{}").state.fontSize).toBe("L");
+    expect(localStorage.getItem(THEME_KEY)).toBe("light");
+    expect(localStorage.getItem(SIZE_KEY)).toBe("L");
   });
 
   it("a localStorage that throws on every call breaks nothing; the choice just is not kept", async () => {
@@ -242,7 +243,7 @@ describe("settings (D1.5)", () => {
     const menu = openSettings();
     fireEvent.click(within(within(menu).getByRole("radiogroup", { name: "Stat tile colour" })).getByText("Background"));
     fireEvent.click(screen.getByRole("button", { name: "Theme: dark" }));
-    expect(usePrefsStore.getState()).toMatchObject({ theme: "light", statColorMode: "background" });
+    expect(usePrefsStore.getState().statColorMode).toBe("background");
     expect(screen.getByRole("button", { name: "Theme: light" })).toBeTruthy();
   });
 
@@ -250,9 +251,9 @@ describe("settings (D1.5)", () => {
     vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
       throw new DOMException("denied", "SecurityError");
     });
-    await act(() => useFontSizeStore.persist.rehydrate());
+    await act(() => usePrefsStore.persist.rehydrate());
     renderAt();
     fireEvent.click(within(within(openSettings()).getByRole("radiogroup", { name: "Font size" })).getByText("XL"));
-    expect(useFontSizeStore.getState().fontSize).toBe("XL");
+    expect(useDisplayStore.getState().fontSize).toBe("XL");
   });
 });

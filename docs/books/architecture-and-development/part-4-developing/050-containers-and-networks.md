@@ -25,12 +25,12 @@ and `edumatcher-ai-sim` runs in a project of its own):
 | Image | Built from | Serves |
 |---|---|---|
 | `edumatcher` | `deployment/docker/` | Every `pm-*` process: engine, gateways, REST API |
-| `edumatcher-terminal-gui` | `web-apps/terminal-gui/` | TapeDeck (`pm-terminal`), port 8090 |
+| `edumatcher-terminal-gui` | `web-apps/terminal-gui/` | TapeDeck (`pm-terminal-ui`), port 8090 |
 | `edumatcher-log-gui` | `web-apps/log-gui/` | Log Operator Console (`pm-log-ui`), port 8091 |
-| `edumatcher-config-gui` | `web-apps/config-gui/` | Configuration GUI (`config-gui`), port 8092 |
+| `edumatcher-config-gui` | `web-apps/config-gui/` | Configuration GUI (`pm-config-ui`), port 8092 |
 | `edumatcher-trader-gui` | `web-apps/trader-gui/` | Trading GUI (`pm-trading-ui`), port 8093 |
-| `edumatcher-book-gui` | `web-apps/book-gui/` | Order Book Viewer (`pm-book`), port 8094 |
-| `edumatcher-dash-gui` | `web-apps/dash-gui/` | Operator Dashboard (`pm-dash`), port 8095 |
+| `edumatcher-book-gui` | `web-apps/book-gui/` | Order Book Viewer (`pm-book-ui`), port 8094 |
+| `edumatcher-dash-gui` | `web-apps/dash-gui/` | Operator Dashboard (`pm-dash-ui`), port 8095 |
 | `edumatcher-clearing-gui` | `web-apps/clearing-gui/` | Clearing client (`pm-clearing-ui`), port 8096 |
 | `edumatcher-audit-gui` | `web-apps/audit-gui/` | Audit review client (`pm-audit-ui`, ADMIN keys only), port 8097 |
 | `edumatcher-ai-sim` | `deployment/docker/`, stage `ai-sim` | The `edumatcher` image with the AI-trader simulation's defaults (`s300-sim`, profile `ai-sim`); run by `compose.ai-sim.yaml` with seven of the GUIs, in a compose project of its own ([The Simulation Container](../../ai-traders/part-3-run-it/110-the-simulation-container.md)) |

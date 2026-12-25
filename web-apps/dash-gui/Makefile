@@ -1,4 +1,4 @@
-# Makefile for the EduMatcher Operator Dashboard, pm-dash (npm workspaces + container workflow)
+# Makefile for the EduMatcher Operator Dashboard, pm-dash-ui (npm workspaces + container workflow)
 #
 # Target set mirrors terminal-gui/Makefile so the frontends are driven the same way.
 #
@@ -174,7 +174,7 @@ define print_section
 endef
 
 help: ## Show this help message
-	@echo -e "$(YELLOW)EduMatcher Operator Dashboard (pm-dash) - Makefile Targets$(NC)"
+	@echo -e "$(YELLOW)EduMatcher Operator Dashboard (pm-dash-ui) - Makefile Targets$(NC)"
 	@$(call print_section,Setup,install|clean|distclean)
 	@$(call print_section,Build and Checks,build|build-debug|typecheck|test|lint|format)
 	@$(call print_section,Development,dev|dev-web|dev-bridge)

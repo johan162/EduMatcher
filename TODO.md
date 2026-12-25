@@ -13,65 +13,10 @@ Fully implemeted features are removed from this file.
 
 All referenced design documents live under `docs-design/`
 
-## Don't allow multiple connectiosn to the engine with same ID
-
- ALF, BALF and the API gateway all accept the same IDs. The engine's _handle_gateway_connect accepts a second connect for an ID that's already connected. The disconnect handler then applies CANCEL_ALL for that ID. So if TRADER01 is connected through two processes and one drops, the engine cancels everything for TRADER01 while the other session is still live.
-
- THat is a bug.
- 
-
-## Align Gateway specification in config file
-
-### `gateways.alf`
-
-The "Gateways" top level field used to specify IDs for ALF (and BALF) gateways is an 
-anomaly. All other gateway specification allow the definition of listening port, IP, etc.
-But not `gateways`. Hence there is not possible to modify these core attributes for the ALF
-gateway but for all other.
-
-Should we modify this to have a separate `alf_gateway` top level key to mimic the process
-directly? (or perhaps call it `order_entry_gateway` align how we named the other gateway processes)
-
-
-### `AlfGwyProcSpec` etc.
-
-Spec block is not defined for any Gateway specifications in the config spec
-
-- BalfGwyProcSpec
-- MdGwyProcSpec
-- RalfGwyProcSpec
-- ApiGwyProcSpec
-- LogSrvProcSpec
-- AlfGwyProcSpec
-
-
 ## Implementation of `pm-populate`
 
 This creates a histoy of trading for a set date range by running the exchange in accelerated
 time to simulate trading period.
-
-
-## Fix remaining bugs in Trader Info Terminal GUI
-
-See: `docs-design/reviews/EduMatcher-Terminal-GUI-Final-Review.md` 
-
-Target: Oct 2026
-
-### High defects
- - H1. Production sign-off still lacks a live-stack failure-mode soak
- - H2. AUCTION gaps are broadcast but not displayed anywhere
- - H3. History failures in Symbol Detail can be rendered as "no history"
- - H4. No liveness check on the browser↔bridge WebSocke
-
-### Medium defects
- - M1. Index View lacks the same explicit history-outage handling
- - M2. Default Index View hides Open/High/Low on intraday timeframes
- - M3. Live-feed silence is visible but not forceful
- - M4. Previous-close age is defined but not surfaced
- - M5. Halt countdown and "halted for" timers freeze between frames
- - M6. Symbol Detail session statistics ignore history failure and age
- - M7. Chart windows do not roll over at UTC midnight on an unattended display
- - M8. "Fade off" preference comes back after a reload as a control that shows "fade 1 min"
 
 
 ## Replace the TradingView graph module in the termina-GUI with Apache ECharts

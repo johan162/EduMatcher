@@ -96,7 +96,7 @@ that the length of a heap is not the number of resting orders.
 browser applications show. *EduMatcher* is the exchange inside it, the Python
 package and the name the books use.
 
-**Operator Dashboard (`pm-dash`):** The browser view of `pm-monitor`'s
+**Operator Dashboard (`pm-dash-ui`):** The browser view of `pm-monitor`'s
 health snapshot and history: every process's state, trading activity,
 participants, order books and events, live and over time. See
 [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md).
@@ -138,11 +138,11 @@ Also called the *session state*.
 
 **Statement:** The per-trader file `pm-eod` writes for each trading date: the headline (what the exchange owes the trader or the trader owes it), the result by symbol, the open positions at the close and the day's trades. See [Your End-of-Day Statement](../../participant-guide/part-5-positions-and-results/020-your-end-of-day-statement.md).
 
-**TapeDeck (`pm-terminal`):** The read-only browser market display. The other
+**TapeDeck (`pm-terminal-ui`):** The read-only browser market display. The other
 browser applications are the Trading GUI (`pm-trading-ui`), the Order Book
-Viewer (`pm-book`), the Log Operator Console (`pm-log-ui`), the Operator
-Dashboard (`pm-dash`), the Clearing GUI (`pm-clearing-ui`), the Audit GUI
-(`pm-audit-ui`) and the Configuration GUI (`config-gui`).
+Viewer (`pm-book-ui`), the Log Operator Console (`pm-log-ui`), the Operator
+Dashboard (`pm-dash-ui`), the Clearing GUI (`pm-clearing-ui`), the Audit GUI
+(`pm-audit-ui`) and the Configuration GUI (`pm-config-ui`).
 
 **Trading date:** The exchange-local calendar date that daily statistics and
 P&L summaries are grouped by, as opposed to the UTC date of an event's

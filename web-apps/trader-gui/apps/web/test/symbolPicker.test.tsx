@@ -2,7 +2,8 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { SymbolPicker } from "@/components/shared/SymbolPicker";
-import { SettingsPopover } from "@/components/shared/SettingsPopover";
+import { TraderSettings } from "@/components/shared/TraderSettings";
+import { SettingsMenu } from "@/shell/SettingsMenu.js";
 import { useSettingsStore } from "@/store/useSettingsStore";
 
 const FEW = ["AAPL", "MSFT"];
@@ -118,9 +119,9 @@ describe("SymbolPicker", () => {
   });
 });
 
-describe("SettingsPopover symbol picker controls", () => {
+describe("TraderSettings symbol picker controls", () => {
   it("shows the three mode options and switches on click", () => {
-    render(<SettingsPopover />);
+    render(<SettingsMenu><TraderSettings /></SettingsMenu>);
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
 
     const group = screen.getByRole("radiogroup", { name: "Symbol picker" });
@@ -137,7 +138,7 @@ describe("SettingsPopover symbol picker controls", () => {
   });
 
   it("edits the auto threshold", () => {
-    render(<SettingsPopover />);
+    render(<SettingsMenu><TraderSettings /></SettingsMenu>);
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
 
     const input = screen.getByLabelText("Symbol picker auto threshold") as HTMLInputElement;
@@ -148,7 +149,7 @@ describe("SettingsPopover symbol picker controls", () => {
   });
 
   it("ignores invalid threshold input rather than storing NaN or zero", () => {
-    render(<SettingsPopover />);
+    render(<SettingsMenu><TraderSettings /></SettingsMenu>);
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
 
     const input = screen.getByLabelText("Symbol picker auto threshold") as HTMLInputElement;

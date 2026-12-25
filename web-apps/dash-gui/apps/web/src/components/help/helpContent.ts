@@ -3,16 +3,16 @@
  * mean. Authored from the guides in docs/books; data only, rendered by HelpButton.
  */
 
-import type { HelpTopic } from "./HelpButton.js";
+import type { HelpTopic } from "../../shell/HelpButton.js";
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
     "id": "about",
-    "title": "About pm-dash",
+    "title": "About pm-dash-ui",
     "blocks": [
       {
         "paragraphs": [
-          "pm-dash is the operator's dashboard: whether the exchange is healthy, how busy it is, and which part is not. Health data comes from the monitor process (pm-monitor), which every MarketSim process reports to; the dashboard shows it live and keeps history so you can look back."
+          "pm-dash-ui is the operator's dashboard: whether the exchange is healthy, how busy it is, and which part is not. Health data comes from the monitor process (pm-monitor), which every MarketSim process reports to; the dashboard shows it live and keeps history so you can look back."
         ]
       },
       {
@@ -246,11 +246,11 @@ export const HELP_TOPICS: HelpTopic[] = [
         "terms": [
           {
             "term": "Theme (sun / moon)",
-            "text": "Switches between the dark and the light palette."
+            "text": "Switches between the dark and the light palette. Until you choose, the page follows your operating system."
           },
           {
             "term": "Font size",
-            "text": "In the gear menu. Scales the whole page, text and spacing together, from XS (the default) to XXL. It works in Chrome and Safari only."
+            "text": "In the Settings menu. Scales the whole page, text and spacing together, from XS (the default) to XXL."
           },
           {
             "term": "Stat colour",

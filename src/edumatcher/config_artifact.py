@@ -82,6 +82,13 @@ class ArtifactError(Exception):
     """The artifact is absent, unreadable, or of an unusable schema version."""
 
 
+class StaleArtifactError(ArtifactError):
+    """The artifact is what a compiler wrote, but another release's.
+
+    ``pm-setup`` recompiles it from the installed YAML.
+    """
+
+
 @dataclass(frozen=True)
 class ArtifactMeta:
     """Provenance for one compiled artifact.
@@ -476,9 +483,10 @@ def decode(text: str) -> CompiledConfig:
 
     version = meta["schema_version"]
     if version != SCHEMA_VERSION:
-        raise ArtifactError(
+        raise StaleArtifactError(
             f"compiled config has schema version {version}, but this build "
-            f"reads version {SCHEMA_VERSION} — redeploy with pm-config-deploy"
+            f"reads version {SCHEMA_VERSION} — redeploy with pm-config-deploy, "
+            "or run pm-setup to recompile the installed configuration"
         )
 
     # A recorded digest that no longer matches has two quite different causes,
@@ -524,25 +532,26 @@ def decode(text: str) -> CompiledConfig:
     except Exception as exc:
         # The file is intact, so the payload is what a compiler wrote: a shape
         # this build cannot decode is a schema change.
-        raise ArtifactError(
+        raise StaleArtifactError(
             f"compiled config cannot be decoded by this build ({exc}) — run "
-            "pm-config-deploy to recompile it"
+            "pm-setup or pm-config-deploy to recompile it"
         ) from exc
     assert isinstance(result, CompiledConfig)
 
     if content_digest(result) != recorded:
-        raise ArtifactError(
+        raise StaleArtifactError(
             "compiled config is intact but was compiled against a "
             "different configuration schema: it was written by version "
             f"{result.meta.compiler_version}, and this build declares a "
             "different set of configuration fields. Nothing has been "
-            "edited — run pm-config-deploy to recompile it"
+            "edited — run pm-setup or pm-config-deploy to recompile it"
         )
     return result
 
 
 __all__ = [
     "SCHEMA_VERSION",
+    "StaleArtifactError",
     "ArtifactError",
     "ArtifactMeta",
     "CompiledConfig",

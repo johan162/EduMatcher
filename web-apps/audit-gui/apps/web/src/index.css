@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 /* ── Theme tokens ─────────────────────────────────────────────────────────
- * The dark palette of trader-gui (web-apps/trader-gui/apps/web/src/index.css),
- * reduced to the tokens this application uses. */
+ * trader-gui's palettes (web-apps/trader-gui/apps/web/src/index.css), reduced
+ * to the tokens this application uses. */
 :root,
 html.dark {
   --app: 10 10 15;
@@ -18,14 +18,34 @@ html.dark {
   --fg-soft: 208 208 229;
   --fg-dim: 161 161 188;
   --fg-mute: 133 133 161;
-  --fg-faint: 120 120 150;
+  --fg-faint: 124 124 154;
   --link: 110 168 254;
   --bid: 34 197 94;
   --ask: 239 68 68;
   --halt: 245 158 11;
   --accent: 255 160 40;
   --accent-fg: 10 12 16;
-  --brand-version: 38 208 124;
+}
+
+html:not(.dark) {
+  --app: 255 255 255;
+  --deep: 240 243 247;
+  --panel: 245 247 250;
+  --raised: 234 238 243;
+  --elevated: 221 227 236;
+  --elevated2: 211 218 229;
+  --line: 213 219 227;
+  --fg: 16 20 28;
+  --fg-soft: 33 39 49;
+  --fg-dim: 59 67 78;
+  --fg-mute: 74 82 94;
+  --fg-faint: 90 97 109;
+  --link: 11 95 206;
+  --bid: 21 128 61;
+  --ask: 200 30 30;
+  --halt: 160 72 6;
+  --accent: 163 95 0;
+  --accent-fg: 255 255 255;
 }
 
 *,
@@ -35,7 +55,6 @@ html.dark {
 }
 
 html {
-  font-size: 14px;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -44,14 +63,6 @@ body {
   background-color: rgb(var(--app));
   color: rgb(var(--fg));
   font-family: Inter, system-ui, sans-serif;
-  min-height: 100vh;
-  min-width: 1280px; /* desktop operations tool */
-}
-
-#root {
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
 }
 
 /* Numbers line up in columns. */

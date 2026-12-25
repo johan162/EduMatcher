@@ -15,7 +15,7 @@
 import clsx from "clsx";
 import { Fragment } from "react";
 import type { ReferenceSchedule, SessionTimes } from "@edumatcher/terminal-types";
-import { phaseMeta } from "./SessionIndicator.js";
+import { phaseMeta } from "../shell/SessionIndicator.js";
 import { InfoTip } from "./shared/InfoTip.js";
 import { timetableHelp } from "../lib/help.js";
 import {

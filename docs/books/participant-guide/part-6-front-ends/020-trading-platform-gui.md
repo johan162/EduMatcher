@@ -215,32 +215,34 @@ Every authenticated screen shares the same chrome.
 
 Left to right:
 
-- **About** (ⓘ) and the **wordmark**: `MarketSim pm-trader v<version>`, the
+- **About** (ⓘ) and the **wordmark**: `MarketSim pm-trading-ui v<version>`, the
   version being the release the app was built from. About shows the release
   and what the app is.
 - **Session-phase badge**: colour-coded: Pre-Open (slate), Opening/Closing
   Auction (amber), Continuous (green), Closed (red), and Unknown (grey) until
-  the first session state has arrived after login. It animates on change. The
-  other EduMatcher GUIs show the same badge, clock and countdown.
+  the first session state has arrived after login. The other EduMatcher GUIs
+  show the same badge, clock and countdown.
 - **Phase clock**: a countdown to the next scheduled transition
   (`→ Continuous in 04:12`) when the schedule provides one, or *elapsed time
   in phase* when it does not, so a venue with sessions disabled or a partial
   schedule still gets a useful clock rather than a blank one.
-- **Exchange clock**: wall time, `HH:MM:SS` (hidden on narrow windows).
-- **Connection health**: `Connected` / `Reconnecting` / `Disconnected` with
-  an icon; hover for the per-socket breakdown
-  (`events: … · market-data: … · monitor: …`).
-- **"Updated HH:MM:SS"**: when the screen's data was last refreshed from the
-  gateway, so a frozen board is obvious (shown on the screens that poll).
+- **Exchange clock**: wall time, `HH:MM:SS`.
 - **Command palette** (magnifier, `Ctrl+K`).
 - **Notification bell** with an unread count badge (`99+` above 99).
-- **Settings** (gear): cancellation confirmations, font size and the symbol
-  picker; see [Settings](#settings).
 - **Theme switch** (sun / moon): toggles between the dark and light palettes.
   The icon shows the theme you would switch *to*; the choice is remembered in
-  this browser.
+  this browser. Until you choose, the page follows the operating system.
+- **Settings** (sliders): theme, font size, cancellation confirmations and
+  the symbol picker; see [Settings](#settings).
 - **Help** (`Ctrl+/`).
-- **Gateway id and role**, then **Logout**.
+- **Connection**: `LIVE`, `RECONNECTING` or `OFFLINE`; hover for the
+  per-socket breakdown (`events: … · market-data: … · monitor: …`) and the
+  time of the last market-data update.
+- **Gateway id and role**, then **Log out**.
+
+In a window narrower than 1440 pixels the bar leaves out text in steps: first
+the exchange clock and the name after the connection, then the phase clock and
+the role. Log out always stays.
 
 ### Left sidebar
 
@@ -1155,7 +1157,7 @@ Above the table, **Find ID** (part of an ID, any case) and the role filter
 narrow the whole roster, not just the page on show; the count beside them reads
 *"N participants of M"* while a filter is on. The pager on the right shows
 *Page N/M* with previous/next and 10, 30 (default), 50, 100 or all rows per
-page: the same controls as the Participants row in `pm-dash`. The browser
+page: the same controls as the Participants row in `pm-dash-ui`. The browser
 remembers the rows-per-page choice.
 
 Clicking a row opens the **participant drawer**: role, description, working
@@ -1548,12 +1550,13 @@ them is reversible with an undo:
 
 ## Settings
 
-The **settings** popover (gear icon, top bar) holds three settings:
+The **Settings** button in the top bar holds these settings:
 
 | Setting | Choices | Default | Kept after a reload? |
 |---|---|---|---|
 | **Confirm cancellations** | on / off | on | No |
-| **Font size** | XS, S, M, L, XL, XXL | M | Yes, per browser |
+| **Theme** | Dark, Light | the operating system's | Yes, per browser |
+| **Font size** | XS, S, M, L, XL, XXL | XS | Yes, per browser |
 | **Symbol picker** | Auto, Dropdown, Search, plus an **Auto threshold** | Auto, threshold 20 | No |
 
 **Confirm cancellations** is the power-user toggle described
@@ -1562,9 +1565,9 @@ The **settings** popover (gear icon, top bar) holds three settings:
 ### Font size
 
 Scales the whole application (text, tables, panels and charts together) from XS (the most compact) to XXL, for a large monitor, a projector, or a
-reader who wants bigger type. M is the default. The choice is stored in this
+reader who wants bigger type. XS is the default. The choice is stored in this
 browser's `localStorage`, so it survives a reload and a logout, but another
-browser starts at M again.
+browser starts at XS again.
 
 ### Symbol picker
 

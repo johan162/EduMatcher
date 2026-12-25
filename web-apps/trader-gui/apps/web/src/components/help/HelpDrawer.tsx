@@ -72,7 +72,7 @@ export function HelpDrawer() {
     <aside
       role="dialog"
       aria-label="Help"
-      className="fixed right-0 top-10 bottom-0 z-40 flex w-[680px] max-w-[92vw] flex-col border-l border-line bg-deep shadow-2xl animate-fade-in"
+      className="fixed right-0 top-[var(--shell-height)] bottom-0 z-40 flex w-[680px] max-w-[92vw] flex-col border-l border-line bg-deep shadow-2xl animate-fade-in"
     >
       <div className="flex items-center justify-between border-b border-line px-4 pt-3 pb-2">
         <h2 className="text-sm font-semibold text-fg">Help</h2>

@@ -122,7 +122,7 @@ const GATEWAY: Record<string, string> = {
   DC: "Clients connected to the drop-copy gateway, which mirrors every execution",
 };
 
-/** The Session schedule row's timetable, by heading (pm-terminal's text). */
+/** The Session schedule row's timetable, by heading (pm-terminal-ui's text). */
 const TIMETABLE: Record<string, string> = {
   "This week":
     "Each day's hours this week, from pre-open to the end of the closing auction, in the exchange's time zone. Dashed: the exchange is closed that day. A bank holiday is named under its hours.",

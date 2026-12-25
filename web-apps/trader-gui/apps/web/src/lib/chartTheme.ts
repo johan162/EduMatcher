@@ -1,4 +1,4 @@
-import type { ThemePreference } from "@/store/useThemeStore.js";
+import type { Theme } from "@/shell/display.js";
 
 /**
  * Chart libraries paint to canvas/SVG attributes and cannot read the CSS
@@ -16,7 +16,7 @@ export interface ChartColors {
   marker: string;
 }
 
-export const CHART_COLORS: Record<ThemePreference, ChartColors> = {
+export const CHART_COLORS: Record<Theme, ChartColors> = {
   dark: {
     background: "#0a0a0f",
     text: "#9090b0",

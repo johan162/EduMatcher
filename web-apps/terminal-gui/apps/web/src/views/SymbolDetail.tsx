@@ -42,6 +42,8 @@ import { useSymbolDecimals } from "../lib/precision.js";
 import { avgTradeSize, rangePosition, spreadBps } from "../lib/quote.js";
 import { imbalanceOf, indicativeVsLast, wouldCross } from "../lib/auction.js";
 import { PRESETS, timeframeSpec, type Preset } from "../lib/timeframe.js";
+import { ageSec, formatAge, isLate } from "../lib/data-age.js";
+import { useNow, useUtcDate } from "../lib/staleness.js";
 import { sendControl } from "../lib/useTerminalStream.js";
 import { usePrevCloses } from "../lib/usePrevCloses.js";
 import {
@@ -51,6 +53,7 @@ import {
   type NotExecutableReason,
 } from "../lib/executable.js";
 import { useLiveStore } from "../store/useLiveStore.js";
+import { useDisplayStore } from "../shell/display.js";
 import { DENSITY_ROW_CLASS, usePrefsStore } from "../store/usePrefsStore.js";
 import { valueHelp } from "../lib/help.js";
 import { InfoTip } from "../components/shared/InfoTip.js";
@@ -108,7 +111,7 @@ function SymbolDetail({ sym }: { sym: string }) {
   const depth = useLiveStore((s) => s.depth);
   const midTail = useLiveStore((s) => s.midTail[sym]);
   const auctions = useLiveStore((s) => s.auctions);
-  const theme = usePrefsStore((s) => s.theme);
+  const theme = useDisplayStore((s) => s.theme);
   const rowClass = DENSITY_ROW_CLASS[usePrefsStore((s) => s.density)];
   const setLastSymbol = usePrefsStore((s) => s.setLastSymbol);
 
@@ -131,9 +134,15 @@ function SymbolDetail({ sym }: { sym: string }) {
     return () => sendControl({ t: "unsubscribe", ch: "DEPTH", sym });
   }, [showDepth, sym]);
 
-  const spec = useMemo(() => timeframeSpec(preset), [preset]);
+  const today = useUtcDate();
+  // `today` is a dependency so an unattended display moves on at midnight UTC.
+  const spec = useMemo(() => timeframeSpec(preset), [preset, today]);
 
-  const { data: dailyToday } = useQuery({
+  const {
+    data: dailyToday,
+    isError: dailyFailed,
+    dataUpdatedAt: dailyAt,
+  } = useQuery({
     queryKey: ["history", "daily", sym],
     queryFn: () => api.dailyForSymbol(sym),
     // High/low/VWAP/volume/trades are recalculated by pm-stats on every trade,
@@ -142,13 +151,14 @@ function SymbolDetail({ sym }: { sym: string }) {
     refetchInterval: 10_000,
   });
   const todayRow = dailyToday?.daily?.[0];
+  const dailyAge = ageSec(dailyAt || null, useNow(5_000));
 
   const {
     data: history,
     isLoading: historyLoading,
     isError: historyError,
   } = useQuery<ChartSeries>({
-    queryKey: ["history", "series", sym, preset],
+    queryKey: ["history", "series", sym, preset, today],
     queryFn: async () =>
       spec.source === "trades"
         ? { kind: "trades", rows: (await api.trades(sym, spec.from)).trades }
@@ -157,7 +167,7 @@ function SymbolDetail({ sym }: { sym: string }) {
   });
 
   const { data: snapshots, isError: snapshotsError } = useQuery({
-    queryKey: ["history", "snapshots", sym, preset],
+    queryKey: ["history", "snapshots", sym, preset, today],
     queryFn: () => api.priceSnapshots(sym, spec.from),
     staleTime: 60_000,
     enabled: showMidpoint,
@@ -175,7 +185,11 @@ function SymbolDetail({ sym }: { sym: string }) {
       : dailyToBars(history.rows);
   }, [history, spec.bucketSec]);
 
-  const mid = useMemo(() => midpointSeries(snapshots?.snapshots ?? [], midTail ?? []), [snapshots, midTail]);
+  const mid = useMemo(() => {
+    // The tail holds ticks since the tab opened, which can be before the window.
+    const start = spec.from ? Date.parse(spec.from) / 1000 : 0;
+    return midpointSeries(snapshots?.snapshots ?? [], (midTail ?? []).filter((p) => p.time >= start));
+  }, [snapshots, midTail, spec.from]);
 
   // Only this symbol's uncrosses, newest first, and only while still fresh.
   const auction = auctions.find((a) => a.sym === sym);
@@ -350,7 +364,25 @@ function SymbolDetail({ sym }: { sym: string }) {
       </Panel>
 
       <div className="grid grid-cols-2 gap-3">
-        <Panel title="Values">
+        <Panel
+          title="Values"
+          right={
+            <span
+              className={clsx("text-xs", isLate("daily", dailyAge) ? "font-semibold text-halt" : "text-fg-faint")}
+              title="Open, high, low, VWAP and volume come from the history service, not the live feed"
+            >
+              session totals {formatAge(dailyAge)} old
+            </span>
+          }
+        >
+          {dailyFailed && (
+            <p role="status" className="mb-2 text-xs text-halt">
+              {todayRow
+                ? "Open, high, low, VWAP and volume are not being updated"
+                : "Open, high, low, VWAP and volume are unavailable"}: the
+              history service is not reachable. Live prices are unaffected.
+            </p>
+          )}
           <Values
             row={row}
             top={top}

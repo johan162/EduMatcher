@@ -28,7 +28,7 @@ export function CompanyButton() {
         aria-label="Company info"
         aria-expanded={open}
         title={symbol ? `Company info: ${symbol}` : "Company info — pick a symbol first"}
-        className="rounded p-1.5 text-fg-subtle hover:bg-bg-inset hover:text-fg disabled:opacity-40 disabled:hover:bg-transparent"
+        className="ms-icon disabled:opacity-40"
       >
         <Building2 size={16} />
       </button>
@@ -37,7 +37,7 @@ export function CompanyButton() {
         <aside
           role="dialog"
           aria-label={`${symbol} company`}
-          className="fixed bottom-0 right-0 top-12 z-40 flex w-[640px] max-w-[90vw] flex-col border-l border-border bg-bg shadow-2xl"
+          className="fixed bottom-0 right-0 top-[var(--shell-height)] z-40 flex w-[640px] max-w-[90vw] flex-col border-l border-border bg-bg shadow-2xl"
         >
           <div className="flex items-start justify-between border-b border-border px-4 pb-2 pt-3">
             <h2 className="font-mono text-lg font-semibold text-fg">{symbol}</h2>

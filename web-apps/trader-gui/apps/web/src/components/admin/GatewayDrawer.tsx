@@ -16,7 +16,7 @@ interface GatewayDrawerProps {
 }
 
 /**
- * Right-side detail drawer for one gateway (counterpart of pm-dash's
+ * Right-side detail drawer for one gateway (counterpart of pm-dash-ui's
  * participant drawer). Not modal: the roster behind it stays clickable, which
  * swaps the drawer's subject. Figures come from the admin monitor stream
  * (useMonitorStore), so they are live without any extra request. Escape or the
@@ -58,7 +58,7 @@ export function GatewayDrawer({ gateway, onKick, onClose }: GatewayDrawerProps) 
           onClose();
         }
       }}
-      className="fixed bottom-0 right-0 top-10 z-30 flex w-full max-w-[32rem] flex-col border-l border-line bg-panel shadow-2xl"
+      className="fixed bottom-0 right-0 top-[var(--shell-height)] z-30 flex w-full max-w-[32rem] flex-col border-l border-line bg-panel shadow-2xl"
     >
       <header className="flex items-start gap-3 border-b border-line px-4 py-3">
         <div className="min-w-0 flex-1">

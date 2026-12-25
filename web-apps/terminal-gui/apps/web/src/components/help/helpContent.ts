@@ -3,16 +3,16 @@
  * mean. Authored from the guides in docs/books; data only, rendered by HelpButton.
  */
 
-import type { HelpTopic } from "./HelpButton.js";
+import type { HelpTopic } from "../../shell/HelpButton.js";
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
     "id": "about",
-    "title": "About pm-terminal",
+    "title": "About pm-terminal-ui",
     "blocks": [
       {
         "paragraphs": [
-          "pm-terminal is the market-information terminal: a read-only, live view of the whole market, in the spirit of a trader's quote screen. It places no orders. Prices arrive from the market-data gateway (pm-md-gwy) and the daily figures from the statistics service."
+          "pm-terminal-ui is the market-information terminal: a read-only, live view of the whole market, in the spirit of a trader's quote screen. It places no orders. Prices arrive from the market-data gateway (pm-md-gwy) and the daily figures from the statistics service."
         ]
       },
       {
@@ -319,11 +319,11 @@ export const HELP_TOPICS: HelpTopic[] = [
         "terms": [
           {
             "term": "Theme (sun / moon)",
-            "text": "Switches between the dark and the light palette."
+            "text": "Switches between the dark and the light palette. Until you choose, the page follows your operating system."
           },
           {
             "term": "Font size",
-            "text": "In the gear menu. Scales the whole page, text and spacing together, from XS (the default) to XXL. It works in Chrome and Safari only."
+            "text": "In the Settings menu. Scales the whole page, text and spacing together, from XS (the default) to XXL."
           },
           {
             "term": "Density (top bar)",

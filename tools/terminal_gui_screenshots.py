@@ -1,4 +1,4 @@
-"""Capture the pm-terminal screens for the Participant Guide.
+"""Capture the pm-terminal-ui screens for the Participant Guide.
 
     poetry run python tools/terminal_gui_screenshots.py [--out docs/assets/terminal-gui] [--warmup 90]
 

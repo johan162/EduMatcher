@@ -20,6 +20,7 @@ import { perMinute } from "../lib/minute-buckets.js";
 import type { OverviewRow } from "../lib/overview-rows.js";
 import { timeframeSpec } from "../lib/timeframe.js";
 import { useLiveStore } from "../store/useLiveStore.js";
+import { useDisplayStore } from "../shell/display.js";
 import { usePrefsStore } from "../store/usePrefsStore.js";
 
 /** Label and value pairs, in a grid that wraps on narrow drawers. */
@@ -66,7 +67,7 @@ export interface BookDrawerProps {
 
 export function BookDrawer({ symbol, row, tradeCount, decimals, onClose }: BookDrawerProps) {
   const [tab, setTab] = useState<TabId>("overview");
-  const theme = usePrefsStore((s) => s.theme);
+  const theme = useDisplayStore((s) => s.theme);
   const sessionPhase = useLiveStore((s) => s.sessionPhase);
   const { data } = useQuery({
     queryKey: ["history", "trades", symbol, "today"],

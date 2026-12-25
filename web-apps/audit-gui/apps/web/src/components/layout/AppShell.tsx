@@ -23,7 +23,7 @@ function Shell({ pathname, snapshotId }: { pathname: string; snapshotId: string 
   useDeepLink();
   usePinShortcut();
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-app text-fg">
+    <div className="ms-app bg-app text-fg">
       <TopBar />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
@@ -32,7 +32,9 @@ function Shell({ pathname, snapshotId }: { pathname: string; snapshotId: string 
           <main className="min-h-0 flex-1 overflow-auto p-4">
             <ErrorBoundary key={pathname} label="This workspace">
               <Suspense fallback={<TableSkeleton />}>
-                <Outlet />
+                <div className="min-w-[1024px]">
+                  <Outlet />
+                </div>
               </Suspense>
             </ErrorBoundary>
           </main>

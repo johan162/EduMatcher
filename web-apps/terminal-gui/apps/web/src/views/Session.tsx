@@ -13,7 +13,7 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
-import type { AuctionReason, AuctionResultFrame } from "@edumatcher/terminal-types";
+import type { AuctionReason, AuctionResultFrame, GapFrame } from "@edumatcher/terminal-types";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { SessionBadge } from "../components/Badge.js";
@@ -40,6 +40,7 @@ export function SessionView() {
   const haltedBySymbol = useLiveStore((s) => s.halted);
   const halted = useMemo(() => sortHalted(haltedBySymbol), [haltedBySymbol]);
   const auctions = useLiveStore((s) => s.auctions);
+  const auctionGaps = useLiveStore((s) => s.auctionGaps);
   const rowClass = DENSITY_ROW_CLASS[usePrefsStore((s) => s.density)];
   // Both boards list several instruments at once, each with its own tick size.
   const tickDecimals = useTickDecimals();
@@ -130,6 +131,7 @@ export function SessionView() {
 
       <AuctionResults
         auctions={auctions}
+        gaps={auctionGaps}
         rowClass={rowClass}
         tickDecimals={tickDecimals}
         timeZone={sessionTimezone}
@@ -157,16 +159,21 @@ const REASON_LABEL: Record<AuctionReason, string> = {
  * halt. Without the reason column and filter those rows read as failed
  * scheduled auctions and bury the open and close.
  *
+ * A gap is a result the bridge missed and could not replay. It is shown where
+ * it happened, whatever the reason filter says: its reason is not known.
+ *
  * New results arrive at the top, so a viewer on a later page sees its rows
  * shift down; the page index is held, not the rows.
  */
 function AuctionResults({
   auctions,
+  gaps,
   rowClass,
   tickDecimals,
   timeZone,
 }: {
   auctions: AuctionResultFrame[];
+  gaps: GapFrame[];
   rowClass: string;
   tickDecimals: (sym: string) => number;
   timeZone: string;
@@ -188,15 +195,22 @@ function AuctionResults({
     );
   }, [auctions, query, reason, crossedOnly]);
 
-  const pages = pageCount(shown.length, AUCTION_ROWS_PER_PAGE);
-  const current = clampPage(page, shown.length, AUCTION_ROWS_PER_PAGE);
-  const visible = pageSlice(shown, current, AUCTION_ROWS_PER_PAGE);
+  const rows = useMemo(() => {
+    const needle = query.trim().toUpperCase();
+    const missed = gaps.filter((g) => g.sym.toUpperCase().includes(needle));
+    if (missed.length === 0) return shown;
+    return [...shown, ...missed].sort((a, b) => (a.ts === b.ts ? 0 : a.ts < b.ts ? 1 : -1));
+  }, [shown, gaps, query]);
+
+  const pages = pageCount(rows.length, AUCTION_ROWS_PER_PAGE);
+  const current = clampPage(page, rows.length, AUCTION_ROWS_PER_PAGE);
+  const visible = pageSlice(rows, current, AUCTION_ROWS_PER_PAGE);
 
   return (
     <Panel
       title="Recent auction results"
       right={
-        auctions.length > 0 ? (
+        auctions.length + gaps.length > 0 ? (
           <div className="flex items-center gap-2 text-xs">
             <input
               type="search"
@@ -264,9 +278,9 @@ function AuctionResults({
         ) : undefined
       }
     >
-      {auctions.length === 0 ? (
+      {auctions.length + gaps.length === 0 ? (
         <EmptyState>No auctions completed yet this session</EmptyState>
-      ) : shown.length === 0 ? (
+      ) : rows.length === 0 ? (
         <EmptyState>No auction results match the filter</EmptyState>
       ) : (
         <table className="w-full text-left">
@@ -296,39 +310,49 @@ function AuctionResults({
             </tr>
           </thead>
           <tbody>
-            {visible.map((auction) => (
-              <tr
-                key={`${auction.sym}-${auction.seq}-${auction.ts}`}
-                className={`border-b border-border-subtle ${rowClass}`}
-              >
-                <td className="font-semibold">{auction.sym}</td>
-                <td className="text-fg-subtle">{auction.reason ? REASON_LABEL[auction.reason] : ABSENT}</td>
-                {/*
-                 * An omitted EQPX means the auction found no crossable
-                 * interest at all — meaningfully different from crossing at
-                 * a price, so it is labelled rather than shown as a dash.
-                 */}
-                <td className="text-right tabular">
-                  {auction.eqPrice === undefined ? (
-                    <span className="text-fg-faint">(no cross)</span>
-                  ) : (
-                    price(auction.eqPrice, tickDecimals(auction.sym))
-                  )}
-                </td>
-                <td className="text-right tabular">{qty(auction.eqQty)}</td>
-                <td className="text-right tabular">{qty(auction.tradesCount)}</td>
-                <td>
-                  {auction.imbalanceSide ? (
-                    <span className={auction.imbalanceSide === "BUY" ? "text-up" : "text-down"}>
-                      {auction.imbalanceSide} {qty(auction.imbalanceQty)}
-                    </span>
-                  ) : (
-                    <span className="text-fg-faint">{ABSENT}</span>
-                  )}
-                </td>
-                <td className="tabular text-fg-subtle">{clockInTimezone(auction.ts, timeZone)}</td>
-              </tr>
-            ))}
+            {visible.map((auction) =>
+              auction.type === "gap" ? (
+                <tr key={`gap-${auction.sym}-${auction.ts}`} className={`border-b border-border-subtle bg-halt-bg ${rowClass}`}>
+                  <td className="font-semibold text-warning">{auction.sym}</td>
+                  <td colSpan={5} className="text-warning">
+                    gap in the record: one or more auction results for {auction.sym} were missed
+                  </td>
+                  <td className="tabular text-warning">{clockInTimezone(auction.ts, timeZone)}</td>
+                </tr>
+              ) : (
+                <tr
+                  key={`${auction.sym}-${auction.seq}-${auction.ts}`}
+                  className={`border-b border-border-subtle ${rowClass}`}
+                >
+                  <td className="font-semibold">{auction.sym}</td>
+                  <td className="text-fg-subtle">{auction.reason ? REASON_LABEL[auction.reason] : ABSENT}</td>
+                  {/*
+                   * An omitted EQPX means the auction found no crossable
+                   * interest at all — meaningfully different from crossing at
+                   * a price, so it is labelled rather than shown as a dash.
+                   */}
+                  <td className="text-right tabular">
+                    {auction.eqPrice === undefined ? (
+                      <span className="text-fg-faint">(no cross)</span>
+                    ) : (
+                      price(auction.eqPrice, tickDecimals(auction.sym))
+                    )}
+                  </td>
+                  <td className="text-right tabular">{qty(auction.eqQty)}</td>
+                  <td className="text-right tabular">{qty(auction.tradesCount)}</td>
+                  <td>
+                    {auction.imbalanceSide ? (
+                      <span className={auction.imbalanceSide === "BUY" ? "text-up" : "text-down"}>
+                        {auction.imbalanceSide} {qty(auction.imbalanceQty)}
+                      </span>
+                    ) : (
+                      <span className="text-fg-faint">{ABSENT}</span>
+                    )}
+                  </td>
+                  <td className="tabular text-fg-subtle">{clockInTimezone(auction.ts, timeZone)}</td>
+                </tr>
+              ),
+            )}
           </tbody>
         </table>
       )}

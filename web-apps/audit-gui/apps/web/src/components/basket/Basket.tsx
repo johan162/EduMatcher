@@ -80,7 +80,7 @@ export function BasketToggle() {
   const count = useBasketStore((s) => s.items.length);
   const toggle = useBasketStore((s) => s.toggle);
   return (
-    <button type="button" onClick={toggle} className="text-fg-dim hover:text-fg">
+    <button type="button" onClick={toggle} className="ms-tool">
       Basket ({count})
     </button>
   );

@@ -2,7 +2,7 @@
   "name": "edumatcher-dash-gui",
   "version": "0.1.0",
   "private": true,
-  "description": "Operator dashboard for EduMatcher (pm-dash): live health, activity and history from pm-monitor.",
+  "description": "Operator dashboard for EduMatcher (pm-dash-ui): live health, activity and history from pm-monitor.",
   "license": "MIT",
   "workspaces": [
     "packages/*",

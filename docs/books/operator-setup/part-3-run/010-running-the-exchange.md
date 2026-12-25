@@ -626,7 +626,7 @@ the CLI workflows.
 
 ### TapeDeck trader information terminal
 
-TapeDeck (`pm-terminal`) is the browser-based read-only market display in
+TapeDeck (`pm-terminal-ui`) is the browser-based read-only market display in
 `web-apps/terminal-gui/`. It is not a Python `pm-*` console script. It depends on:
 
 - `pm-md-gwy` for live CALF market data
@@ -662,9 +662,9 @@ remote display servers and troubleshooting, and
 [The Development Loop](../../architecture-and-development/part-4-developing/020-development-workflow.md) for the
 `make dev-env` helper that prints both values for you.
 
-### Order book viewer (`pm-book`)
+### Order book viewer (`pm-book-ui`)
 
-`pm-book` is `pm-viewer` in a browser: one symbol's full order book, the
+`pm-book-ui` is `pm-viewer` in a browser: one symbol's full order book, the
 session statistics and a trade tape, in `web-apps/book-gui/`. Press `s` or
 `F1` to switch symbol, as in `pm-viewer`. It depends on:
 
@@ -682,9 +682,9 @@ exactly as for TapeDeck above: unlike TapeDeck it shows nothing without the
 key, so its `make up` refuses to start without one. See
 [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md) for the details.
 
-### Operator dashboard (`pm-dash`)
+### Operator dashboard (`pm-dash-ui`)
 
-`pm-dash` is the browser view of `pm-monitor`: every process's health,
+`pm-dash-ui` is the browser view of `pm-monitor`: every process's health,
 trading activity, participants, books and gateways, live and over time, in
 `web-apps/dash-gui/`. It depends on:
 
@@ -708,8 +708,8 @@ for running it against an exchange you started by hand, and for reading it.
 | Market-making exercise | recorded classroom set plus `pm-viewer`, `pm-mm-bot` or `MM01` gateway, possibly `pm-orders` |
 | External client integration | core engine/recorders plus `pm-alf-gwy` or `pm-balf-gwy`, `pm-md-gwy`, `pm-ralf-gwy` as needed |
 | Browser market display | core engine/recorders plus `pm-md-gwy`, `pm-api-gwy`, TapeDeck |
-| Browser order book | core engine/recorders plus `pm-api-gwy` (`dashboards`), `pm-book` |
-| Exchange health at a glance | running system (with `pm-monitor`) plus the operator dashboard `pm-dash` |
+| Browser order book | core engine/recorders plus `pm-api-gwy` (`dashboards`), `pm-book-ui` |
+| Exchange health at a glance | running system (with `pm-monitor`) plus the operator dashboard `pm-dash-ui` |
 | Operational investigation | running system plus `pm-monitor-cli`, `pm-audit-cli`, `pm-stats-cli`, `pm-clearing-cli`, `pm-log-cli`, `pm-admin-cli` |
 | Everything, with the web applications | the container stack: `./edumatcher.sh start`, or `make up-all` from a checkout |
 
@@ -854,12 +854,12 @@ responding` row means the same thing there as on the host.
 | `pm-admin` | Live session, symbol, gateway and risk-control commands |
 | `pm-admin-cli` | Scripts, health checks, one-shot operator queries |
 | `pm-viewer --symbol <SYM>` | One order book in detail |
-| `pm-book` (book-gui, port 8094) | The same order book view in a browser, with symbol switching |
+| `pm-book-ui` (book-gui, port 8094) | The same order book view in a browser, with symbol switching |
 | `pm-orders` | Resting orders across gateways |
 | `pm-board` | Multi-symbol terminal board |
 | `pm-ticker` | Scrolling market tape based on stats |
 | TapeDeck | Browser display for live prices, trades, movers, index, auctions and halts |
-| `pm-dash` (dash-gui, port 8095) | Every process's health, trading activity and events in a browser, live and over time |
+| `pm-dash-ui` (dash-gui, port 8095) | Every process's health, trading activity and events in a browser, live and over time |
 | `pm-clearing-ui` (clearing-gui, port 8096) | Clearing positions, P&L, feed gaps, reconciliation and EOD settlement in a browser |
 | `pm-audit-ui` (audit-gui, port 8097) | Review the recorded audit trail in a browser: evidence banner, depth heatmap, order lifelines and stories, Market Replay, findings, behavioural scans and review cases (ADMIN keys) |
 | `pm-audit --terminal` | Raw event flow while recording to disk |
@@ -1409,7 +1409,7 @@ configuration.
 
 - [The Trader Console (pm-alf-console)](../../participant-guide/part-2-orders/010-the-trader-console.md) - participant command syntax
 - [Trader Information Terminal](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md) - TapeDeck browser display
-- [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md) - `pm-book`, the browser companion to `pm-viewer`
+- [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md) - `pm-book-ui`, the browser companion to `pm-viewer`
 
 **Reference Manual:**
 

@@ -45,8 +45,8 @@ describe("configurable threshold (T-L3)", () => {
     expect(isStale(printed, at(4000), 3600)).toBe(true);
   });
 
-  it("turns the marking off entirely at Infinity", () => {
-    expect(isStale(printed, at(86_400), Infinity)).toBe(false);
+  it("turns the marking off entirely at 0", () => {
+    expect(isStale(printed, at(86_400), 0)).toBe(false);
   });
 
   it("still defaults to five minutes when no threshold is given", () => {
@@ -65,6 +65,6 @@ describe("staleLabel", () => {
   });
 
   it("says off rather than naming an infinite duration", () => {
-    expect(staleLabel(Infinity)).toBe("off");
+    expect(staleLabel(0)).toBe("off");
   });
 });

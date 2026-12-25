@@ -330,7 +330,7 @@ export function OverviewView() {
              * the mark carries no information (§ T-L3).
              */}
             <select
-              value={String(staleAfterSec)}
+              value={String(staleAfterSec > 0 ? staleAfterSec : 0)}
               onChange={(event) => setStaleAfterSec(Number(event.target.value))}
               aria-label="Fade a row after"
               title="Fade a row after this much silence"
@@ -481,7 +481,7 @@ export function OverviewView() {
            * Naming the threshold is half the fix: a faded row is only
            * readable if the reader knows what "faded" means here.
            */}
-          {Number.isFinite(staleAfterSec) && <span>faded row = no print in {staleLabel(staleAfterSec)}</span>}
+          {staleAfterSec > 0 && <span>faded row = no print in {staleLabel(staleAfterSec)}</span>}
           {/*
            * A row looks like one reading taken at one instant and is not:
            * the quote is live, the session totals are a ten-second poll.

@@ -6,9 +6,7 @@
  * about the split and this view follows it: any headline "level" figure comes
  * from the live `IDX` stream, never from a REST row for the current date,
  * because `/history/index-daily`'s `close_level` is only final once
- * `close_session_state == "CLOSED"`. Open/High/Low are safe to read from the
- * REST row even intraday — those are running-so-far values that only get more
- * correct as the day goes on.
+ * `close_session_state == "CLOSED"`. Open/High/Low come from the live stream too.
  */
 
 import { useEffect, useMemo, useState } from "react";
@@ -30,6 +28,7 @@ import {
 } from "../lib/index-series.js";
 import { IndexChart } from "../components/IndexChart.js";
 import { indexHelp } from "../lib/help.js";
+import { useUtcDate } from "../lib/staleness.js";
 import { InfoTip } from "../components/shared/InfoTip.js";
 
 export function IndexView() {
@@ -57,17 +56,19 @@ export function IndexView() {
   // standing `SUB|CH=INDEX` for every configured index id from its own config
   // and broadcasts those frames to all tabs, so switching index costs nothing
   // upstream and the level for one already-open index keeps arriving.
-  const from = useMemo(() => indexRangeStart(tf), [tf]);
+  const today = useUtcDate();
+  // `today` is a dependency so an unattended display moves on at midnight UTC.
+  const from = useMemo(() => indexRangeStart(tf), [tf, today]);
 
   const intraday = usesSnapshots(tf);
   const interval = snapshotInterval(tf);
-  const { data: snapRows } = useQuery({
+  const { data: snapRows, isError: snapsFailed } = useQuery({
     queryKey: ["history", "index-snapshots", indexId, from, interval],
     queryFn: () => api.indexSnapshots(indexId!, from, interval),
     enabled: Boolean(indexId) && intraday,
     staleTime: 5_000,
   });
-  const { data: dailyRows } = useQuery({
+  const { data: dailyRows, isError: dailyFailed } = useQuery({
     queryKey: ["history", "index-daily", indexId, from],
     queryFn: () => api.indexDaily(indexId!, from),
     enabled: Boolean(indexId) && !intraday,
@@ -75,7 +76,7 @@ export function IndexView() {
   });
   // Fetched once per view, not polled — these are rare, operator-driven
   // events, so a refresh or view re-open is enough (§10.2).
-  const { data: eventRows } = useQuery({
+  const { data: eventRows, isError: eventsFailed } = useQuery({
     queryKey: ["history", "index-events", indexId],
     queryFn: () => api.indexEvents(indexId!),
     enabled: Boolean(indexId),
@@ -90,11 +91,6 @@ export function IndexView() {
   }, [intraday, snapRows, dailyRows, snapshot?.level]);
 
   const changes = useMemo(() => recentChanges(eventRows?.events ?? []), [eventRows]);
-
-  // Today's REST row, for Open/High/Low. Only consulted on daily presets;
-  // intraday rows carry day_open/day_high/day_low of their own but the panel
-  // reads one consistent source rather than mixing the two.
-  const todayRow = dailyRows?.daily?.[dailyRows.daily.length - 1];
 
   if (configured.length === 0) {
     return (
@@ -163,13 +159,20 @@ export function IndexView() {
         ))}
       </div>
 
+      {(snapsFailed || dailyFailed || eventsFailed) && (
+        <p role="status" className="px-1 text-xs text-halt">
+          {snapsFailed || dailyFailed ? "Chart history is unavailable" : "Recent changes are unavailable"}: the
+          history service is not reachable. The level above is live.
+        </p>
+      )}
+
       <IndexChart points={series} />
 
       <div className="grid gap-3 md:grid-cols-2">
         <dl className="rounded border border-border px-3 py-2 text-sm">
-          <Row label="Open" help={indexHelp("Open")} value={price(todayRow?.open_level ?? undefined)} />
-          <Row label="High" help={indexHelp("High")} value={price(todayRow?.high_level ?? undefined)} />
-          <Row label="Low" help={indexHelp("Low")} value={price(todayRow?.low_level ?? undefined)} />
+          <Row label="Open" help={indexHelp("Open")} value={price(snapshot?.open)} />
+          <Row label="High" help={indexHelp("High")} value={price(snapshot?.high)} />
+          <Row label="Low" help={indexHelp("Low")} value={price(snapshot?.low)} />
           <Row
             label="Aggregate cap"
             help={indexHelp("Aggregate cap")}

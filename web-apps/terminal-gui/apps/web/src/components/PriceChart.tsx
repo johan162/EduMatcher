@@ -7,6 +7,7 @@
  * decides *what* to draw is a pure function in `lib/bars.ts`.
  */
 
+import { ChartCredit } from "./ChartCredit.js";
 import {
   CandlestickSeries,
   HistogramSeries,
@@ -198,5 +199,10 @@ export function PriceChart(props: PriceChartProps) {
     else chartRef.current?.timeScale().fitContent();
   }, [props.follow, props.bars, props.midLive]);
 
-  return <div ref={containerRef} className="h-full w-full" data-testid="price-chart" />;
+  return (
+    <div className="flex h-full w-full flex-col">
+      <div ref={containerRef} className="min-h-0 flex-1" data-testid="price-chart" />
+      <ChartCredit />
+    </div>
+  );
 }

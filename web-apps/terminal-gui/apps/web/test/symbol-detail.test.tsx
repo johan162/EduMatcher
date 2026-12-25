@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,26 +24,13 @@ vi.mock("../src/components/PriceChart.js", () => ({
 // Spies so a test can override the resolved/rejected value, unlike
 // priceSnapshots below which no test needs to vary.
 const dailyWindow = vi.fn();
+const dailyForSymbol = vi.fn();
 const trades = vi.fn();
 const dailyRange = vi.fn();
 vi.mock("../src/lib/api.js", () => ({
   api: {
-    dailyForSymbol: async () => ({
-      daily: [
-        {
-          date: "2026-07-30",
-          symbol: "AAPL",
-          open_price: 149.7,
-          high_price: 152.05,
-          low_price: 148.1,
-          close_price: 149.7,
-          vwap: 149.94,
-          volume: 184300,
-          trade_count: 1204,
-        },
-      ],
-    }),
-    trades: () => trades(),
+    dailyForSymbol: () => dailyForSymbol(),
+    trades: (...args: unknown[]) => trades(...args),
     dailyRange: () => dailyRange(),
     priceSnapshots: async () => ({ snapshots: [] }),
     // The lookback window the previous close is derived from: yesterday's
@@ -78,6 +65,22 @@ beforeEach(() => {
   sent.length = 0;
   useLiveStore.getState().reset();
   usePrefsStore.setState({ lastSymbol: null });
+  trades.mockClear();
+  dailyForSymbol.mockResolvedValue({
+    daily: [
+      {
+        date: "2026-07-30",
+        symbol: "AAPL",
+        open_price: 149.7,
+        high_price: 152.05,
+        low_price: 148.1,
+        close_price: 149.7,
+        vwap: 149.94,
+        volume: 184300,
+        trade_count: 1204,
+      },
+    ],
+  });
   dailyWindow.mockResolvedValue({
     daily: [
       {
@@ -561,5 +564,31 @@ describe("chart presets", () => {
       await user.click(screen.getByRole("button", { name: preset }));
       expect(screen.getByTestId("price-chart").dataset.vwap).toBe("");
     }
+  });
+});
+
+describe("session statistics (L060 M6)", () => {
+  it("says so when the history service does not answer", async () => {
+    dailyForSymbol.mockRejectedValue(new Error("503"));
+    show();
+    expect(await screen.findByText(/Open, high, low, VWAP and volume are unavailable/)).toBeDefined();
+  });
+
+  it("gives the age of the statistics", async () => {
+    show();
+    expect(await screen.findByText(/^session totals \d+s old$/)).toBeDefined();
+  });
+});
+
+describe("midnight UTC (L060 M7)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("moves the chart window to the new day", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date("2026-07-30T23:59:30Z"));
+    show();
+    await waitFor(() => expect(trades).toHaveBeenLastCalledWith("AAPL", "2026-07-30T00:00:00.000Z"));
+    act(() => void vi.advanceTimersByTime(120_000));
+    await waitFor(() => expect(trades).toHaveBeenLastCalledWith("AAPL", "2026-07-31T00:00:00.000Z"));
   });
 });

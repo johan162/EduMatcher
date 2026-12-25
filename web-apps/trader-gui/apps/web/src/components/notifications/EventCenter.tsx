@@ -76,7 +76,7 @@ export function EventCenter() {
     <aside
       role="dialog"
       aria-label="Notification and Event Center"
-      className="fixed right-0 top-10 bottom-0 w-[420px] max-w-[92vw] bg-deep border-l border-line shadow-2xl z-40 flex flex-col animate-fade-in"
+      className="fixed right-0 top-[var(--shell-height)] bottom-0 w-[420px] max-w-[92vw] bg-deep border-l border-line shadow-2xl z-40 flex flex-col animate-fade-in"
     >
       <div className="flex items-center justify-between px-4 pt-3 pb-2 border-b border-line">
         <h2 className="text-sm font-semibold text-fg">Event Center</h2>

@@ -30,7 +30,7 @@ It is a read-only browser view of the post-trade record. It reads only what
 recorded; it does not send orders or change the ledger. Use the
 [Trading GUI](020-trading-platform-gui.md) to trade, and this application to
 see what clearing recorded. The deployment is called `pm-clearing-ui`; the
-on-screen wordmark is `pm-clearing-gui`.
+on-screen name is `pm-clearing`.
 
 P&L is your gain or loss: **realized** when you reduce or close a position,
 and **unrealized** on a position you still hold at its current mark.
@@ -56,7 +56,8 @@ Operators setting it up can use [Starting it](#starting-it) below.
 | An `ADMIN` gateway | Clearing Overview | The whole venue: see [The ADMIN screens](#the-admin-screens) |
 | A read-only key | — | Nothing: a read-only key has no gateway, so it has no clearing record |
 
-The screenshots below show **pm-clearing-gui v0.86.1** and deterministic
+The screenshots below show **version 0.86.1**, whose top bar looks slightly
+different, and deterministic
 demonstration data; the names, dates and amounts are examples.
 
 ![The pm-clearing login screen, showing the API-key field and Connect button.](../../../assets/clearing-gui/login.png)
@@ -395,8 +396,8 @@ nothing to show: you have not traded, or nothing matches the filter. When a
 request fails, the screen says why instead: a refused request, the clearing
 or EOD ledger being unavailable (`CLEARING_DB`, `EOD_DB`), a reply the GUI
 does not understand (an API contract error: the GUI and gateway versions
-differ), or the API gateway not answering. The top bar's *API connected* /
-*API unreachable* shows the last request's outcome.
+differ), or the API gateway not answering. The top bar's *LIVE* /
+*OFFLINE* shows whether the last request was answered.
 
 
 ## EOD settlement and the derived balance
@@ -429,7 +430,7 @@ settlement. See [Your End-of-Day Statement](../part-5-positions-and-results/020-
 | *EOD_DB: … unavailable* | The settlement ledger cannot be read | Settlement screens only; tell the operator |
 | *No settlements* | `pm-eod` has not settled a day in that range | Wait for the end of day |
 | *No EOD run yet* | The exchange is new: `pm-eod` has not run here, so each balance is its opening balance | Wait for the first end of day |
-| *API unreachable* | The API gateway does not answer | Tell the operator; `pm-api-gwy` may be down |
+| *OFFLINE* in the top bar | The API gateway does not answer | Tell the operator; `pm-api-gwy` may be down |
 | A fill is missing | It may not be committed yet | Wait 5 seconds |
 | *The replay ends at …, but clearing's daily row holds …: report this.* | Clearing's replay of the day disagrees with its own stored row: a ledger fault | Tell the operator, with the symbol and the date |
 
@@ -437,7 +438,7 @@ settlement. See [Your End-of-Day Statement](../part-5-positions-and-results/020-
 
 | The GUI says | Cause | Check |
 |---|---|---|
-| *Cannot reach the API gateway* / top bar *API unreachable* | `pm-api-gwy` down, or the proxy target wrong | `API_PROXY_TARGET`; `curl http://<gateway>:8080/api/v1/healthz` |
+| *Cannot reach the API gateway* / top bar *OFFLINE* | `pm-api-gwy` down, or the proxy target wrong | `API_PROXY_TARGET`; `curl http://<gateway>:8080/api/v1/healthz` |
 | *Gateway reached, but the engine did not answer* (login) | `pm-engine` not running | `pm-opctl-cli list` |
 | `CLEARING_DB: … unavailable: not found` | `clearing_db` points at no file | the gateway's `clearing_db`; `pm-clearing-cli health --extended` |
 | `CLEARING_DB: … database is locked` | a read waited out a long write | usually transient; retry |

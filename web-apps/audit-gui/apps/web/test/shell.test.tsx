@@ -46,7 +46,7 @@ describe("shell", () => {
 
   it("the top bar names the app, and Explain is one switch for the whole app", () => {
     renderApp("/overview");
-    expect(screen.getByText("pm-audit-gui")).toBeTruthy();
+    expect(screen.getByText("pm-audit-ui")).toBeTruthy();
     const explain = screen.getByRole("button", { name: "Explain" });
     expect(explain.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(explain);

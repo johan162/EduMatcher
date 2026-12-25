@@ -51,7 +51,7 @@ describe("query cache across logins (CG10)", () => {
     );
     expect(await screen.findByText("AAPL")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "Logout" }));
+    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
     act(() => useAuthStore.getState().login("key-b", "GW_B", "TRADER"));
     fireEvent.click(await screen.findByRole("link", { name: /Positions/ }));
 

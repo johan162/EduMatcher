@@ -5,7 +5,7 @@
  * button closes it.
  *
  * Drawn into the shell's drawer slot, which sits over the main area, so it is
- * under the top bar at every font size (CSS zoom, see useFontSizeStore) and
+ * under the top bar at every font size (CSS zoom, see src/shell/display.ts) and
  * does not scroll away with a long view.
  */
 

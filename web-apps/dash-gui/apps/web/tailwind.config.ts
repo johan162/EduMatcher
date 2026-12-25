@@ -27,8 +27,6 @@ const config: Config = {
         "fg-faint": "var(--fg-faint)",
         accent: "var(--accent)",
         "accent-fg": "var(--accent-fg)",
-        // Brand wordmark version number only (TopBar).
-        "brand-version": "var(--brand-version)",
 
         live: "var(--live)",
         offline: "var(--offline)",

@@ -1189,7 +1189,7 @@ def _check_readonly_api_key(raw: dict[str, Any], results: list[CheckResult]) -> 
             ),
             suggestion=(
                 "Add a credential with an api_key and gateway_id: null to an "
-                "api_gateways instance; without it pm-dash has no session "
+                "api_gateways instance; without it pm-dash-ui has no session "
                 "schedule, terminal-gui no history and book-gui no data."
             ),
             path="api_gateways",

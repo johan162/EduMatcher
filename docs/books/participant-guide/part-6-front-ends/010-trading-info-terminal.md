@@ -1,4 +1,4 @@
-# Trader Information Terminal: "TapeDeck" (`pm-terminal`)
+# Trader Information Terminal: "TapeDeck" (`pm-terminal-ui`)
 
 !!! note "Learning objectives"
     After reading this page you will understand:
@@ -15,7 +15,7 @@
 ## Overview
 
 **TapeDeck** is the friendly nickname this guide uses for the Trader
-Information Terminal, whose system name is `pm-terminal` and whose source code
+Information Terminal, whose system name is `pm-terminal-ui` and whose source code
 lives in `web-apps/terminal-gui/`. It is a read-only market display for the EduMatcher
 exchange: a browser window for watching live prices, trades, auctions, halts,
 indexes, and depth-of-book information.
@@ -63,7 +63,7 @@ A single row (not a collapsible sidebar: seven destinations is small enough
 for one row, and a data-dense terminal wants its horizontal space for
 numbers, not navigation chrome) holding:
 
-- **`MarketSim pm-terminal v<version>`**: the app name and the release it
+- **`MarketSim pm-terminal-ui v<version>`**: the app name and the release it
   was built from.
 - The seven view tabs: **Overview**, **Symbol**, **Index**, **Tape**,
   **Movers**, **Session**, **News**.
@@ -77,13 +77,12 @@ numbers, not navigation chrome) holding:
   reduced four-column Overview, while Standard and Dense show the full
   columns. Every route remains available. It persists to the browser's
   `localStorage`, so a different browser or profile starts on **Standard**.
-- A **theme** toggle (dark by default, the working default for a trading
-  screen, with a full light palette for bright rooms and projectors).
-- A **settings** cog holding **Font size** (XS, S, M, L, XL or XXL, XS by
-  default) which scales the whole page, for a projector or a screen read
-  from across a room. It is independent of density, persists to the
-  browser's `localStorage`, and (as the popover says) works in Chrome and
-  Safari only.
+- A **theme** toggle between the dark palette and a light one for bright rooms
+  and projectors. Until you choose, the page follows the operating system.
+- **Settings**, holding the theme and **Font size** (XS, S, M, L, XL or XXL,
+  XS by default), which scales the whole page, for a projector or a screen
+  read from across a room. It is independent of density and persists to the
+  browser's `localStorage`.
 - A **connection indicator**: `LIVE` (green), `RECONNECTING` (amber), or
   `OFFLINE` (red), reflecting the bridge's own CALF session state, plus the
   gateway id it is talking to.
@@ -345,6 +344,8 @@ Auction results can be filtered by symbol, reason and whether they crossed.*
   View's "Recent changes" strip). Filter by symbol, auction reason, or
   crossed-only; an omitted equilibrium price is labelled `(no cross)` rather
   than shown as a blank.
+  When the live feed dropped a result and could not replay it, the table shows
+  *gap in the record* where it is missing.
 - Opening this view is itself one of the two triggers for the bridge to hold
   a per-symbol `CB` subscription (the other is opening that symbol's own
   Symbol Detail view): closing the tab releases every subscription it was
@@ -411,7 +412,7 @@ Problems with starting or configuring TapeDeck are covered in
   proxies
 - [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md): the bridge's optional
   operational-logging destination
-- [Configuration GUI (`config-gui`)](../../operator-setup/part-2-configure/030-config-gui.md): the sibling
+- [Configuration GUI (`pm-config-ui`)](../../operator-setup/part-2-configure/030-config-gui.md): the sibling
   application TapeDeck shares its monorepo shape and deployment conventions
   with
 - `docs-design/EduMatcher-Terminal-GUI.md`: the full design document (repository checkout only)

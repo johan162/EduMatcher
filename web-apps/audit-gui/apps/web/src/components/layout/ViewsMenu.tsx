@@ -12,11 +12,11 @@ export function ViewsMenu() {
   const close = () => setOpen(false);
   return (
     <div className="relative">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="text-fg-dim hover:text-fg">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="ms-tool">
         Views
       </button>
       {open && (
-        <div role="dialog" aria-label="Saved views" className="absolute right-0 top-7 z-50 w-80 space-y-2 rounded border border-line bg-panel p-3 text-xs shadow-lg">
+        <div role="dialog" aria-label="Saved views" className="absolute right-0 top-[34px] z-50 w-80 whitespace-normal space-y-2 rounded border border-line bg-panel p-3 text-xs shadow-lg">
           <h2 className="font-semibold">Starter views</h2>
           <ul>
             {STARTER_VIEWS.map((v) => (

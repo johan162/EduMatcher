@@ -1,4 +1,4 @@
-# EduMatcher Order Book Viewer (`pm-book`)
+# EduMatcher Order Book Viewer (`pm-book-ui`)
 
 The web companion to `pm-viewer`: one symbol's full order book — every price
 level on both sides, the session statistics and a trade tape — with symbol

@@ -7749,7 +7749,7 @@ class Engine:
                     order_id=order_id,
                     code="NOT_OWNER",
                     reason="Cannot cancel an order owned by another gateway",
-                    client_tag=resting.client_tag,
+                    client_tag=None,  # the owner's, not the requester's
                     request_tag=request_tag,
                 )
                 return
@@ -7891,7 +7891,7 @@ class Engine:
                 order_id=order_id,
                 code="NOT_OWNER",
                 reason="Cannot amend an order owned by another gateway",
-                client_tag=resting.client_tag,
+                client_tag=None,  # the owner's, not the requester's
                 request_tag=request_tag,
             )
             return

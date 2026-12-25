@@ -1,0 +1,472 @@
+/*
+ * The look of the shared frame: top bar, its menus, help panel and login page.
+ * Every application imports this file unchanged. Pages keep their own colours.
+ */
+:root {
+  --zoom: 1;
+  --shell-height: 48px;
+}
+
+html.dark {
+  --shell-bg: #12151c;
+  --shell-raised: #1a1f29;
+  --shell-inset: #05070a;
+  --shell-line: #262d3a;
+  --shell-fg: #e8edf5;
+  --shell-dim: #8792a6;
+  --shell-accent: #ffa028;
+  --shell-accent-fg: #0a0c10;
+  --shell-version: #26d07c;
+  --shell-live: #26d07c;
+  --shell-wait: #ffb020;
+  --shell-offline: #ff4d5e;
+}
+
+html:not(.dark) {
+  --shell-bg: #f5f7fa;
+  --shell-raised: #ffffff;
+  --shell-inset: #eaeef3;
+  --shell-line: #d5dbe3;
+  --shell-fg: #10141c;
+  --shell-dim: #55606f;
+  --shell-accent: #a35f00;
+  --shell-accent-fg: #ffffff;
+  --shell-version: #065f46;
+  --shell-live: #067647;
+  --shell-wait: #8a5a00;
+  --shell-offline: #c8102e;
+}
+
+/* The application's outer box: exactly the window, whatever the size setting. */
+.ms-app {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh / var(--zoom));
+  overflow: hidden;
+}
+
+.ms-bar {
+  position: relative;
+  z-index: 50;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 20px;
+  box-sizing: border-box;
+  height: var(--shell-height);
+  padding: 0 16px;
+  border-bottom: 1px solid var(--shell-line);
+  background: var(--shell-bg);
+  color: var(--shell-fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.ms-brand {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+.ms-brand,
+.ms-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.ms-word {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.ms-name {
+  color: var(--shell-accent);
+  font-size: 12px;
+}
+.ms-version {
+  color: var(--shell-version);
+  font-size: 12px;
+}
+.ms-dim {
+  color: var(--shell-dim);
+}
+
+.ms-context {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+.ms-context select,
+.ms-context [role="combobox"] {
+  height: 28px;
+  padding-top: 0;
+  padding-bottom: 0;
+  font-size: 12px;
+}
+/* The part that gives way when the bar is full. */
+.ms-session-slot {
+  min-width: 0;
+  overflow: hidden;
+}
+.ms-session,
+.ms-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ms-next {
+  gap: 6px;
+}
+.ms-phase {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.ms-right {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Buttons of the bar: an icon alone, or an icon with text (.ms-tool). */
+.ms-icon,
+.ms-tool {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--shell-dim);
+  font: inherit;
+  cursor: pointer;
+}
+.ms-icon {
+  width: 28px;
+}
+.ms-tool {
+  gap: 6px;
+  padding: 0 8px;
+}
+.ms-icon:hover,
+.ms-tool:hover,
+.ms-tool[aria-pressed="true"],
+.ms-tool[aria-expanded="true"] {
+  background: var(--shell-inset);
+  color: var(--shell-fg);
+}
+.ms-tool.ms-primary {
+  background: var(--shell-accent);
+  color: var(--shell-accent-fg);
+}
+.ms-count {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 16px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: var(--shell-offline);
+  color: #ffffff;
+  font-size: 10px;
+  text-align: center;
+}
+
+.ms-conn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+}
+.ms-conn-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--shell-wait);
+}
+.ms-conn[data-state="live"] .ms-conn-dot {
+  background: var(--shell-live);
+}
+.ms-conn[data-state="offline"] .ms-conn-dot {
+  background: var(--shell-offline);
+}
+.ms-conn-word {
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+/* What a narrower bar leaves out, in this order (AppBar STEPS). */
+.ms-bar:not([data-narrow="0"]) .ms-drop-1,
+.ms-bar[data-narrow="2"] .ms-drop-2,
+.ms-bar[data-narrow="3"] .ms-drop-2,
+.ms-bar[data-narrow="3"] .ms-drop-3 {
+  display: none;
+}
+.ms-bar[data-narrow="3"] {
+  gap: 12px;
+}
+.ms-bar[data-narrow="3"] .ms-right {
+  gap: 4px;
+}
+
+.ms-settings {
+  position: relative;
+}
+.ms-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.ms-menu {
+  position: absolute;
+  top: 34px;
+  right: 0;
+  z-index: 50;
+  box-sizing: border-box;
+  width: 288px;
+  padding: 12px;
+  border: 1px solid var(--shell-line);
+  border-radius: 4px;
+  background: var(--shell-raised);
+  color: var(--shell-fg);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+  white-space: normal;
+}
+.ms-menu h3 {
+  margin: 0;
+  color: var(--shell-dim);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.ms-setting {
+  margin-top: 12px;
+}
+.ms-setting small {
+  display: block;
+  margin-top: 2px;
+  color: var(--shell-dim);
+  font-size: 11px;
+}
+.ms-choices {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.ms-choices button {
+  flex: 1;
+  padding: 4px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--shell-inset);
+  color: var(--shell-dim);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.ms-choices button[aria-checked="true"] {
+  background: var(--shell-accent);
+  color: var(--shell-accent-fg);
+}
+.ms-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+.ms-check input,
+.ms-menu input[type="number"] {
+  accent-color: var(--shell-accent);
+}
+.ms-menu input[type="number"] {
+  width: 64px;
+  padding: 2px 6px;
+  border: 1px solid var(--shell-line);
+  border-radius: 4px;
+  background: var(--shell-inset);
+  color: var(--shell-fg);
+  font: inherit;
+}
+
+.ms-help {
+  position: fixed;
+  top: var(--shell-height);
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 680px;
+  max-width: calc(92vw / var(--zoom));
+  border-left: 1px solid var(--shell-line);
+  background: var(--shell-bg);
+  color: var(--shell-fg);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+  line-height: 1.6;
+  white-space: normal;
+}
+.ms-help header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--shell-line);
+}
+.ms-help h2,
+.ms-help h3,
+.ms-help h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ms-help-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+.ms-help nav {
+  flex-shrink: 0;
+  overflow: auto;
+  width: 176px;
+  padding: 8px 0;
+  border-right: 1px solid var(--shell-line);
+}
+.ms-help nav button {
+  display: block;
+  width: 100%;
+  padding: 6px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--shell-dim);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ms-help nav button:hover,
+.ms-help nav button[aria-current="true"] {
+  background: var(--shell-inset);
+  color: var(--shell-fg);
+}
+.ms-help-topic {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+}
+.ms-help-topic section {
+  margin-top: 12px;
+}
+.ms-help-topic p,
+.ms-help-topic ul,
+.ms-help-topic dl,
+.ms-help-topic pre {
+  margin: 6px 0 0;
+  color: var(--shell-dim);
+}
+.ms-help-topic ul {
+  padding-left: 16px;
+  list-style: disc;
+}
+.ms-help-topic dt {
+  color: var(--shell-fg);
+  font-weight: 600;
+}
+.ms-help-topic dd {
+  margin: 0 0 6px 12px;
+}
+.ms-help-topic pre,
+.ms-help-topic .ms-note {
+  padding: 8px;
+  border-radius: 4px;
+  background: var(--shell-inset);
+  color: var(--shell-fg);
+  white-space: pre-wrap;
+}
+.ms-help-topic pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+}
+.ms-help-topic .ms-note {
+  border-left: 2px solid var(--shell-accent);
+}
+
+.ms-login {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(100vh / var(--zoom));
+  color: var(--shell-fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.ms-login form {
+  box-sizing: border-box;
+  width: 400px;
+  padding: 24px;
+  border: 1px solid var(--shell-line);
+  border-radius: 8px;
+  background: var(--shell-bg);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+}
+.ms-login .ms-word {
+  font-size: 18px;
+}
+.ms-login p {
+  margin: 4px 0 0;
+  color: var(--shell-dim);
+}
+.ms-login label {
+  display: block;
+  margin: 24px 0 4px;
+}
+.ms-login input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--shell-line);
+  border-radius: 4px;
+  background: var(--shell-inset);
+  color: var(--shell-fg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 14px;
+}
+.ms-login [role="alert"] {
+  color: var(--shell-offline);
+}
+.ms-login button {
+  width: 100%;
+  margin: 20px 0 12px;
+  padding: 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--shell-accent);
+  color: var(--shell-accent-fg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ms-login button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ms-bar :focus-visible,
+.ms-help :focus-visible,
+.ms-login :focus-visible {
+  outline: 2px solid var(--shell-accent);
+  outline-offset: 1px;
+}

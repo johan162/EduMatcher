@@ -19,7 +19,7 @@ function renderWith(alertLevel: LogLevel, count: number) {
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <TopBar theme="dark" onThemeChange={() => undefined} />
+        <TopBar />
       </MemoryRouter>
     </QueryClientProvider>,
   );

@@ -16,15 +16,14 @@ export function ExplainToggle() {
   return (
     <button
       type="button"
+      aria-label="Explain"
       aria-pressed={explain}
       onClick={() => setExplain(!explain)}
       title="Explain mode: show how each figure is made"
-      className={`flex items-center gap-1 rounded px-1.5 py-0.5 ${
-        explain ? "bg-accent/20 text-fg" : "text-fg-dim hover:text-fg"
-      }`}
+      className="ms-tool"
     >
       <GraduationCap size={14} aria-hidden="true" />
-      Explain
+      <span className="ms-drop-3">Explain</span>
     </button>
   );
 }

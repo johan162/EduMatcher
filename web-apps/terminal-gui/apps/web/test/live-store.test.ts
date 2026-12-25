@@ -242,6 +242,14 @@ describe("trade gaps (T-H4/T-H5)", () => {
 
     expect(state().tradeGaps).toEqual([{ type: "gap", ch: "TRADE", sym: "AAPL", ts: "t2" }]);
   });
+
+  it("keeps AUCTION gaps for the auction table, newest first (L060 H2)", () => {
+    apply(
+      { type: "gap", ch: "AUCTION", sym: "AAPL", ts: "t1" },
+      { type: "gap", ch: "AUCTION", sym: "MSFT", ts: "t2" },
+    );
+    expect(state().auctionGaps.map((g) => g.sym)).toEqual(["MSFT", "AAPL"]);
+  });
 });
 
 describe("top of book", () => {

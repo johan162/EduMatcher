@@ -250,6 +250,26 @@ def test_re_adoption_ignores_other_users_processes(
     assert emo_cli.discover_pid(process, set()) == 40
 
 
+def test_a_containers_process_is_neither_re_adopted_nor_trusted(
+    monkeypatch: pytest.MonkeyPatch, children: list[int]
+) -> None:
+    """L063: a rootless container's exchange runs as this user, with the same
+    command lines. ``start`` took ten of its processes for its own and
+    ``stop`` stopped them."""
+    process = {"name": "a", "command": _sleeper("opc-a")}
+    _profile(monkeypatch, [process])
+    assert emo_cli.start_profile("default") == 0
+    pid = emo_cli.read_pid("a")
+    assert pid is not None
+    children.append(pid)
+
+    monkeypatch.setattr(emo_cli, "in_container", lambda p: p == pid)
+    assert emo_cli.discover_pid(process, set()) is None
+    assert emo_cli.read_pid("a") is None  # a file 1.0.0 wrote when adopting it
+    assert emo_cli.stop_profile() == 0
+    assert _alive(pid)
+
+
 def test_a_clock_step_does_not_orphan_a_debug_started_process(
     monkeypatch: pytest.MonkeyPatch, children: list[int]
 ) -> None:

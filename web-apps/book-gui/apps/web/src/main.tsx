@@ -2,17 +2,15 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App.js";
-import { applyThemeToDocument, usePrefsStore } from "./store/usePrefsStore.js";
-import { applyFontSizeToDocument, useFontSizeStore } from "./store/useFontSizeStore.js";
+import { startDisplay } from "./shell/display.js";
+import "./shell/shell.css";
 import "./index.css";
-
-// Apply the stored theme and font size before first paint, as terminal-gui does.
-applyThemeToDocument(usePrefsStore.getState().theme);
-applyFontSizeToDocument(useFontSizeStore.getState().fontSize);
-useFontSizeStore.subscribe((s) => applyFontSizeToDocument(s.fontSize));
 
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("root element missing");
+
+// Theme and size, before the first paint.
+startDisplay();
 
 createRoot(rootEl).render(
   <StrictMode>

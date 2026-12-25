@@ -134,9 +134,9 @@ nav:
       - "Positions and P&L": books/participant-guide/part-5-positions-and-results/010-positions-and-pnl.md
       - "Your End-of-Day Statement": books/participant-guide/part-5-positions-and-results/020-your-end-of-day-statement.md
     - "Part VI: Front-ends":
-      - "Trader Information Terminal: \"TapeDeck\" (`pm-terminal`)": books/participant-guide/part-6-front-ends/010-trading-info-terminal.md
+      - "Trader Information Terminal: \"TapeDeck\" (`pm-terminal-ui`)": books/participant-guide/part-6-front-ends/010-trading-info-terminal.md
       - "Trading GUI (`pm-trading-ui`)": books/participant-guide/part-6-front-ends/020-trading-platform-gui.md
-      - "Order Book Viewer (`pm-book`)": books/participant-guide/part-6-front-ends/030-order-book-gui.md
+      - "Order Book Viewer (`pm-book-ui`)": books/participant-guide/part-6-front-ends/030-order-book-gui.md
       - "Clearing GUI (`pm-clearing-ui`)": books/participant-guide/part-6-front-ends/040-clearing-gui.md
     - "FAQ: Orders, Sessions and Positions": books/participant-guide/90-backmatter/010-faq-orders-and-positions.md
   - "Operator's Guide, Volume 1: Platform Setup":
@@ -145,14 +145,14 @@ nav:
       - "Installation": books/operator-setup/part-1-install-and-deploy/010-installation.md
       - "VM Runtime Image with Pinned PyPI Release": books/operator-setup/part-1-install-and-deploy/020-vm-runtime-image.md
       - "Inside the Container Deployment": books/operator-setup/part-1-install-and-deploy/030-container-deployment-walkthrough.md
-      - "Deploying TapeDeck (`pm-terminal`)": books/operator-setup/part-1-install-and-deploy/040-deploying-tapedeck.md
+      - "Deploying TapeDeck (`pm-terminal-ui`)": books/operator-setup/part-1-install-and-deploy/040-deploying-tapedeck.md
       - "Deploying the Trading GUI (`pm-trading-ui`)": books/operator-setup/part-1-install-and-deploy/050-deploying-the-trading-gui.md
-      - "Deploying the Order Book Viewer (`pm-book`)": books/operator-setup/part-1-install-and-deploy/060-deploying-the-order-book-viewer.md
+      - "Deploying the Order Book Viewer (`pm-book-ui`)": books/operator-setup/part-1-install-and-deploy/060-deploying-the-order-book-viewer.md
     - "Part II: Configure":
       - "The Configuration File, Block by Block": books/operator-setup/part-2-configure/005-the-configuration-file.md
       - "The Configuration Workflow": books/operator-setup/part-2-configure/010-the-configuration-workflow.md
       - "Configuration Verifier (`pm-cverifier`)": books/operator-setup/part-2-configure/020-config-verifier.md
-      - "Configuration GUI (`config-gui`)": books/operator-setup/part-2-configure/030-config-gui.md
+      - "Configuration GUI (`pm-config-ui`)": books/operator-setup/part-2-configure/030-config-gui.md
       - "Example Engine Configs": books/operator-setup/part-2-configure/040-example-configs.md
     - "Part III: Run":
       - "Running the Exchange": books/operator-setup/part-3-run/010-running-the-exchange.md
@@ -188,7 +188,7 @@ nav:
       - "Centralized Log Server": books/operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md
       - "Log Operator Console (`pm-log-ui`)": books/operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console.md
       - "Health Monitoring (`pm-monitor`)": books/operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md
-      - "Operator Dashboard (`pm-dash`)": books/operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md
+      - "Operator Dashboard (`pm-dash-ui`)": books/operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md
       - "Clearing GUI (`pm-clearing-ui`)": books/operator-gateways-and-recovery/part-2-observe-and-recover/080-clearing-gui.md
       - "Audit GUI (`pm-audit-ui`)": books/operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui.md
       - "Behavioural detectors: what they find": books/operator-gateways-and-recovery/part-2-observe-and-recover/095-behavioural-detectors.md

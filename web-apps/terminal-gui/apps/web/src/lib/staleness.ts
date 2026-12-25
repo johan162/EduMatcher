@@ -37,9 +37,9 @@ export function isStale(
   afterSec: number = STALE_AFTER_SEC,
 ): boolean {
   if (lastTradeTs === undefined) return false;
-  // Infinity turns the marking off entirely, for a session so quiet that no
+  // 0 turns the marking off entirely, for a session so quiet that no
   // threshold discriminates between symbols.
-  if (!Number.isFinite(afterSec)) return false;
+  if (afterSec <= 0) return false;
 
   const printed = new Date(lastTradeTs).getTime();
   if (Number.isNaN(printed)) return false;
@@ -55,7 +55,7 @@ export function isStale(
  * what "faded" means here.
  */
 export function staleLabel(afterSec: number): string {
-  if (!Number.isFinite(afterSec)) return "off";
+  if (afterSec <= 0) return "off";
   if (afterSec < 60) return `${afterSec}s`;
   if (afterSec < 3600) return `${Math.round(afterSec / 60)} min`;
   return `${Math.round(afterSec / 3600)} h`;
@@ -78,4 +78,9 @@ export function useNow(intervalMs = 15_000): number {
   }, [intervalMs]);
 
   return now;
+}
+
+/** Today's UTC date (`YYYY-MM-DD`), re-rendering when it changes. */
+export function useUtcDate(): string {
+  return new Date(useNow(60_000)).toISOString().slice(0, 10);
 }

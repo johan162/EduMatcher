@@ -1,4 +1,4 @@
-# Operator Dashboard (`pm-dash`)
+# Operator Dashboard (`pm-dash-ui`)
 
 !!! note "Learning objectives"
     After reading this page you will understand:
@@ -12,7 +12,7 @@
 
 ## Overview
 
-The **Operator Dashboard** (`pm-dash`) is a browser view of the whole
+The **Operator Dashboard** (`pm-dash-ui`) is a browser view of the whole
 exchange, in the style of a Grafana dashboard: every process's health,
 trading activity, participants, order books, gateways and events, live and
 over time. It answers the question an operator asks first, from across the
@@ -36,12 +36,12 @@ picked time range.*
 | Component | Role | Type |
 |---|---|---|
 | **`pm-monitor`** | Judges health, computes rates, evaluates thresholds, publishes `health.snapshot` and `health.event` on port `5611`, writes `metrics.db` | Long-running process |
-| **`pm-dash` bridge** | One subscription to `pm-monitor`, read-only `metrics.db` access, the WebSocket to every open tab, the history API | Long-running process |
-| **`pm-dash` web** | The dashboard in the browser | Browser application |
+| **`pm-dash-ui` bridge** | One subscription to `pm-monitor`, read-only `metrics.db` access, the WebSocket to every open tab, the history API | Long-running process |
+| **`pm-dash-ui` web** | The dashboard in the browser | Browser application |
 
 ```mermaid
 flowchart LR
-    MON["pm-monitor"] -->|"health.snapshot / health.event<br/>(PUB :5611)"| BRIDGE["pm-dash bridge"]
+    MON["pm-monitor"] -->|"health.snapshot / health.event<br/>(PUB :5611)"| BRIDGE["pm-dash-ui bridge"]
     MON -->|"writes"| DB[("metrics.db")]
     BRIDGE -->|"read-only"| DB
     BRIDGE -->|"WebSocket + REST<br/>(:8095)"| TAB1["browser tab"]
@@ -350,7 +350,7 @@ the link to exactly what you are looking at, for example
 
 ### Settings
 
-The gear icon holds the theme (dark or light), the font size (for a wall
+The **Settings** button holds the theme (dark or light), the font size (for a wall
 display across the room), and whether a stat tile shows its level by
 colouring the value or its whole background. All three are remembered per
 browser.
@@ -417,5 +417,5 @@ needed when you open the GUIs from another machine.
 - [Health Monitoring (`pm-monitor`)](060-health-monitor.md): the health
   states, thresholds, rates and `metrics.db` the dashboard draws
 - [Log Operator Console (`pm-log-ui`)](050-log-console.md): what a process logged
-- [Order Book Viewer (`pm-book`)](../../participant-guide/part-6-front-ends/030-order-book-gui.md): one book in full depth
+- [Order Book Viewer (`pm-book-ui`)](../../participant-guide/part-6-front-ends/030-order-book-gui.md): one book in full depth
 - [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md): `pm-opctl-cli` profiles

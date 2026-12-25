@@ -7,8 +7,16 @@
  * is visible even on a screen that is not refreshing.
  */
 import { create } from "zustand";
+import type { ConnectionBadgeState } from "@/shell/ConnectionBadge.js";
 
 export type ConnectionState = "unknown" | "online" | "offline";
+
+/** The top bar's word for each state. */
+export const CONNECTION_BADGE: Record<ConnectionState, ConnectionBadgeState> = {
+  unknown: "connecting",
+  online: "live",
+  offline: "offline",
+};
 
 interface ConnectionStore {
   state: ConnectionState;

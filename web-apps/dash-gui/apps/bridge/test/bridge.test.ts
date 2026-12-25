@@ -78,11 +78,11 @@ describe("bridge", () => {
 
   it("serves the web app, falling back to index.html for client routes but not for /api", async () => {
     const dir = mkdtempSync(join(tmpdir(), "dash-static-"));
-    writeFileSync(join(dir, "index.html"), "<!doctype html><title>pm-dash</title>");
+    writeFileSync(join(dir, "index.html"), "<!doctype html><title>pm-dash-ui</title>");
     rig = await startRig({ staticDir: dir });
     const page = await fetch(`http://127.0.0.1:${rig.port}/some/route`);
     expect(page.status).toBe(200);
-    expect(await page.text()).toContain("pm-dash");
+    expect(await page.text()).toContain("pm-dash-ui");
     expect((await fetch(`http://127.0.0.1:${rig.port}/api/nope`)).status).toBe(404);
   });
 });

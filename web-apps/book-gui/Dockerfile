@@ -1,4 +1,4 @@
-# EduMatcher Order Book Viewer (pm-book) — single-container image.
+# EduMatcher Order Book Viewer (pm-book-ui) — single-container image.
 #
 # Mirrors terminal-gui/Dockerfile: builds the React frontend and serves it from
 # the Fastify bridge on one port, so a production deployment is a single

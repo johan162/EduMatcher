@@ -14,7 +14,7 @@ export function AppShell() {
   };
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="ms-app">
       <TopBar />
       <div className="flex min-h-0 flex-1">
         <div className="hidden w-60 shrink-0 overflow-y-auto border-r border-border bg-surface md:block">

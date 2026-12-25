@@ -435,12 +435,12 @@ uses the web and bridge ports. They follow one scheme: `809N`, `819N`, `519N`.
 
 | Application | Container port | Dev web / bridge | Talks to | Guide |
 |---|---|---|---|---|
-| TapeDeck (`pm-terminal`) | `8090` | `8190` / `5190` | `pm-md-gwy` `5570`, `pm-api-gwy` `8081` | [TapeDeck](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md) |
+| TapeDeck (`pm-terminal-ui`) | `8090` | `8190` / `5190` | `pm-md-gwy` `5570`, `pm-api-gwy` `8081` | [TapeDeck](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md) |
 | Log Operator Console (`pm-log-ui`) | `8091` | `8191` / `5191` | `pm-log-srv` `5601`/`5602`, `log.db` read-only | [Log Operator Console](../../operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console.md) |
-| Configuration GUI (`config-gui`) | `8092` | `8192` / `5192` | nothing | [Configuration GUI](../../operator-setup/part-2-configure/030-config-gui.md) |
+| Configuration GUI (`pm-config-ui`) | `8092` | `8192` / `5192` | nothing | [Configuration GUI](../../operator-setup/part-2-configure/030-config-gui.md) |
 | Trading GUI (`pm-trading-ui`) | `8093` | `8193` / – | `pm-api-gwy` `8080` | [Trading Platform GUI](../../participant-guide/part-6-front-ends/020-trading-platform-gui.md) |
-| Order Book Viewer (`pm-book`) | `8094` | `8194` / `5194` | `pm-api-gwy` `8081` | [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md) |
-| Operator Dashboard (`pm-dash`) | `8095` | `8195` / `5195` | `pm-monitor` `5611`, `metrics.db` read-only | [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md) |
+| Order Book Viewer (`pm-book-ui`) | `8094` | `8194` / `5194` | `pm-api-gwy` `8081` | [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md) |
+| Operator Dashboard (`pm-dash-ui`) | `8095` | `8195` / `5195` | `pm-monitor` `5611`, `metrics.db` read-only | [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md) |
 | Clearing GUI (`pm-clearing-ui`) | `8096` | `8196` / – | `pm-api-gwy` `8080` | [Clearing GUI](../../participant-guide/part-6-front-ends/040-clearing-gui.md) |
 | Audit GUI (`pm-audit-ui`) | `8097` | `8197` / – | `pm-api-gwy` `8080` (ADMIN keys only) | [Audit GUI](../../operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui.md) |
 
@@ -4002,14 +4002,17 @@ once that file exists its profiles replace the built-ins entirely (a missing
 | `list` | — | `-y`/`--restart` (restart dead entries without asking), `--no-restart` (never offer), `--no-tcp-probe` (do not connect to each process's port; a live process reads as running) | Status table for the active profile: uptime (`HH:MM`) and resident memory (MiB) per process |
 | `health` | — | `-q`/`--quiet` (print nothing) | Same checks as `list` (always with the `tcp` probe); exits `0` only when every process is running: for monitoring scripts |
 | `stop` | `down` | `--timeout SEC` (finish within `SEC` seconds in total: each wave waits at most an even share of the time left) | `SIGTERM`, in waves, to the processes this tool started (recorded in the PID directory) and to active-profile processes re-adopted by command line; a process still running when its wave's wait ends (15 s, or its share of `--timeout`) keeps its PID file and makes `stop` exit `1` |
-| `kill` | — | — | Emergency stop: `SIGTERM` to every running process of this user whose program is a `pm-*` command, including ones this tool did not start (never to `npm`, editors or the calling shell, which merely mention `pm-`), plus every process recorded in the PID directory; exits `1` when one survives |
+| `kill` | — | — | Emergency stop: `SIGTERM` to every running process of this user whose program is a `pm-*` command, including ones this tool did not start (never to `npm`, editors or the calling shell, which merely mention `pm-`, nor to a process in a container), plus every process recorded in the PID directory; exits `1` when one survives |
 | `init` | — | — | Write the built-in profiles to `<DATA_DIR>/emo-config.yaml`; refuses to overwrite an existing file |
 | `show` | — | `--json` | Print version, resolved data directory, and deployed config paths: same info as `pm-config-deploy --show` |
 | `clear` | — | `--state` (the exchange's working state: GTC orders and combos, book statistics, `stats.db`, `clearing.db`, index state, the market model's `market_sim_state.json`) or `--all` (also the audit trail and its indexes `audit_index.db`/`audit_replay.db`, `log.db`, `metrics.db`, fallback logs, the PID directory, `pm-eod`'s `eod.db`, `settlement/` and `backup/`, `market_sim_news.db`, `ai_swarm/` and the engine's `eod/` archives), `--yes` (skip prompt), `--force` (clear even while `pm-*` processes run) | Delete persisted data under the data directory; `ref_data/`, `engine_run_seq.json` and `companies.db` are never touched |
 
 Exactly one of `--state`/`--all` must be given to `clear`. It refuses (exit
 `1`) while `pm-*` processes of this user run, since they would keep writing to
-the deleted files; stop them first or pass `--force`.
+the deleted files; stop them first or pass `--force`. A container's processes
+count here too, because the container may have the same data directory mounted.
+`start`, `stop` and `kill` leave them alone: run `pm-opctl-cli` inside the
+container to control those.
 
 **Exit codes:** `0` success; `1`: `start`: a process it started exited
 within a second (named with its exit code and log); `stop`/`kill`: a process

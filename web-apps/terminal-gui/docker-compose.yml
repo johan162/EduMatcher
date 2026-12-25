@@ -1,4 +1,4 @@
-# Single-service deployment of pm-terminal.
+# Single-service deployment of pm-terminal-ui.
 #
 #   docker compose up --build
 #

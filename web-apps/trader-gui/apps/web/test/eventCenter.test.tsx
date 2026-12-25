@@ -2,7 +2,8 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { EventCenter } from "@/components/notifications/EventCenter";
-import { SettingsPopover } from "@/components/shared/SettingsPopover";
+import { TraderSettings } from "@/components/shared/TraderSettings";
+import { SettingsMenu } from "@/shell/SettingsMenu.js";
 import { useNotificationStore, type NotificationEntry } from "@/store/useNotificationStore";
 import { useUiStore } from "@/store/useUiStore";
 import { useSettingsStore } from "@/store/useSettingsStore";
@@ -90,9 +91,9 @@ describe("EventCenter (§20.2)", () => {
   });
 });
 
-describe("SettingsPopover (§20.3)", () => {
+describe("TraderSettings (§20.3)", () => {
   it("toggles the confirm-cancellations setting", () => {
-    render(<SettingsPopover />);
+    render(<SettingsMenu><TraderSettings /></SettingsMenu>);
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     const checkbox = screen.getByLabelText("Confirm order and quote cancellations") as HTMLInputElement;
     expect(checkbox.checked).toBe(true);

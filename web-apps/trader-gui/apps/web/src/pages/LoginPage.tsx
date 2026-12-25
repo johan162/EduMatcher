@@ -1,11 +1,11 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ApiError, apiFetch } from "@/api/apiFetch.js";
 import { hydrateFromBootstrap } from "@/lib/bootstrap.js";
 import { useAuthStore } from "@/store/useAuthStore.js";
-import { env } from "@/lib/env.js";
-import { Loader2, KeyRound } from "lucide-react";
 import type { BootstrapAdmin, BootstrapTrader, StatusResponse } from "@/types/index.js";
+import { env } from "@/lib/env.js";
+import { LoginCard } from "@/shell/LoginCard.js";
 import appVersion from "../version.json";
 
 /**
@@ -36,7 +36,6 @@ export function LoginPage() {
   const login = useAuthStore((s) => s.login);
   const authed = useAuthStore((s) => s.apiKey !== null);
 
-  const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,15 +44,12 @@ export function LoginPage() {
     if (authed) navigate("/", { replace: true });
   }, [authed, navigate]);
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    const trimmed = key.trim();
-    if (!trimmed || busy) return;
+  async function onSubmit(candidate: string) {
     setBusy(true);
     setError(null);
 
     try {
-      const status = await apiFetch<StatusResponse>("/api/v1/status", withKey(trimmed));
+      const status = await apiFetch<StatusResponse>("/api/v1/status", withKey(candidate));
       const role = status.gateway_role;
       if (role !== "TRADER" && role !== "MARKET_MAKER" && role !== "ADMIN") {
         throw new ApiError(403, "ROLE_UNSUPPORTED", `Unsupported role: ${String(role)}`);
@@ -61,15 +57,15 @@ export function LoginPage() {
 
       const bootstrap =
         role === "ADMIN"
-          ? await apiFetch<BootstrapAdmin>("/api/v1/bootstrap/admin", withKey(trimmed))
-          : await apiFetch<BootstrapTrader>("/api/v1/bootstrap/trader", withKey(trimmed));
+          ? await apiFetch<BootstrapAdmin>("/api/v1/bootstrap/admin", withKey(candidate))
+          : await apiFetch<BootstrapTrader>("/api/v1/bootstrap/trader", withKey(candidate));
 
       hydrateFromBootstrap(bootstrap);
       if (bootstrap.incomplete.length > 0) {
         console.warn("[login] bootstrap incomplete:", bootstrap.incomplete);
       }
       // Last: this is what opens the WebSockets and unblocks the AppShell.
-      login(trimmed, bootstrap.gateway_id ?? "", role, status.gateway_count);
+      login(candidate, bootstrap.gateway_id ?? "", role, status.gateway_count);
       navigate("/", { replace: true });
     } catch (err) {
       setError(describeLoginError(err));
@@ -79,63 +75,15 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex items-center justify-center h-screen bg-app text-fg">
-      <form
-        onSubmit={onSubmit}
-        className="w-[380px] bg-panel border border-line rounded-lg p-6 shadow-xl"
-      >
-        <div className="mb-6">
-          <div className="flex items-baseline gap-2">
-            <h1 className="font-mono font-bold text-lg">MarketSim</h1>
-            <span className="font-mono text-xs text-brand-version">v{appVersion.version}</span>
-          </div>
-          <p className="text-sm text-fg-dim">Financial Market Simulator</p>
-          <p className="text-xs text-fg-faint">
-            {env("VITE_APP_TITLE", "MarketSim Trading")} · pm-trading-ui
-          </p>
-        </div>
-
-        <label htmlFor="api-key" className="block text-xs text-fg-dim mb-1">
-          API key
-        </label>
-        <div className="relative">
-          <KeyRound size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-fg-faint" />
-          <input
-            id="api-key"
-            type="password"
-            autoFocus
-            autoComplete="off"
-            spellCheck={false}
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-            placeholder="key-gw01-…"
-            aria-invalid={error !== null}
-            aria-describedby={error ? "login-error" : undefined}
-            className="w-full bg-raised border border-line rounded pl-7 pr-2 py-2 font-mono text-sm focus:outline-none focus:border-[#3a3a60]"
-          />
-        </div>
-
-        {error && (
-          <p id="login-error" role="alert" className="mt-2 text-xs text-ask">
-            {error}
-          </p>
-        )}
-
-        <button
-          type="submit"
-          disabled={busy || key.trim() === ""}
-          className="mt-5 w-full flex items-center justify-center gap-2 bg-bid text-black font-medium text-sm rounded py-2 disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          {busy && <Loader2 size={14} className="animate-spin" />}
-          {busy ? "Connecting…" : "Connect"}
-        </button>
-
-        <p className="mt-4 text-[10px] text-fg-faint leading-relaxed">
-          The key is held in memory for this tab only and is never written to browser storage.
-          Reloading the page requires re-entering it.
-        </p>
-      </form>
-    </div>
+    <LoginCard
+      app="pm-trading-ui"
+      version={appVersion.version}
+      tagline={env("VITE_APP_TITLE", "Trading desk")}
+      hint="The key is held in memory for this tab only and is never written to browser storage. Reloading the page requires re-entering it."
+      busy={busy}
+      error={error}
+      onSubmit={(key) => void onSubmit(key)}
+    />
   );
 }
 

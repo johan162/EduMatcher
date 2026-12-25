@@ -27,11 +27,12 @@ import { nsToEpochSec } from "@/lib/time.js";
 import { timeFormatters } from "@/lib/chartTime.js";
 import { useSessionStore } from "@/store/useSessionStore.js";
 import { CHART_COLORS } from "@/lib/chartTheme.js";
-import { useThemeStore, type ThemePreference } from "@/store/useThemeStore.js";
+import { ChartCredit } from "@/components/ChartCredit.js";
+import { useDisplayStore, type Theme } from "@/shell/display.js";
 
 const TIMEFRAMES: Timeframe[] = ["1m", "5m", "1h", "1D", "All"];
 
-function chartOptions(theme: ThemePreference, timezone: string | null) {
+function chartOptions(theme: Theme, timezone: string | null) {
   const c = CHART_COLORS[theme];
   const { crosshair, tick } = timeFormatters(timezone);
   return {
@@ -94,7 +95,7 @@ interface SymbolChartProps {
 export function SymbolChart({ symbol }: SymbolChartProps) {
   const [timeframe, setTimeframe] = useState<Timeframe>("5m");
   const [chartType, setChartType] = useState<"candlestick" | "line">("candlestick");
-  const theme = useThemeStore((s) => s.theme);
+  const theme = useDisplayStore((s) => s.theme);
   const timezone = useSessionStore((s) => s.timezone);
 
   const intraday = isIntraday(timeframe);
@@ -288,6 +289,7 @@ export function SymbolChart({ symbol }: SymbolChartProps) {
           </p>
         )}
       </div>
+      <ChartCredit />
     </div>
   );
 }

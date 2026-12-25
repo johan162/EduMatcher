@@ -236,12 +236,12 @@ reload against this container stack — see
 
 | GUI | URL | Talks to |
 |---|---|---|
-| TapeDeck market display (`pm-terminal`) | <http://localhost:8090> | `pm-md-gwy` 5570, `pm-api-gwy` 8081, `pm-log-srv` 5600 |
+| TapeDeck market display (`pm-terminal-ui`) | <http://localhost:8090> | `pm-md-gwy` 5570, `pm-api-gwy` 8081, `pm-log-srv` 5600 |
 | Log Operator Console (`pm-log-ui`) | <http://localhost:8091> | `pm-log-srv` 5601/5602, and `data/log.db` read-only |
-| Configuration GUI (`config-gui`) | <http://localhost:8092> | nothing — standalone, hence `CONFIG_GUI=1` |
+| Configuration GUI (`pm-config-ui`) | <http://localhost:8092> | nothing — standalone, hence `CONFIG_GUI=1` |
 | Trading GUI (`pm-trading-ui`) | <http://localhost:8093> | `pm-api-gwy` 8080 |
-| Order Book Viewer (`pm-book`) | <http://localhost:8094> | `pm-api-gwy` 8081 (market-data WebSocket and history), `pm-log-srv` 5600 |
-| Operator Dashboard (`pm-dash`) | <http://localhost:8095> | `pm-monitor` 5611, and `data/metrics.db` and the deployed configuration read-only, `pm-log-srv` 5600 |
+| Order Book Viewer (`pm-book-ui`) | <http://localhost:8094> | `pm-api-gwy` 8081 (market-data WebSocket and history), `pm-log-srv` 5600 |
+| Operator Dashboard (`pm-dash-ui`) | <http://localhost:8095> | `pm-monitor` 5611, and `data/metrics.db` and the deployed configuration read-only, `pm-log-srv` 5600 |
 
 ### How the GUIs reach the exchange
 

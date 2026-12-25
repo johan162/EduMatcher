@@ -23,12 +23,12 @@ in one, or in a `pm-alf-console`, shows up in the others within a second.
 
 | Address | Application | Read-only? | Use it to… |
 |---|---|---|---|
-| <http://localhost:8090> | **TapeDeck** (`pm-terminal`) | yes | watch prices, trades, auctions and halts across all symbols, a classroom wallboard |
-| <http://localhost:8094> | **Order Book Viewer** (`pm-book`) | yes | see every price level of one symbol's book, its statistics and its trade tape |
+| <http://localhost:8090> | **TapeDeck** (`pm-terminal-ui`) | yes | watch prices, trades, auctions and halts across all symbols, a classroom wallboard |
+| <http://localhost:8094> | **Order Book Viewer** (`pm-book-ui`) | yes | see every price level of one symbol's book, its statistics and its trade tape |
 | <http://localhost:8093> | **Trading GUI** (`pm-trading-ui`) | no | trade, quote or operate the exchange through screens instead of commands |
 | <http://localhost:8091> | **Log Operator Console** (`pm-log-ui`) | yes | read what every process is doing, and why something was rejected |
-| <http://localhost:8092> | **Configuration GUI** (`config-gui`) | — | build an exchange configuration with forms instead of YAML |
-| <http://localhost:8095> | **Operator Dashboard** (`pm-dash`) | yes | see at a glance whether every part of the exchange is healthy, and how busy it is |
+| <http://localhost:8092> | **Configuration GUI** (`pm-config-ui`) | — | build an exchange configuration with forms instead of YAML |
+| <http://localhost:8095> | **Operator Dashboard** (`pm-dash-ui`) | yes | see at a glance whether every part of the exchange is healthy, and how busy it is |
 | <http://localhost:8096> | **Clearing GUI** (`pm-clearing-ui`) | yes | see your positions, P&L, trades and end-of-day settlement, or, with an ADMIN key, the whole venue's |
 | <http://localhost:8097> | **Audit GUI** (`pm-audit-ui`) | yes | review what the exchange recorded: where liquidity sat, how each order lived and ended and its story, the replay's findings, behavioural detector candidates and review cases, with an ADMIN key |
 

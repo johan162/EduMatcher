@@ -7,6 +7,7 @@
  * changes.
  */
 
+import { ChartCredit } from "./ChartCredit.js";
 import { HistogramSeries, createChart, type IChartApi, type ISeriesApi, type Time } from "lightweight-charts";
 import { useEffect, useRef } from "react";
 import { sessionTimeOptions } from "../lib/chart-time.js";
@@ -72,6 +73,7 @@ export function MinuteBars({ label, points, format, theme, height = 140 }: Minut
     <figure aria-label={label} data-widget="minute-bars" className="m-0 min-w-0">
       <figcaption className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-fg-subtle">{label}</figcaption>
       <div style={{ height }} ref={containerRef} />
+      <ChartCredit />
       {points.length === 0 && <p className="m-0 mt-1 text-xs text-fg-faint">No trades today</p>}
     </figure>
   );

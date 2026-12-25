@@ -9,8 +9,6 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { NewsWindow } from "../lib/news.js";
 
-export type ThemePreference = "dark" | "light";
-
 /**
  * Information density (design §7.5). A display preference, not a mode: every
  * route and data point stays reachable at any setting, only defaults change.
@@ -49,10 +47,10 @@ export const ROWS_PER_PAGE_CHOICES = [5, 15, 25, 50] as const;
  * nothing. An instructor running a quiet session can widen it; a busy desk
  * can tighten it until it discriminates again.
  *
- * `Infinity` turns the marking off, for a session so thin that no threshold
- * is informative.
+ * `0` turns the marking off, for a session so thin that no threshold is
+ * informative. Not `Infinity`: the store is JSON, which turns that into `null`.
  */
-export const STALE_AFTER_CHOICES = [60, 300, 900, 3600, Infinity] as const;
+export const STALE_AFTER_CHOICES = [60, 300, 900, 3600, 0] as const;
 
 /**
  * Default dwell per density (design §7.5): a lobby display is read from across
@@ -68,7 +66,6 @@ export type NewsStatusFilter = "ALL" | "RUMOUR" | "CONFIRMED" | "RETRACTED";
 export type NewsSentimentFilter = "all" | "positive" | "negative";
 
 interface PrefsStore {
-  theme: ThemePreference;
   density: Density;
   /** `null` means "follow the density default" rather than a chosen value. */
   pageDelaySec: number | null;
@@ -86,8 +83,6 @@ interface PrefsStore {
   /** Headlines per News page. See `ROWS_PER_PAGE_CHOICES`. */
   newsRowsPerPage: number;
 
-  setTheme: (theme: ThemePreference) => void;
-  toggleTheme: () => void;
   setDensity: (density: Density) => void;
   cycleDensity: () => void;
   setPageDelaySec: (seconds: number | null) => void;
@@ -105,7 +100,6 @@ interface PrefsStore {
 export const usePrefsStore = create<PrefsStore>()(
   persist(
     (set, get) => ({
-      theme: "dark",
       density: "standard",
       pageDelaySec: null,
       staleAfterSec: 300,
@@ -118,8 +112,6 @@ export const usePrefsStore = create<PrefsStore>()(
       newsSentiment: "all",
       newsRowsPerPage: 15,
 
-      setTheme: (theme) => set({ theme }),
-      toggleTheme: () => set({ theme: get().theme === "dark" ? "light" : "dark" }),
 
       setDensity: (density) => set({ density }),
       cycleDensity: () => {
@@ -156,14 +148,4 @@ export const usePrefsStore = create<PrefsStore>()(
 /** The dwell actually in force: an explicit choice, else the density default. */
 export function effectivePageDelaySec(pageDelaySec: number | null, density: Density): number {
   return pageDelaySec ?? DENSITY_PAGE_DELAY[density];
-}
-
-/**
- * Reflect the theme onto <html>, which is what the CSS variables key off.
- *
- * Kept outside the store so the store stays a pure data container that tests
- * can drive without a DOM.
- */
-export function applyThemeToDocument(theme: ThemePreference): void {
-  document.documentElement.classList.toggle("dark", theme === "dark");
 }

@@ -20,8 +20,8 @@ export function SnapshotPicker() {
   const [preparing, setPreparing] = useState<Preparing | null>(null);
 
   return (
-    <div className="flex min-w-0 items-center gap-2 text-xs">
-      <label htmlFor="collection" className="text-fg-dim">
+    <div className="flex min-w-0 items-center gap-2 overflow-hidden text-xs">
+      <label htmlFor="collection" className="ms-drop-3 text-fg-dim">
         Evidence collection
       </label>
       <select
@@ -147,7 +147,7 @@ function SnapshotLabel({ id }: { id: string }) {
   const last = snapshot.data?.last_ts;
   const pinned = snapshot.data?.created_at;
   return (
-    <span data-testid="snapshot-label" className="flex min-w-0 items-center gap-1.5 truncate text-fg-dim" title={id}>
+    <span data-testid="snapshot-label" className="flex min-w-0 items-center gap-1.5 overflow-hidden text-fg-dim" title={id}>
       <History size={14} aria-hidden="true" className="shrink-0 text-halt" />
       <span className="font-semibold text-halt">Historical snapshot</span>
       <span className="font-mono">{id}</span>

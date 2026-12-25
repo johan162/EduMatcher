@@ -9,16 +9,15 @@
  */
 
 import clsx from "clsx";
-import { Gauge, Moon, Sun } from "lucide-react";
+import { Gauge } from "lucide-react";
 import { NavLink } from "react-router-dom";
-import { SessionIndicator } from "../SessionIndicator.js";
-import { ConnectionBadge, type ConnectionBadgeState } from "../ConnectionBadge.js";
-import { SettingsPopover } from "../shared/SettingsPopover.js";
-import { HelpButton } from "../help/HelpButton.js";
+import { AppBar } from "../../shell/AppBar.js";
+import type { ConnectionBadgeState } from "../../shell/ConnectionBadge.js";
+import { HelpButton } from "../../shell/HelpButton.js";
+import { SessionIndicator } from "../../shell/SessionIndicator.js";
 import { HELP_TOPICS } from "../help/helpContent.js";
 import { useLiveStore, type ConnectionState } from "../../store/useLiveStore.js";
 import { DENSITY_LABEL, usePrefsStore } from "../../store/usePrefsStore.js";
-import { AboutButton } from "./AboutButton.js";
 import appVersion from "../../version.json";
 
 const VIEWS = [
@@ -44,60 +43,38 @@ export function TopBar() {
   const nextPhase = useLiveStore((s) => s.sessionNextPhase);
   const nextAt = useLiveStore((s) => s.sessionNextAt);
   const sessionTimezone = useLiveStore((s) => s.sessionTimezone);
-  const theme = usePrefsStore((s) => s.theme);
-  const toggleTheme = usePrefsStore((s) => s.toggleTheme);
   const density = usePrefsStore((s) => s.density);
   const cycleDensity = usePrefsStore((s) => s.cycleDensity);
 
-  const ThemeIcon = theme === "dark" ? Sun : Moon;
-
   return (
     <>
-      <header className="flex h-12 shrink-0 items-center gap-6 border-b border-border bg-bg-subtle px-4 text-sm">
-        <div className="flex items-baseline gap-2">
-          <AboutButton app="pm-terminal" version={appVersion.version} />
-          <span className="font-mono font-bold text-sm text-fg">MarketSim</span>
-          <span className="font-mono text-xs text-accent">pm-terminal</span>
-          <span className="font-mono text-xs text-brand-version">v{appVersion.version}</span>
-        </div>
-
-        {/* A phase from a feed that is not live is stale: shown as Unknown. */}
-        <SessionIndicator
-          state={connection === "LIVE" ? sessionPhase : null}
-          nextState={nextPhase}
-          nextAt={nextAt}
-          timeZone={sessionTimezone}
-        />
-
-        <div className="ml-auto flex items-center gap-3">
+      <AppBar
+        app="pm-terminal-ui"
+        version={appVersion.version}
+        session={
+          // A phase from a feed that is not live is stale: shown as Unknown.
+          <SessionIndicator
+            state={connection === "LIVE" ? sessionPhase : null}
+            nextState={nextPhase}
+            nextAt={nextAt}
+            timeZone={sessionTimezone}
+          />
+        }
+        tools={
           <button
             type="button"
+            className="ms-tool"
             onClick={cycleDensity}
-            title={`Density: ${DENSITY_LABEL[density]} — click to cycle`}
+            title={`Density: ${DENSITY_LABEL[density]}. Click to change.`}
             aria-label={`Density: ${DENSITY_LABEL[density]}`}
-            className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-fg-subtle hover:bg-bg-inset hover:text-fg"
           >
             <Gauge size={14} />
-            {DENSITY_LABEL[density]}
+            <span className="ms-drop-3">{DENSITY_LABEL[density]}</span>
           </button>
-
-          <button
-            type="button"
-            onClick={toggleTheme}
-            title={`Theme: ${theme} — click to switch`}
-            aria-label={`Theme: ${theme}`}
-            className="rounded p-1.5 text-fg-subtle hover:bg-bg-inset hover:text-fg"
-          >
-            <ThemeIcon size={16} />
-          </button>
-
-          <SettingsPopover />
-
-          <HelpButton topics={HELP_TOPICS} />
-
-          <ConnectionBadge state={CONNECTION[connection]} detail={gateway ?? undefined} />
-        </div>
-      </header>
+        }
+        help={<HelpButton topics={HELP_TOPICS} />}
+        connection={{ state: CONNECTION[connection], detail: gateway ?? undefined }}
+      />
       <nav className="flex h-10 shrink-0 items-center gap-1 border-b border-border bg-bg-subtle px-4">
         {VIEWS.map(({ to, label: viewLabel, end }) => (
           <NavLink

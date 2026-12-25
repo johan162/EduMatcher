@@ -3,17 +3,17 @@
  * mean. Authored from the guides in docs/books; data only, rendered by HelpButton.
  */
 
-import type { HelpTopic } from "./HelpButton.js";
+import type { HelpTopic } from "../../shell/HelpButton.js";
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
     "id": "about",
-    "title": "About pm-log",
+    "title": "About pm-log-ui",
     "blocks": [
       {
         "paragraphs": [
-          "pm-log is the operator's view of the exchange's log. Every MarketSim process writes its log lines to one collector, pm-log-srv; this app shows them live, lets you search the history, and turns repeated errors into issues someone can acknowledge.",
-          "Data path: the processes → pm-log-srv → the pm-log bridge → this page. The bridge keeps a database (log.db) so history survives a browser reload."
+          "pm-log-ui is the operator's view of the exchange's log. Every MarketSim process writes its log lines to one collector, pm-log-srv; this app shows them live, lets you search the history, and turns repeated errors into issues someone can acknowledge.",
+          "Data path: the processes → pm-log-srv → the pm-log-ui bridge → this page. The bridge keeps a database (log.db) so history survives a browser reload."
         ]
       },
       {
@@ -354,11 +354,11 @@ export const HELP_TOPICS: HelpTopic[] = [
         "terms": [
           {
             "term": "Theme (sun / moon)",
-            "text": "Switches between the dark and the light palette."
+            "text": "Switches between the dark and the light palette. Until you choose, the page follows your operating system."
           },
           {
             "term": "Font size",
-            "text": "In the gear menu. Scales the whole page, text and spacing together, from XS (the default) to XXL. It works in Chrome and Safari only."
+            "text": "In the Settings menu. Scales the whole page, text and spacing together, from XS (the default) to XXL."
           }
         ]
       },

@@ -100,12 +100,12 @@ When it finishes you have a complete exchange **and** eight web applications:
 
 | Application | URL | What it is |
 |---|---|---|
-| TapeDeck market display (`pm-terminal`) | <http://localhost:8090> | Live order books, trades and market data |
+| TapeDeck market display (`pm-terminal-ui`) | <http://localhost:8090> | Live order books, trades and market data |
 | Log Operator Console (`pm-log-ui`) | <http://localhost:8091> | The centralized log, searchable |
-| Configuration GUI (`config-gui`) | <http://localhost:8092> | Author an `engine_config.yaml` in your browser |
+| Configuration GUI (`pm-config-ui`) | <http://localhost:8092> | Author an `engine_config.yaml` in your browser |
 | Trading GUI (`pm-trading-ui`) | <http://localhost:8093> | Submit and manage orders as a participant |
-| Order Book Viewer (`pm-book`) | <http://localhost:8094> | One symbol's full order book, statistics and trade tape: `pm-viewer` in the browser |
-| Operator Dashboard (`pm-dash`) | <http://localhost:8095> | Whether every part of the exchange is healthy, and how busy it is, live and over time |
+| Order Book Viewer (`pm-book-ui`) | <http://localhost:8094> | One symbol's full order book, statistics and trade tape: `pm-viewer` in the browser |
+| Operator Dashboard (`pm-dash-ui`) | <http://localhost:8095> | Whether every part of the exchange is healthy, and how busy it is, live and over time |
 | Clearing GUI (`pm-clearing-ui`) | <http://localhost:8096> | Positions, P&L, trades and end-of-day settlement per participant, read-only |
 | Audit GUI (`pm-audit-ui`) | <http://localhost:8097> | The recorded session reviewed: evidence banner, depth heatmap, order lifelines and stories; ADMIN key only, read-only |
 | REST API docs | <http://localhost:8080/docs> | Swagger UI for the `desk` API gateway |
@@ -575,12 +575,12 @@ so updating does not discard your edits.
 | `BIND_ADDR` | `127.0.0.1` | Which host interface the published ports listen on: **the setting that decides whether the exchange is on your network** |
 | `EM_ZMQ` | `0` | `1` also publishes the raw ZeroMQ bus, and tells the engine and `pm-index` to bind the container interface so host tools can attach |
 | `EDUMATCHER_GATEWAY_BIND_HOST` | `0.0.0.0` | Bind host for the gateways *inside* the container. This is what makes them reachable from the GUI containers; it is not a host-exposure setting |
-| `TERMINAL_GUI_PORT` | `8090` | Host port for TapeDeck (`pm-terminal`) |
+| `TERMINAL_GUI_PORT` | `8090` | Host port for TapeDeck (`pm-terminal-ui`) |
 | `LOG_GUI_PORT` | `8091` | Host port for the Log Operator Console (`pm-log-ui`) |
-| `CONFIG_GUI_PORT` | `8092` | Host port for the Configuration GUI (`config-gui`) |
+| `CONFIG_GUI_PORT` | `8092` | Host port for the Configuration GUI (`pm-config-ui`) |
 | `TRADER_GUI_PORT` | `8093` | Host port for the Trading GUI (`pm-trading-ui`) |
-| `BOOK_GUI_PORT` | `8094` | Host port for the Order Book Viewer (`pm-book`) |
-| `DASH_GUI_PORT` | `8095` | Host port for the Operator Dashboard (`pm-dash`) |
+| `BOOK_GUI_PORT` | `8094` | Host port for the Order Book Viewer (`pm-book-ui`) |
+| `DASH_GUI_PORT` | `8095` | Host port for the Operator Dashboard (`pm-dash-ui`) |
 | `CLEARING_GUI_PORT` | `8096` | Host port for the Clearing GUI (`pm-clearing-ui`) |
 | `AUDIT_GUI_PORT` | `8097` | Host port for the Audit GUI (`pm-audit-ui`) |
 

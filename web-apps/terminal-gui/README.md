@@ -1,4 +1,4 @@
-# EduMatcher Market Data Terminal (`pm-terminal`)
+# EduMatcher Market Data Terminal (`pm-terminal-ui`)
 
 A read-only, credential-free Bloomberg-style viewer for the EduMatcher
 exchange. Structured the same way as `log-gui`: an `apps/*` + `packages/*`

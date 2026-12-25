@@ -388,7 +388,7 @@ navigation rail** on the left, and the active view filling the rest.
 
 ```
 ┌────────────────────────────────────────────────────────────────────┐
-│ EduMatcher pm-log v1.0  ● log-srv up   ⚠ 3 unacked errors ☾        │
+│ EduMatcher pm-log-ui v1.0  ● log-srv up   ⚠ 3 unacked errors ☾        │
 ├──────┬─────────────────────────────────────────────────────────────┤
 │ ▣ Dash│                                                             │
 │ ▤ Logs│                                                             │
@@ -400,10 +400,10 @@ navigation rail** on the left, and the active view filling the rest.
 ```
 
 The top bar is deliberately sparse. After the name and version
-(`EduMatcher pm-log v<version>`) it holds four things, always visible:
+(`MarketSim pm-log-ui v<version>`) it holds:
 
-- **Source state dot**: green *log-srv up*, yellow *reconnecting…*, red
-  *log server down* or *log.db unavailable*. The two red states are distinct
+- **Connection**, on the right: *LIVE*, *RECONNECTING*, or *OFFLINE* with
+  *log server down* or *log.db unavailable*. The two offline states are distinct
   because they mean different things and have different fixes.
 - **Unacked count**: a link to Alerts, styled red when non-zero. It counts
   only issues at `ISSUES_ALERT_LEVEL` or above and says so: `⚠ 3 unacked
@@ -418,7 +418,8 @@ The top bar is deliberately sparse. After the name and version
   login or API key. The badge reads `Unknown` until `pm-md-gwy` has reported
   the phase, and whenever it cannot be reached.
 - **Theme toggle**: light/dark. The icon shows the theme a click switches
-  *to*, not the one currently active.
+  *to*, not the one currently active. **Settings** next to it holds the theme
+  and the font size, and **Help** (`Ctrl+/`) explains the pages.
 
 ![The Log Operator Console on the Dashboard, with four unacknowledged issues.](../../../assets/log-gui/log-dashboard.png)
 
@@ -880,7 +881,7 @@ any of these changes.
 
 - [Centralized Log Server](040-log-server.md): `pm-log-srv` and `pm-log-cli`, the data this console displays
 - [Configuration — Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv): the `log_server:` block, including the LALF-PS ports
-- [Configuration GUI (`config-gui`)](../../operator-setup/part-2-configure/030-config-gui.md): the sibling browser application, same deployment pattern
+- [Configuration GUI (`pm-config-ui`)](../../operator-setup/part-2-configure/030-config-gui.md): the sibling browser application, same deployment pattern
 
 **Participant Guide:**
 

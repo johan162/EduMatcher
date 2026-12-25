@@ -7,6 +7,7 @@
  * is a pure function in `lib/index-series.ts`.
  */
 
+import { ChartCredit } from "./ChartCredit.js";
 import { LineSeries, createChart, type IChartApi, type ISeriesApi, type Time } from "lightweight-charts";
 import { useEffect, useRef } from "react";
 import type { IndexPoint } from "../lib/index-series.js";
@@ -59,19 +60,22 @@ export function IndexChart({ points }: IndexChartProps) {
   }, [points]);
 
   return (
-    <div className="relative h-72 w-full rounded border border-border">
-      <div ref={containerRef} className="absolute inset-0" />
-      {points.length === 0 && (
-        <div className="absolute inset-0 flex items-center justify-center text-sm text-fg-subtle">
-          {/*
-            An exchange with no index configured never reaches this component,
-            so an empty series here means the index exists but has not been
-            recorded yet — a fresh install, or a preset reaching back further
-            than pm-stats has data for.
-          */}
-          No level history for this period yet.
-        </div>
-      )}
+    <div>
+      <div className="relative h-72 w-full rounded border border-border">
+        <div ref={containerRef} className="absolute inset-0" />
+        {points.length === 0 && (
+          <div className="absolute inset-0 flex items-center justify-center text-sm text-fg-subtle">
+            {/*
+              An exchange with no index configured never reaches this component,
+              so an empty series here means the index exists but has not been
+              recorded yet — a fresh install, or a preset reaching back further
+              than pm-stats has data for.
+            */}
+            No level history for this period yet.
+          </div>
+        )}
+      </div>
+      <ChartCredit />
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookFrame, ServerFrame, SessionFrame, TapeTrade } from "@edumatcher/book-types";
 import App from "../src/App.js";
 import { useBookStore } from "../src/store/useBookStore.js";
+import { startDisplay, THEME_KEY, useDisplayStore } from "../src/shell/display.js";
 import { usePrefsStore } from "../src/store/usePrefsStore.js";
 import appVersion from "../src/version.json";
 import { FakeSocket } from "./fake-socket.js";
@@ -116,7 +117,9 @@ beforeEach(() => {
     error: null,
     capacity: 0,
   });
-  usePrefsStore.setState({ theme: "dark", zebra: false, maxLevels: "fit", lastSymbol: null });
+  useDisplayStore.setState({ theme: "dark" });
+  startDisplay();
+  usePrefsStore.setState({ zebra: false, maxLevels: "fit", lastSymbol: null });
 });
 
 afterEach(() => {
@@ -128,7 +131,7 @@ describe("top bar", () => {
   it("shows the wordmark, the orange app name and the release version", () => {
     renderAt("/book/AAPL");
     expect(screen.getByText("MarketSim")).toBeTruthy();
-    expect(screen.getByText("pm-book").className).toContain("text-accent");
+    expect(screen.getByText("pm-book-ui").className).toBe("ms-name");
     expect(screen.getByText(`v${appVersion.version}`)).toBeTruthy();
   });
 
@@ -139,9 +142,10 @@ describe("top bar", () => {
     expect(within(dialog).getByText(appVersion.version)).toBeTruthy();
     expect(within(dialog).getByText("MIT")).toBeTruthy();
     expect(within(dialog).getByText("Copyright © 2026 Johan Persson")).toBeTruthy();
-    expect(within(dialog).getByRole("link").getAttribute("href")).toBe(
+    expect(within(dialog).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
       "https://johan162.github.io/market-sim/index.html",
-    );
+      "/third-party-notices.txt",
+    ]);
     expect(within(dialog).getByText("Exchange Concepts: An Introduction")).toBeTruthy();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -399,7 +403,7 @@ describe("theme and settings", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Theme: dark" }));
     expect(document.documentElement.classList.contains("dark")).toBe(false);
-    expect(JSON.parse(localStorage.getItem("book-prefs") ?? "{}").state.theme).toBe("light");
+    expect(localStorage.getItem(THEME_KEY)).toBe("light");
   });
 
   it("stripes alternate rows when zebra rows are on", () => {
@@ -408,7 +412,7 @@ describe("theme and settings", () => {
     expect(rows("BIDS")[1]!.className).not.toContain("bg-bg-subtle");
 
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    fireEvent.click(screen.getByRole("switch", { name: "Zebra rows" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Zebra rows" }));
     expect(rows("BIDS")[1]!.className).toContain("bg-bg-subtle");
     expect(rows("BIDS")[0]!.className).not.toContain("bg-bg-subtle");
   });

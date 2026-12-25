@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** The top bar's session indicator (WP-UI01): pm-trader's reading. */
+/** The top bar's session indicator (WP-UI01): pm-trading-ui's reading. */
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";

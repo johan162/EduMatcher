@@ -621,7 +621,8 @@ cmd_upgrade() {
     if [[ "$running" -eq 1 ]]; then
         warn "The containers are running. Upgrading will STOP them, replace the images with"
         warn "release $latest and start them again. Orders in flight are lost; your data"
-        warn "is kept."
+        warn "is kept. For a way back to $current, cancel now and copy the data first:"
+        warn "  ./edumatcher.sh stop && cp -a data data-$current && ./edumatcher.sh upgrade"
         if [[ "$yes" -ne 1 ]]; then
             [[ -t 0 ]] || die "Not a terminal, so I cannot ask. Re-run with -y to upgrade without asking."
             local answer

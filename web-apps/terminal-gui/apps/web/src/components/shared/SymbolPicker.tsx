@@ -12,7 +12,7 @@ export interface SymbolPickerProps {
 }
 
 /**
- * Searchable symbol combobox, mirroring pm-trader's Trading Workspace picker
+ * Searchable symbol combobox, mirroring pm-trading-ui's Trading Workspace picker
  * (web-apps/trader-gui .../components/shared/SymbolPicker.tsx) so switching
  * symbols works the same way across both terminals.
  */

@@ -5,9 +5,9 @@ import { useDraftStore } from "@/store/draftStore";
 import { importYaml } from "@/api/client";
 import { Select } from "@/components/ui/Select";
 import { ConfirmDialog } from "@/components/ui/Dialog";
-import { HelpButton } from "../help/HelpButton";
+import { AppBar } from "@/shell/AppBar.js";
+import { HelpButton } from "@/shell/HelpButton.js";
 import { HELP_TOPICS } from "../help/helpContent";
-import { AboutButton } from "./AboutButton";
 import appVersion from "../../version.json";
 
 const PERSONA_LABELS: Record<Persona, string> = {
@@ -19,10 +19,8 @@ const PERSONA_LABELS: Record<Persona, string> = {
 export function TopBar() {
   const persona = useDraftStore((s) => s.persona);
   const setPersona = useDraftStore((s) => s.setPersona);
-  const theme = useDraftStore((s) => s.theme);
   const commentDefaults = useDraftStore((s) => s.draft.output.commentDefaultFields);
   const update = useDraftStore((s) => s.update);
-  const toggleTheme = useDraftStore((s) => s.toggleTheme);
   const replaceDraft = useDraftStore((s) => s.replaceDraft);
   const newDraft = useDraftStore((s) => s.newDraft);
 
@@ -58,87 +56,73 @@ export function TopBar() {
   };
 
   return (
-    <header className="flex h-12 items-center justify-between gap-4 border-b border-border bg-surface px-4">
-      <div className="flex items-baseline gap-2">
-        <AboutButton app="pm-config" version={appVersion.version} />
-        <span className="font-mono font-bold text-sm text-fg">MarketSim</span>
-        <span className="font-mono text-xs text-accent">pm-config</span>
-        <span className="font-mono text-xs text-brand-version">v{appVersion.version}</span>
-      </div>
+    <>
+      <AppBar
+        app="pm-config-ui"
+        version={appVersion.version}
+        context={
+          <>
+            <label className="sr-only" htmlFor="persona-select">
+              Experience level
+            </label>
+            <Select
+              id="persona-select"
+              aria-label="Experience level"
+              value={persona}
+              onValueChange={(v) => setPersona(v as Persona)}
+              options={PERSONAS.map((p) => ({ value: p, label: PERSONA_LABELS[p] }))}
+            />
+          </>
+        }
+        tools={
+          <>
+            {/* Same field as the Review tab's switch, so the two always agree. */}
+            <label
+              className="ms-tool"
+              title="Add a commented-out header listing every optional section and field at its default value, ready to uncomment (pm-config-gen --comment-default-config-fields)."
+            >
+              <input
+                type="checkbox"
+                aria-label="Comment defaults"
+                checked={commentDefaults}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  update((d) => (d.output.commentDefaultFields = checked));
+                }}
+                className="accent-accent"
+              />
+              Comment defaults
+            </label>
 
-      <div className="flex items-center gap-2">
-        <label className="sr-only" htmlFor="persona-select">
-          Experience level
-        </label>
-        <Select
-          id="persona-select"
-          aria-label="Experience level"
-          value={persona}
-          onValueChange={(v) => setPersona(v as Persona)}
-          options={PERSONAS.map((p) => ({ value: p, label: PERSONA_LABELS[p] }))}
-        />
-
-        {/* Same field as the Review tab's switch, so the two always agree. */}
-        <label
-          className="flex cursor-pointer items-center gap-1.5 rounded-md border border-border px-2 py-1.5 text-sm hover:bg-muted"
-          title="Add a commented-out header listing every optional section and field at its default value, ready to uncomment (pm-config-gen --comment-default-config-fields)."
-        >
-          <input
-            type="checkbox"
-            aria-label="Comment defaults"
-            checked={commentDefaults}
-            onChange={(e) => {
-              const checked = e.target.checked;
-              update((d) => (d.output.commentDefaultFields = checked));
-            }}
-            className="accent-accent"
-          />
-          Comment defaults
-        </label>
-
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".yaml,.yml"
-          multiple
-          className="hidden"
-          onChange={(e) => {
-            const files = [...(e.target.files ?? [])];
-            if (files.length > 0) void onImportFiles(files);
-            e.target.value = "";
-          }}
-        />
-        <button
-          type="button"
-          onClick={() => fileRef.current?.click()}
-          className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
-        >
-          Import
-        </button>
-        <button
-          type="button"
-          onClick={() => setConfirmNew(true)}
-          className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
-        >
-          New
-        </button>
-        <button
-          type="button"
-          onClick={() => showToast("Draft saved to this browser.")}
-          className="rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg"
-        >
-          Save
-        </button>
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-          className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted"
-        >
-          {theme === "dark" ? "☀" : "☾"}
-        </button>
-        <HelpButton topics={HELP_TOPICS} />
-      </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".yaml,.yml"
+              multiple
+              className="hidden"
+              onChange={(e) => {
+                const files = [...(e.target.files ?? [])];
+                if (files.length > 0) void onImportFiles(files);
+                e.target.value = "";
+              }}
+            />
+            <button type="button" className="ms-tool" onClick={() => fileRef.current?.click()}>
+              Import
+            </button>
+            <button type="button" className="ms-tool" onClick={() => setConfirmNew(true)}>
+              New
+            </button>
+            <button
+              type="button"
+              className="ms-tool ms-primary"
+              onClick={() => showToast("Draft saved to this browser.")}
+            >
+              Save
+            </button>
+          </>
+        }
+        help={<HelpButton topics={HELP_TOPICS} />}
+      />
 
       {toast && (
         <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-md bg-fg px-4 py-2 text-sm text-bg shadow-lg">
@@ -177,6 +161,6 @@ export function TopBar() {
         cancelLabel="Close"
         onConfirm={() => setImportNotes([])}
       />
-    </header>
+    </>
   );
 }

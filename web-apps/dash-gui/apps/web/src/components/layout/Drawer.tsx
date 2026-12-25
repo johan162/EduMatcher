@@ -6,7 +6,7 @@
  *
  * Positioned inside the shell's main area rather than fixed to the
  * viewport, so it sits under the top bar at every font size (CSS zoom, see
- * useFontSizeStore) and dims with the panels when the data is frozen.
+ * src/shell/display.ts) and dims with the panels when the data is frozen.
  */
 
 import { X } from "lucide-react";

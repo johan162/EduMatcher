@@ -1,4 +1,4 @@
-# Deploying TapeDeck (`pm-terminal`)
+# Deploying TapeDeck (`pm-terminal-ui`)
 
 !!! note "Learning objectives"
     After reading this page you will understand:

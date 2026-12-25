@@ -1,4 +1,4 @@
-# Makefile for EduMatcher Order Book Viewer, pm-book (npm workspaces + container workflow)
+# Makefile for EduMatcher Order Book Viewer, pm-book-ui (npm workspaces + container workflow)
 #
 # Target set mirrors terminal-gui/Makefile so the frontends are driven the same way.
 #
@@ -206,7 +206,7 @@ define print_section
 endef
 
 help: ## Show this help message
-	@echo -e "$(YELLOW)EduMatcher Order Book Viewer (pm-book) - Makefile Targets$(NC)"
+	@echo -e "$(YELLOW)EduMatcher Order Book Viewer (pm-book-ui) - Makefile Targets$(NC)"
 	@$(call print_section,Setup,install|clean|distclean)
 	@$(call print_section,Build and Checks,build|build-debug|typecheck|test|lint|format)
 	@$(call print_section,Development,dev|dev-web|dev-bridge)
@@ -300,7 +300,7 @@ up: check-container-env ## Start container stack (detached) with build
 		echo -e "$(BLUE)- Using PM_BOOK_API_KEY from the environment$(NC)"
 	elif [[ -z "$(EDUMATCHER_DATA_DIR)" ]]; then
 		echo -e "$(RED)✗ EDUMATCHER_DATA_DIR is not set, so the read-only API key cannot be looked up."
-		echo -e "  pm-book reads all its data through pm-api-gwy and cannot start without it.$(NC)"
+		echo -e "  pm-book-ui reads all its data through pm-api-gwy and cannot start without it.$(NC)"
 		echo -e "$(BLUE)  Set the key one of these two ways:"
 		echo -e "     export EDUMATCHER_DATA_DIR=~/.local/share/edumatcher   # then: make up"
 		echo -e "     make up PM_BOOK_API_KEY=key-readonly-..."

@@ -39,7 +39,7 @@ function SignedInShell({ pathname }: { pathname: string }) {
   useVenueTimeZone();
   const [drawerHost, setDrawerHost] = useState<HTMLDivElement | null>(null);
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-app text-fg">
+    <div className="ms-app bg-app text-fg">
       <TopBar />
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
@@ -48,7 +48,9 @@ function SignedInShell({ pathname }: { pathname: string }) {
             <main className="h-full overflow-auto p-4">
               <ErrorBoundary key={screenKey(pathname)} label="This screen">
                 <Suspense fallback={<TableSkeleton />}>
-                  <Outlet />
+                  <div className="min-w-[1024px]">
+                    <Outlet />
+                  </div>
                 </Suspense>
               </ErrorBoundary>
             </main>

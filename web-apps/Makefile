@@ -113,7 +113,7 @@ BLUE      := \033[0;34m
 CYAN      := \033[1;36m
 NC        := \033[0m
 
-.PHONY: help up down restart logs-log logs-terminal logs-trader logs-book logs-dash logs-clearing logs-audit ps \
+.PHONY: help shell-sync shell-check shell-geometry up down restart logs-log logs-terminal logs-trader logs-book logs-dash logs-clearing logs-audit ps \
         up-log up-terminal up-trader up-book up-dash up-clearing up-audit \
         down-log down-terminal down-trader down-book down-dash down-clearing down-audit
 
@@ -134,6 +134,21 @@ help: ## Show this help
 	  | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(BLUE)%-18s$(NC) %s\n", $$1, $$2}' \
 	  | sort
 	@echo ""
+
+# --------------------------------------------------------------------------------------------
+# The shared top bar, login page and settings (web-apps/shared)
+# --------------------------------------------------------------------------------------------
+APPS := audit-gui book-gui clearing-gui config-gui dash-gui log-gui terminal-gui trader-gui
+
+shell-sync: ## Copy the shared frame (shared/) into every application
+	@node shared/sync.mjs
+
+shell-check: ## Fail if an application's copy of the shared frame differs
+	@node shared/sync.mjs --check
+
+shell-geometry: shell-check ## Build all eight and check their top bars in headless Chrome
+	@for app in $(APPS); do echo "- building $$app"; (cd $$app && npm run build --workspaces --if-present >/dev/null); done
+	@node shared/geometry.mjs
 
 # --------------------------------------------------------------------------------------------
 # All-at-once targets

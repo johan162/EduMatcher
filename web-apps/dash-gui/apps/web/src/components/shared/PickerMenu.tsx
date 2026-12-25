@@ -40,10 +40,11 @@ export function PickerMenu<T extends string>({
         aria-label={`${name}: ${optionLabel(value)}`}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-fg-subtle hover:bg-bg-inset hover:text-fg"
+        title={name}
+        className="ms-tool"
       >
         {icon}
-        <span className="tabular">{valueLabel(value)}</span>
+        <span className="ms-drop-3 tabular">{valueLabel(value)}</span>
         <ChevronDown size={12} />
       </button>
 

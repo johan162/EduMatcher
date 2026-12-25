@@ -8,13 +8,14 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { WidgetGallery } from "../src/views/WidgetGallery.js";
-import { applyThemeToDocument } from "../src/store/usePrefsStore.js";
+import { startDisplay, useDisplayStore } from "../src/shell/display.js";
 
 afterEach(cleanup);
 
 describe.each(["dark", "light"] as const)("the widget gallery, %s theme", (theme) => {
   it("renders every widget", () => {
-    applyThemeToDocument(theme);
+    useDisplayStore.setState({ theme });
+    startDisplay();
     render(<WidgetGallery />);
     expect(document.documentElement.classList.contains("dark")).toBe(theme === "dark");
     expect(screen.getAllByRole("meter")).toHaveLength(7); // 4, and 3 edge cases

@@ -1,22 +1,18 @@
 /** Application shell (design §7.1): top bar, active view, status strip. */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Outlet } from "react-router-dom";
 import { DrawerSlotContext } from "./DrawerSlot.js";
 import { StatusStrip } from "./StatusStrip.js";
 import { TopBar } from "./TopBar.js";
 import { useLiveStore } from "../../store/useLiveStore.js";
-import { applyThemeToDocument, usePrefsStore } from "../../store/usePrefsStore.js";
 
 export function AppShell() {
-  const theme = usePrefsStore((s) => s.theme);
   const connection = useLiveStore((s) => s.connectionState());
   const [drawerSlot, setDrawerSlot] = useState<HTMLDivElement | null>(null);
 
-  useEffect(() => applyThemeToDocument(theme), [theme]);
-
   return (
-    <div className="flex flex-col bg-bg text-fg" style={{ height: "calc(100vh / var(--zoom, 1))" }}>
+    <div className="ms-app bg-bg text-fg">
       <TopBar />
 
       {/*

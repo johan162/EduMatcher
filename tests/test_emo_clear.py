@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import inspect
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -37,6 +38,21 @@ def test_clear_refuses_while_pm_processes_run(
     assert data.exists()
     err = capsys.readouterr().err
     assert "pm-clearing (pid 7)" in err and "--force" in err
+
+
+def test_clear_also_refuses_for_a_containers_processes(
+    data: Path, monkeypatch: pytest.MonkeyPatch, capsys: Any
+) -> None:
+    """The container may have this very directory mounted; ``stop`` cannot
+    stop it (L063), so the message says what can."""
+    process = SimpleNamespace(pid=7)
+    monkeypatch.setattr(emo_cli, "pm_processes", lambda: [(process, "pm-clearing")])
+    monkeypatch.setattr(emo_cli, "in_container", lambda pid: True)
+    assert emo_cli.clear_data(scope="state", assume_yes=True) == 1
+    assert data.exists()
+    err = capsys.readouterr().err
+    assert "pm-clearing (pid 7, in a container)" in err
+    assert "stop the container" in err
 
 
 def test_force_clears_under_running_processes(

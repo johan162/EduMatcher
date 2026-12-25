@@ -6,7 +6,7 @@
  */
 import { useEffect, useRef } from "react";
 import type { EChartsOption, EChartsType } from "echarts";
-import { FONT_SIZE_FACTOR, useFontSizeStore } from "@/store/useFontSizeStore";
+import { FONT_SIZE_FACTOR, useDisplayStore } from "@/shell/display.js";
 
 export interface EChartProps {
   option: EChartsOption;
@@ -32,7 +32,7 @@ export function EChart({ option, onPlotClick, onBrush, ariaLabel, height }: ECha
   // The font-size setting zooms #root with CSS `zoom`, which ECharts' pointer
   // mapping does not undo (a brush landed 1.25x off, found in Chrome). The
   // canvas is counter-zoomed back to 1, so it and the browser agree on pixels.
-  const unzoom = 1 / FONT_SIZE_FACTOR[useFontSizeStore((s) => s.fontSize)];
+  const unzoom = 1 / FONT_SIZE_FACTOR[useDisplayStore((s) => s.fontSize)];
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<EChartsType | null>(null);
   const handlers = useRef({ onPlotClick, onBrush });

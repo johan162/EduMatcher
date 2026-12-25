@@ -4,6 +4,7 @@ import { yaml as yamlLang } from "@codemirror/lang-yaml";
 import { githubLight, githubDark } from "@uiw/codemirror-theme-github";
 import { SPLIT_FILES } from "@edumatcher/schema";
 import { generateFiles, generateYaml, inlineCredentials } from "@edumatcher/yaml-codec";
+import { useDisplayStore } from "@/shell/display.js";
 import { useDraftStore } from "@/store/draftStore";
 import { verify as verifyApi } from "@/api/client";
 import { Panel, Section } from "@/components/layout/Panel";
@@ -18,7 +19,7 @@ export function ReviewTab() {
   const draft = useDraftStore((s) => s.draft);
   const update = useDraftStore((s) => s.update);
   const diagnostics = useDraftStore((s) => s.diagnostics);
-  const theme = useDraftStore((s) => s.theme);
+  const theme = useDisplayStore((s) => s.theme);
   const warningsAcknowledged = useDraftStore((s) => s.warningsAcknowledged);
   const acknowledgeWarnings = useDraftStore((s) => s.acknowledgeWarnings);
 

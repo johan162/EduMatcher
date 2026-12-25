@@ -22,7 +22,11 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+from edumatcher.db_version import claim_version
 from edumatcher.eod.settle import EXCHANGE, Baseline, Settlement
+
+#: Format version of eod.db (see db_version.claim_version).
+SCHEMA_VERSION = 1
 
 SCHEMA = """
 -- One row per account per settled trading date.  The rows of a date sum to
@@ -92,6 +96,7 @@ def open_ledger(path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(str(path))
     conn.row_factory = sqlite3.Row
     try:
+        claim_version(conn, SCHEMA_VERSION, LedgerError)
         conn.executescript(_PRAGMAS)
         conn.executescript(SCHEMA)
     except Exception:

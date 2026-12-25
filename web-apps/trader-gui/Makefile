@@ -1,4 +1,4 @@
-# Makefile for EduMatcher Trading GUI (pm-trader-gui)
+# Makefile for EduMatcher Trading GUI (pm-trading-ui)
 #
 
 .PHONY: \

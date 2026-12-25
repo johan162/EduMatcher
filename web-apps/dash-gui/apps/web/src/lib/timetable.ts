@@ -1,6 +1,6 @@
 /**
  * The session timetable the Session schedule row draws (a copy of
- * pm-terminal's; change them together): one trading day as six
+ * pm-terminal-ui's; change them together): one trading day as six
  * phases, the calendar week around today, and the next bank holiday.
  *
  * Everything is in the exchange's session timezone, on calendar dates

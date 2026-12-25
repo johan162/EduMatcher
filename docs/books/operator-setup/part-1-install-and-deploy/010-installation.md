@@ -84,12 +84,12 @@ no Node, no checkout. The only requirement is Podman or Docker.
 
 | Application | URL | What it is |
 |---|---|---|
-| TapeDeck market display (`pm-terminal`) | <http://localhost:8090> | Live order books, trades and market data |
+| TapeDeck market display (`pm-terminal-ui`) | <http://localhost:8090> | Live order books, trades and market data |
 | Log Operator Console (`pm-log-ui`) | <http://localhost:8091> | The centralized log, searchable, with acknowledgements |
-| Configuration GUI (`config-gui`) | <http://localhost:8092> | Author an `engine_config.yaml` in the browser |
+| Configuration GUI (`pm-config-ui`) | <http://localhost:8092> | Author an `engine_config.yaml` in the browser |
 | Trading GUI (`pm-trading-ui`) | <http://localhost:8093> | Submit and manage orders as a trading participant |
-| Order Book Viewer (`pm-book`) | <http://localhost:8094> | One symbol's full order book, session statistics and trade tape: the browser companion to `pm-viewer` |
-| Operator Dashboard (`pm-dash`) | <http://localhost:8095> | The health of every process, trading activity, participants, books and gateways, live and over time: see [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md) |
+| Order Book Viewer (`pm-book-ui`) | <http://localhost:8094> | One symbol's full order book, session statistics and trade tape: the browser companion to `pm-viewer` |
+| Operator Dashboard (`pm-dash-ui`) | <http://localhost:8095> | The health of every process, trading activity, participants, books and gateways, live and over time: see [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md) |
 | Clearing GUI (`pm-clearing-ui`) | <http://localhost:8096> | Read-only positions, P&L, trades, close history and EOD settlement: see [Clearing GUI](../../participant-guide/part-6-front-ends/040-clearing-gui.md) |
 | Audit GUI (`pm-audit-ui`) | <http://localhost:8097> | Read-only review of the recorded audit trail, ADMIN keys only: see [Audit GUI](../../operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui.md) |
 | REST API docs | <http://localhost:8080/docs> | Swagger UI for the `desk` API gateway |
@@ -168,12 +168,12 @@ into this file.
 | `BIND_ADDR` | `127.0.0.1` | Which host interface the published ports listen on. See the warning below |
 | `EDUMATCHER_GATEWAY_BIND_HOST` | `0.0.0.0` | Bind host for the service-layer listeners *inside* the container: the five protocol gateways, `pm-log-srv`, `pm-api-gwy` and `pm-monitor`. It is what makes them reachable from the GUI containers, and it wins over any `bind_address:` in the deployed configuration. Not a host-exposure setting; that is `BIND_ADDR` |
 | `EM_ZMQ` | `0` | `1` also publishes the raw ZeroMQ bus (5555-5559, 5601/5602, and `pm-monitor`'s 5611) and tells the engine and `pm-index` to bind the container interface, so tools on your machine can attach. The equivalent of `make up ZMQ=1` |
-| `TERMINAL_GUI_PORT` | `8090` | Host port for TapeDeck (`pm-terminal`) |
+| `TERMINAL_GUI_PORT` | `8090` | Host port for TapeDeck (`pm-terminal-ui`) |
 | `LOG_GUI_PORT` | `8091` | Host port for the Log Operator Console (`pm-log-ui`) |
 | `CONFIG_GUI_PORT` | `8092` | Host port for the configuration builder |
 | `TRADER_GUI_PORT` | `8093` | Host port for the trader GUI |
 | `BOOK_GUI_PORT` | `8094` | Host port for the order book viewer |
-| `DASH_GUI_PORT` | `8095` | Host port for the operator dashboard (`pm-dash`) |
+| `DASH_GUI_PORT` | `8095` | Host port for the operator dashboard (`pm-dash-ui`) |
 | `CLEARING_GUI_PORT` | `8096` | Host port for the clearing client (`pm-clearing-ui`) |
 | `AUDIT_GUI_PORT` | `8097` | Host port for the audit review client (`pm-audit-ui`) |
 | `LOG_GUI_URL` / `BOOK_GUI_URL` | `http://localhost:<port>` | Where the dashboard's drawers link to the log console and the order book viewer, as your browser reaches them: set when you open the GUIs from another machine |
@@ -351,12 +351,12 @@ plain `make up-all` afterwards goes back to whatever `.env` says.
 | `BIND_ADDR` | `127.0.0.1` | Which host interface the published ports listen on. See below |
 | `EDUMATCHER_GATEWAY_BIND_HOST` | `0.0.0.0` | Bind host for the service-layer listeners *inside* the container: the five protocol gateways, `pm-log-srv`, `pm-api-gwy` and `pm-monitor`. It is what makes them reachable from the GUI containers, and it wins over any `bind_address:` in the deployed configuration. Not a host-exposure setting; that is `BIND_ADDR` |
 | `SSH_PORT` | `2222` | Host port forwarded to `sshd` |
-| `TERMINAL_GUI_PORT` | `8090` | Host port for TapeDeck (`pm-terminal`) |
+| `TERMINAL_GUI_PORT` | `8090` | Host port for TapeDeck (`pm-terminal-ui`) |
 | `LOG_GUI_PORT` | `8091` | Host port for the Log Operator Console (`pm-log-ui`) |
 | `CONFIG_GUI_PORT` | `8092` | Host port for the configuration builder |
 | `TRADER_GUI_PORT` | `8093` | Host port for the trader GUI |
 | `BOOK_GUI_PORT` | `8094` | Host port for the order book viewer |
-| `DASH_GUI_PORT` | `8095` | Host port for the operator dashboard (`pm-dash`) |
+| `DASH_GUI_PORT` | `8095` | Host port for the operator dashboard (`pm-dash-ui`) |
 | `CLEARING_GUI_PORT` | `8096` | Host port for the clearing client (`pm-clearing-ui`) |
 | `AUDIT_GUI_PORT` | `8097` | Host port for the audit review client (`pm-audit-ui`) |
 | `LOG_GUI_URL` / `BOOK_GUI_URL` | `http://localhost:<port>` | Where the dashboard's drawers link to the log console and the order book viewer, as your browser reaches them: set when you open the GUIs from another machine |
@@ -871,12 +871,12 @@ The addresses are the same as in the container install:
 
 | URL | Application |
 |---|---|
-| <http://localhost:8090> | TapeDeck (`pm-terminal`) |
+| <http://localhost:8090> | TapeDeck (`pm-terminal-ui`) |
 | <http://localhost:8091> | Log Operator Console (`pm-log-ui`) |
 | <http://localhost:8092> | Configuration GUI |
 | <http://localhost:8093> | Trading GUI |
-| <http://localhost:8094> | Order Book Viewer (`pm-book`) |
-| <http://localhost:8095> | Operator Dashboard (`pm-dash`) |
+| <http://localhost:8094> | Order Book Viewer (`pm-book-ui`) |
+| <http://localhost:8095> | Operator Dashboard (`pm-dash-ui`) |
 | <http://localhost:8096> | Clearing GUI (`pm-clearing-ui`) |
 | <http://localhost:8097> | Audit GUI (`pm-audit-ui`) |
 

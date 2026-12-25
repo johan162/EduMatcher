@@ -1,21 +1,15 @@
 /** Application shell: top bar, the book, status strip (design §9.1). */
 
-import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import { StatusStrip } from "./StatusStrip.js";
 import { TopBar } from "./TopBar.js";
 import { useBookStore } from "../../store/useBookStore.js";
-import { applyThemeToDocument, usePrefsStore } from "../../store/usePrefsStore.js";
 
 export function AppShell() {
-  const theme = usePrefsStore((s) => s.theme);
   const connection = useBookStore((s) => s.connection());
 
-  useEffect(() => applyThemeToDocument(theme), [theme]);
-
   return (
-    // Sized against CSS zoom (see useFontSizeStore) so the footer stays on screen at every font size.
-    <div className="flex flex-col bg-bg text-fg" style={{ height: "calc(100vh / var(--zoom, 1))" }}>
+    <div className="ms-app bg-bg text-fg">
       <TopBar />
 
       {/* A dropped socket makes every number of unknown age: hide them rather than show them stale. */}

@@ -1,5 +1,5 @@
 /**
- * SESSION SCHEDULE: pm-terminal's session timetable -- the week, today's
+ * SESSION SCHEDULE: pm-terminal-ui's session timetable -- the week, today's
  * phases with the current one lit, and the next bank holiday -- from
  * pm-api-gwy's /reference/schedule through the bridge, with the phase from
  * pm-md-gwy (the top bar's). The timetable changes only on a config reload,
@@ -8,7 +8,7 @@
 
 import { useEffect, useState } from "react";
 import type { ReferenceSchedule } from "@edumatcher/dash-types";
-import { phaseMeta } from "../../components/SessionIndicator.js";
+import { phaseMeta } from "../../shell/SessionIndicator.js";
 import { SessionTimetable } from "../../components/SessionTimetable.js";
 import { Row } from "../../components/widgets/Row.js";
 import { getJson } from "../../lib/api.js";

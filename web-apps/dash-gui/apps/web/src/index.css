@@ -34,8 +34,6 @@ html.dark {
   --fg-faint: #5a6478;
   --accent: #ffa028;
   --accent-fg: #0a0c10;
-  /* Brand wordmark version number only (TopBar). */
-  --brand-version: #26d07c;
   --live: #26d07c;
   --offline: #ff4d5e;
 
@@ -74,7 +72,6 @@ html:not(.dark) {
   --fg-faint: #808b9c;
   --accent: #b26a00;
   --accent-fg: #ffffff;
-  --brand-version: #065f46;
   --live: #067647;
   --offline: #c8102e;
 
@@ -102,16 +99,6 @@ html,
 body,
 #root {
   height: 100%;
-}
-
-/*
- * Fallback for the zoom-scale factor CSS `zoom` (see useFontSizeStore's
- * applyFontSizeToDocument) sets on #root before first paint. AppShell reads
- * this to counter-size itself against `zoom` inflating its rendered height
- * past the real viewport.
- */
-:root {
-  --zoom: 1;
 }
 
 body {

@@ -49,7 +49,7 @@ The ten published images are:
 ```text
 ghcr.io/johan162/edumatcher                 the exchange, all pm-* processes
 ghcr.io/johan162/edumatcher-ai-sim          the AI-trader simulation runner
-ghcr.io/johan162/edumatcher-terminal-gui    TapeDeck (pm-terminal)
+ghcr.io/johan162/edumatcher-terminal-gui    TapeDeck (pm-terminal-ui)
 ghcr.io/johan162/edumatcher-log-gui         the Log Operator Console
 ghcr.io/johan162/edumatcher-config-gui      the Configuration GUI
 ghcr.io/johan162/edumatcher-trader-gui      the Trading GUI

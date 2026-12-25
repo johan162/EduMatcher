@@ -1,4 +1,4 @@
-# Single-service deployment of pm-dash, the operator dashboard.
+# Single-service deployment of pm-dash-ui, the operator dashboard.
 #
 #   make up        (or: podman-compose up --build / docker compose up --build)
 #

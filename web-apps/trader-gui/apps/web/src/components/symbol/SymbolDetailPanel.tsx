@@ -57,7 +57,7 @@ export function SymbolDetailPanel() {
     <aside
       role="dialog"
       aria-label={`${symbol} detail`}
-      className="fixed right-0 top-10 bottom-0 w-[640px] max-w-[90vw] bg-deep border-l border-line shadow-2xl z-40 flex flex-col animate-fade-in"
+      className="fixed right-0 top-[var(--shell-height)] bottom-0 w-[640px] max-w-[90vw] bg-deep border-l border-line shadow-2xl z-40 flex flex-col animate-fade-in"
     >
       {/* Header */}
       <div className="flex items-start justify-between px-4 pt-3 pb-2 border-b border-line">

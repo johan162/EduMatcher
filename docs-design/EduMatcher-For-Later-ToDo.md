@@ -125,7 +125,7 @@ way.
 | L017 | 2026-11-13 | CLIs (`health -q`) | `health -q` exits `-1` (status 255) while the non-quiet path exits 1, in four CLIs | Low | Fixed (WP-FL16) |
 | L018 | 2026-11-13 | trader-gui (admin order detail) | A 404 from the order-audit endpoint shows "No audited events for this order." without the index's reach (`indexed_through`), so an order newer than the last index build looks unknown | Low | Fixed (WP-FL18) |
 | L019 | 2026-11-14 | pm-clearing (close snapshots) | `position_close_snapshot` is never pruned and keeps every flat position: one full position table per day in `clearing.db` and in every nightly backup | Low | Fixed (WP-FL14) |
-| L020 | 2026-11-14 | engine / market sim / bots (corporate actions) | A split or dividend is applied to the index only; nothing adjusts the market's price, so the next trade moves the index by the split factor | Medium | Open (interim contract documented, WP-FL20; design and command surface before 1.0.0, implementation in 1.1.0: Release workplan WP-REL33, R-D31 (b)) |
+| L020 | 2026-11-14 | engine / market sim / bots (corporate actions) | A split or dividend is applied to the index only; nothing adjusts the market's price, so the next trade moves the index by the split factor | Medium | Open (interim contract documented, WP-FL20; design and command surface before 1.0.0, implementation in 1.1.0: Release workplan WP-REL33, R-D31 (b)); 1.1.0: v1.1 workplan V15 |
 | L021 | 2026-11-14 | pm-engine (halts) | Halts are not persisted: an engine restart silently clears every circuit-breaker and operator halt, so a symbol an operator halted trades again after a restart, with no resume published | Medium | Fixed (WP-FL03) |
 | L022 | 2026-11-14 | pm-engine / subscribers (end of a run) | Trades lost just before an engine stop are undetectable downstream: the next run starts a new id sequence, and `system.eod` does not say which id the run ended at | Medium | Fixed (WP-FL04) |
 | L023 | 2026-11-14 | pm-clearing (repair) | No way to repair `clearing.db` once a feed gap is known: nothing rebuilds the ledger from the audit trail | Medium | Fixed (WP-FL05) |
@@ -136,7 +136,7 @@ way.
 | L028 | 2026-11-14 | pm-engine (book requests) | `book.snapshot_request` for a symbol the engine holds no book for gets no answer, so a subscriber that cached the book before an engine restart cannot learn it is now empty | Low | Not a defect (WP-FL06: every configured symbol has a book from start-up) |
 | L029 | 2026-11-15 | pm-engine (heartbeats) | A session that never sent a heartbeat is never expired, so a client that connects and dies (or is answered after it gave up) holds its gateway id until an admin disconnect or an engine restart | Medium | Fixed (WP-FL02) |
 | L030 | 2026-11-15 | pm-engine (admin queries) | Position and order queries about a disconnected gateway answer empty lists, so `GET /admin/gateways/{id}/positions` and `/orders` show a logged-off trader with resting orders as flat with none | Medium | Fixed (WP-FL06) |
-| L031 | 2026-11-15 | pm-engine (gateway connect) | A refused `gateway_connect` for an unknown id still creates a session, a metrics label and a published topic that are never freed: 337 B per refused id, reachable by any client through ALF `HELLO` | Low | Partly fixed (WP-FL02): publisher counter remains |
+| L031 | 2026-11-15 | pm-engine (gateway connect) | A refused `gateway_connect` for an unknown id still creates a session, a metrics label and a published topic that are never freed: 337 B per refused id, reachable by any client through ALF `HELLO` | Low | Partly fixed (WP-FL02): publisher counter remains; 1.1.0: v1.1 workplan V05 |
 | L032 | 2026-11-15 | pm-engine (quotes) | `quote.new` carries `tick_decimals` but the engine ignores it, so a client with a wrong tick registry rests its quote at 1/100 or 100× the intended price without a reject | Medium | Fixed (WP-FL01) |
 | L033 | 2026-11-15 | pm-api-gwy (index and sim listeners) | The `IndexClient` and `SimClient` receive threads end on a ZeroMQ error while the process keeps serving: index history and the sim/news streams then go quiet with no ERROR and no exit | Low | Fixed (WP-FL12) |
 | L034 | 2026-11-15 | CLIs (`-q`) | `-q`/`--quiet` is documented as "Reduce output to warnings/errors" but sets WARNING, the default, so it changes nothing (5 entry points and pm-help's common log options) | Low | Fixed (WP-FL16) |
@@ -144,21 +144,32 @@ way.
 | L036 | 2026-11-15 | pm-md-gwy (loop, shutdown) | Once a descriptor reaches 1024 `select` fails every pass and no client is read again (WARNING ~100/s); a stop closes every session with no `EXIT` and drops queued lines | Low | Fixed (WP-FL11) |
 | L037 | 2026-11-15 | pm-engine (drop copy) | For an uncross print (`aggressor_side` AUCTION) both drop-copy events carry `liquidity_flag` MAKER, while `drop_copy.yaml` says exactly one of the two is TAKER | Low | Fixed (WP-FL10) |
 | L038 | 2026-11-16 | log-gui (bridge LALF-PS uplink) | After a pm-log-srv crash and restart inside the 15 s heartbeat budget the uplink stays ACTIVE and only re-subscribes on the next renew's `UNKNOWN_SUB` (up to 15 s), and it ignores `dropped`: rows of that window are missing from the live view with no gap marker | Low | Fixed (WP-FL13) |
-| L039 | 2026-11-16 | pm-engine (position/orders queries) | `system.position_request` and `order.orders_request` carry no requester: any client that can reach the engine's PUSH socket reads any participant's orders and positions | Low | Documented for 1.0 (WP-REL06); fix 1.x |
+| L039 | 2026-11-16 | pm-engine (position/orders queries) | `system.position_request` and `order.orders_request` carry no requester: any client that can reach the engine's PUSH socket reads any participant's orders and positions | Low | Documented for 1.0 (WP-REL06); fix 1.x; 1.1.0: v1.1 workplan V06 |
 | L040 | 2026-11-16 | tests (`test_monitor_e2e.py`) | Two e2e tests expect a process event's detail to end in the bare state (`-> DEAD`, `HEALTHY -> SILENT`); since `4bc205db` the detail carries a reason, so both fail | Low | Fixed |
-| L041 | 2026-11-17 | pm-engine (collars) | A symbol that starts without a reference price gets no static collar until the next engine start, however long it trades (decided in WP-FL20 / Q11 for 1.x) | Low | Open |
+| L041 | 2026-11-17 | pm-engine (collars) | A symbol that starts without a reference price gets no static collar until the next engine start, however long it trades (decided in WP-FL20 / Q11 for 1.x) | Low | Open; 1.1.0: v1.1 workplan V07 |
 | L042 | 2026-11-18 | pm-engine / pm-scheduler (sessions) | The engine does not report when it entered its session state, so a scheduler started after an outage that spanned a close takes yesterday's `CONTINUOUS` as today's and the day boundary never happens (Scheduler review 2026-11 §9) | Low | Fixed 2026-11-19 (`state_since` on `system.session_status`) |
 | L043 | 2026-11-22 | pm-engine / msgen (inbound coercion) | The price-level orders filter rounds an off-grid price to the nearest tick, an amend's `qty` is truncated with `int()` (10.7 → 10), and the generated `from_dict` truncates float ticks (`int(10000.5)` → 10000) instead of refusing them (Models review 2026-11 §9) | Low | Fixed 2026-12-16 (WP-REL02) |
 | L044 | 2026-11-23 | pm-engine (target-only commands) | `risk.kill_switch`, `quote.cancel` and `system.gateway_disconnect` name only the gateway they act on, so any PUSH client can cancel or disconnect any participant, and pm-admin's `KICK` reaches the audit trail as the target's own logout, unattributed and without an ack (Admin commands review 2026-11 §9) | Low | Fixed 2026-11-24 (ADMIN `risk.gateway_kick` with ack and `admin.action`; the self-service messages stay, see entry) |
 | L045 | 2026-11-23 | deployment (container stop) | `stop_grace_period` is 30 s (60 s for ai-sim) while `pm-opctl-cli stop` may wait up to four 15 s waves; a slow engine stop is SIGKILLed by Docker before the recorders' wave (pm-opctl review 2026-11 §9) | Low | Fixed 2026-11-24 (`stop --timeout`, entrypoint budget 60 s, grace 70 s) |
-| L046 | 2026-12-16 | pm-config-deploy / pm-api-gwy (key storage) | The compiled artifact holds every REST API key in plaintext; WP-CFL01 makes its file mode follow the sources, but a digest-only artifact would not need to be private at all (Config Loading review 2026-12, Q1 (c)) | Low | Open (1.x) |
+| L046 | 2026-12-16 | pm-config-deploy / pm-api-gwy (key storage) | The compiled artifact holds every REST API key in plaintext; WP-CFL01 makes its file mode follow the sources, but a digest-only artifact would not need to be private at all (Config Loading review 2026-12, Q1 (c)) | Low | Open (1.x); 1.1.0: v1.1 workplan V08 |
 | L047 | 2026-12-16 | web-apps lalf-client (book-gui, dash-gui, terminal-gui) | `LalfClient.log` promises never to throw, but its first record after failover runs `mkdirSync` on the failover directory, which throws when it cannot be created (dash-gui review 2026-12 §9) | Low | Fixed 2026-12-23 |
 | L048 | 2026-12-18 | audit-GUI job store (pm-api-gwy) | Three api-gwy instances starting at once create `jobs.db` together; one died with `database is locked` on `PRAGMA journal_mode=WAL` (`audit/service/jobs.py:136`), seen once in the PC6 run (Audit-Part-Compression plan §5 L7) | Low | Fixed 2026-12-23 |
 | L049 | 2026-12-20 | data directory (`config._resolve_data_dir`, pm-config-deploy) | An explicit `EDUMATCHER_DATA_DIR` that does not exist yet is replaced by `./data` of the current directory, with only a stderr warning: `pm-config-deploy --example s300-sim` wrote its config into the checkout's `data/ref_data/` instead of the directory named | Medium | Fixed (Release workplan WP-REL32, 2026-12-23) |
-| L050 | 2026-12-22 | pm-engine (circuit breaker in matching) | The breaker checks each trade after the matching step, so a market order or stop cascade in a thin book prints the whole sweep before the halt: rel17's HMC printed 241.88, 17.8 % off, and that print became the day's last trade (X87; R-D18 (b), deferred). Second case in rel21: a buy-stop cascade took UNP from 153.55 to 184.77 before its L3 halt | Medium | Open (1.x) |
+| L050 | 2026-12-22 | pm-engine (circuit breaker in matching) | The breaker checks each trade after the matching step, so a market order or stop cascade in a thin book prints the whole sweep before the halt: rel17's HMC printed 241.88, 17.8 % off, and that print became the day's last trade (X87; R-D18 (b), deferred). Second case in rel21: a buy-stop cascade took UNP from 153.55 to 184.77 before its L3 halt | Medium | Open (1.x); 1.1.0: v1.1 workplan V10 |
 | L051 | 2026-12-22 | pm-mm-bot (halts at start) | pm-mm-bot learns a halt only from `circuit_breaker.halt`, which the engine sends once at a restart; after an engine restart with an operator halt in force it quotes the halted symbol, and every quote is refused until the operator resumes it (Release workplan §15, WP-REL27) | Low | Fixed 2026-12-23 |
-| L052 | 2026-12-23 | pm-engine and gateways (latency at the opens) | The engine queue p99 at the opens averaged 498 ms in rel17 and 453 ms in rel30, against 378–435 ms in the soaks before; CPU, capacity, load and engine stalls were ruled out, and the cause is not found (Release workplan §12.2, §17.3) | Low | Open (1.x) |
-| L053 | 2026-12-23 | WalCheckpointer (`stats.wal_frames_max`) | At one open of rel30 the stats `-wal` file held 42 833 frames while no gauge sample read more than 14 378; the gauge is a lower bound of what the WAL held, and the cause is not found (Release workplan §17.3) | Low | Open (1.x) |
+| L052 | 2026-12-23 | pm-engine and gateways (latency at the opens) | The engine queue p99 at the opens averaged 498 ms in rel17 and 453 ms in rel30, against 378–435 ms in the soaks before; CPU, capacity, load and engine stalls were ruled out, and the cause is not found (Release workplan §12.2, §17.3) | Low | Open (1.x); 1.1.0: v1.1 workplan V12 |
+| L053 | 2026-12-23 | WalCheckpointer (`stats.wal_frames_max`) | At one open of rel30 the stats `-wal` file held 42 833 frames while no gauge sample read more than 14 378; the gauge is a lower bound of what the WAL held, and the cause is not found (Release workplan §17.3) | Low | Open (1.x); 1.1.0: v1.1 workplan V12 |
+| L054 | 2026-12-24 | web-apps (licences) | terminal-gui switches off the Lightweight Charts attribution logo without giving the required notice and link elsewhere; no web image carries third-party notices | High | Fixed 2026-12-25 (1.0.1) |
+| L055 | 2026-12-24 | CI | No workflow runs the web applications' tests or type checks, images are published without them, the main package has no pyright step, and pushes to `develop` are not tested | High | Fixed 2026-12-25 (1.0.1) |
+| L056 | 2026-12-24 | web-apps (dependencies) | `npm audit --omit=dev` reports known vulnerabilities in seven of the eight applications; five have one rated critical (`cross-spawn`) | Medium | Partly fixed 2026-12-25 (1.0.1: lock files); major versions open (1.1.0: v1.1 workplan V03) |
+| L057 | 2026-12-24 | upgrade / data directory | `edumatcher.sh upgrade` keeps the data, but `stats.db`, `log.db` and the compiled configuration are refused unless their version is exactly the build's; no test starts a new build on an old data directory | High | Fixed 2026-12-25 (1.0.1) |
+| L058 | 2026-12-24 | web-apps (top bar) | The eight applications differ in top-bar height, default size, colours, theme button, session and connection display, names and minimum width; in trader, clearing and audit the log-out button leaves a narrow window | Medium | Fixed 2026-12-25 (1.0.1); book screenshots not retaken |
+| L059 | 2026-12-24 | pm-engine (rejects) | A `NOT_OWNER` reject carries the resting order's `client_tag`, so a participant learns another's private order tag (Q4 of the matching test-quality plan, open since 2026-10-29) | Medium | Fixed 2026-12-25 (1.0.1) |
+| L060 | 2026-12-24 | terminal-gui | Findings H2, M1, M2, M6, M7 and M8 of the 2026-09-17 final review are still in the code | Medium | Fixed 2026-12-25 (1.0.1); the rest of that review is L064 |
+| L061 | 2026-12-24 | pm-alf-gwy | `RATE_LIMITED` refusals count towards `MAX_ERRORS` and disconnect the client; an engine heartbeat that could not be sent is recorded as sent (L6 and L9 of the 2026-11-05 review) | Low | Open (1.1.0: v1.1 workplan V09) |
+| L062 | 2026-12-24 | docs / CHANGELOG | The 1.0.0 CHANGELOG describes L031 as it was before WP-FL02, `TODO.md` lists a fixed engine bug first, and three files have old application or image counts | Low | Fixed 2026-12-25 (1.0.1); the text of the GitHub release is not changed |
+| L063 | 2026-12-25 | pm-opctl-cli | `stop`, `kill` and `clear` on the host also find the processes of an exchange in a rootless container of the same user, and `stop` stops them; `start` calls them "already running" and does not start its own | Medium | Fixed 2026-12-25 (1.0.1) |
+| L064 | 2026-12-25 | terminal-gui | Findings M3, M4, L2, L3 and L4 of the 2026-09-17 final review, re-checked: still in the code. The index chart keeps the old theme's colours until it is reopened | Low | Open |
 
 ## L001 — Topic literals in pm-sim-forensics
 
@@ -2444,3 +2455,200 @@ checkpointed) with the file size after each commit, and the writer's
 rollbacks. From that, either fix the gauge (for example, report the file
 size in frames too) or document it as a lower bound in the statistics
 chapter.
+
+## L054: Missing attribution for the chart library
+
+**Found:** 2026-12-24, the review for the v1.1 release workplan
+(`EduMatcher-v1.1-Release-Workplan.md` §2.1).
+
+**Finding.** `attributionLogo: false` is set in `PriceChart.tsx:87`, `IndexChart.tsx:37` and
+`MinuteBars.tsx:44` of terminal-gui. The library's README asks for its
+attribution notice and a link to tradingview.com on a page available to users,
+and says the logo satisfies the link. trader-gui keeps the default logo but has
+no notice.
+
+**Recommendation.** Work package V02 of that workplan.
+
+**Outcome (2026-12-25).** Every chart in terminal-gui and trader-gui has the notice and
+a link to tradingview.com under it, and a test fails for a new chart without
+them. `npm run build` writes `third-party-notices.txt` with the licence of
+every production dependency into the served files; About links to it.
+
+## L055: CI does not test the web applications
+
+**Found:** 2026-12-24, the review for the v1.1 release workplan
+(`EduMatcher-v1.1-Release-Workplan.md` §2.1).
+
+**Finding.** `.github/workflows/ci.yml` has no npm step and triggers on `main` and on pull
+requests only. `publish-images.yml` runs on a published release and has no test
+job. The 2 973 web tests passed when run by hand on 2026-12-24.
+
+**Recommendation.** Work package V01 of that workplan.
+
+**Outcome (2026-12-25).** `.github/workflows/web-apps.yml` type-checks, tests and builds
+all eight applications and compares their top bars in Chrome. `ci.yml` calls
+it, now also for pushes to `develop`, and runs pyright. `publish-images.yml`
+calls it for the release tag and builds no image before it passes. `npm audit`
+is a report only until L056 is done. Not yet run on GitHub.
+
+## L056: Known vulnerabilities in npm dependencies
+
+**Found:** 2026-12-24, the review for the v1.1 release workplan
+(`EduMatcher-v1.1-Release-Workplan.md` §2.1).
+
+**Finding.** clearing-gui is clean. Many of the fixes only change the lock file;
+`@fastify/static`, `react-router-dom`, zod and ECharts need a new major version
+in some applications. Whether an advisory can be reached in our use was not
+assessed.
+
+**Recommendation.** Work package V03 of that workplan.
+
+**Outcome of step 1 (2026-12-25).** `npm audit fix` in all eight applications,
+lock files only. No critical advisory is left. High ones that remain in what we
+ship, all needing a new major version:
+
+| Package | Applications | Can it be reached? |
+|---|---|---|
+| `@fastify/static` 8 | book, config, dash, log, terminal | No. The flaws get past a route guard or use directory listing; these servers have neither, and the served directory holds only the public page |
+| `react-router` 6 | the same five | Only by the user's own browser: a slow match on a crafted address. One moderate advisory is an open redirect, not checked per link |
+| `zod` 3 | config, trader | config-gui's server parses request bodies with it. The body limit (a 3 MB body gets 413) bounds the memory. In trader it checks the user's own forms |
+
+`echarts` 5 in audit-gui (moderate, cross-site scripting) also needs a major
+version; not assessed. `parse5` (high) is a test dependency and is not in the
+images.
+
+## L057: No tested upgrade across a format change
+
+**Found:** 2026-12-24, the review for the v1.1 release workplan
+(`EduMatcher-v1.1-Release-Workplan.md` §2.1).
+
+**Finding.** The checks are `stats/main.py:887`, `log_srv/schema.py:211` and
+`config_artifact.py:478`. 1.0.0 is not affected by itself: the defect appears
+with the first version bump after it. L046 (artifact) and L020 (`stats.db`) each
+bring one. `clearing.db`, `eod.db` and `metrics.db` carry no version, so a
+changed layout there is not noticed.
+
+**Recommendation.** Work package V04 of that workplan.
+
+**Outcome (2026-12-25).** `tests/test_upgrade_data_dir.py` opens every file of a data
+directory recorded with the released 1.0.0
+(`tests/fixtures/data_dir_1_0_0.tar.gz`, made by `tools/record_data_dir.sh`).
+`clearing.db`, `eod.db` and `metrics.db` have a version in `PRAGMA
+user_version`; a file without one is version 1, and another version is
+refused. `pm-setup` recompiles the configuration from the installed YAML when
+another release compiled it; the container runs `pm-setup` at every start.
+No format changed since 1.0.0, so there is no upgrade step yet: the first
+change adds one, and this test fails without it. Checked by hand as well: all
+15 processes start on the recorded directory, with the resting order and the
+positions intact. Record a new fixture with every minor release.
+
+## L058: Eight different top bars
+
+**Found:** 2026-12-24, the review for the v1.1 release workplan
+(`EduMatcher-v1.1-Release-Workplan.md` §2.1).
+
+**Finding.** Measurements and pictures are in §5.1 of the workplan. WP-UI09 to WP-UI11 of
+`EduMatcher-GUI-Apps-Improvements.md` were never done, and clearing-gui and
+audit-gui were built afterwards from the older trader-gui bar.
+
+**Recommendation.** Work package V14 of that workplan.
+
+**Outcome (2026-12-25).** One master in `web-apps/shared/` (bar, settings, help panel,
+login page, theme and size, tab icon), copied by `make -C web-apps shell-sync`
+and guarded by `shell-check`. `make -C web-apps shell-geometry` checks height,
+order, positions, overflow and titles of the eight built applications at four
+widths in both themes. Clearing and audit have a light theme with a contrast
+test. The screenshots in the books still show the old bars.
+
+## L059: A refused cancel reveals another participant's tag
+
+**Found:** 2026-12-24, the review for the v1.1 release workplan
+(`EduMatcher-v1.1-Release-Workplan.md` §2.1).
+
+**Finding.** `engine/main.py:7752` (cancel) and `:7894` (amend) pass
+`client_tag=resting.client_tag` to a sender that does not own the order. Two
+tests in `test_engine_handlers.py` pin it.
+
+**Recommendation.** Work package V06 of that workplan.
+
+**Outcome (2026-12-25).** Both refusals now carry the requester's own
+`request_tag` and no `client_tag`. No gateway used the tag of a refusal. The two
+tests that pinned the old behaviour are changed, and amend has one of its own.
+The other half of V06 (`order.orders_request`, L039) stays in 1.1.0.
+
+## L060: Open findings of the terminal-gui review
+
+**Found:** 2026-12-24, the review for the v1.1 release workplan
+(`EduMatcher-v1.1-Release-Workplan.md` §2.1).
+
+**Finding.** Checked by inspection on 2026-12-24. H4 (liveness) is fixed. M3, M4, M5 and L2
+to L4 were not re-checked. The review names a fix and a test for each finding.
+
+**Recommendation.** Work package V13 of that workplan.
+
+**Outcome (2026-12-25).** All six fixed, each with a test: auction gaps are shown in the
+Session view (H2), the Index view reports a history outage (M1) and takes
+open, high and low from the live stream (M2), Symbol Detail shows the age and
+failure of the session statistics (M6), chart windows move at midnight UTC
+(M7), and "fade off" is stored as 0 (M8).
+
+## L061: pm-alf-gwy counts rate limiting as a protocol error
+
+**Found:** 2026-12-24, the review for the v1.1 release workplan
+(`EduMatcher-v1.1-Release-Workplan.md` §2.1).
+
+**Finding.** `_register_error` (`alf_gwy/gateway.py:2586`) exempts only
+`ENGINE_UNAVAILABLE`. `last_engine_heartbeat` is set at `:2330` before the send.
+
+**Recommendation.** Work package V09 of that workplan.
+
+## L062: Published text that is wrong
+
+**Found:** 2026-12-24, the review for the v1.1 release workplan
+(`EduMatcher-v1.1-Release-Workplan.md` §2.1).
+
+**Finding.** The files are `CHANGELOG.md`, `TODO.md`, `web-apps/README.md`,
+`web-apps/Makefile` and `.github/workflows/publish-images.yml`.
+
+**Recommendation.** Work package V05 of that workplan.
+
+**Outcome (2026-12-25).** Corrected in the repository. The body of the v1.0.0 release on
+GitHub still has the old L031 sentence and the typo.
+
+## L063: pm-opctl-cli stops an exchange in a container
+
+**Found:** 2026-12-25, while recording the data directory for L057.
+
+**Finding.** `pm_processes()` (`emo/cli.py:1500`) and the status check match
+running processes by program name and user, not by data directory. A rootless
+container runs its processes as the same user and they are visible in the
+host's `/proc`. With the simulation running in `edumatcher-sim`,
+`pm-opctl-cli start` in another data directory called ten of its processes
+"already running", and `stop` stopped those ten. The container restarted them
+half a minute later (`EM_RESTART_DEAD=1`).
+
+**Recommendation.** Count a process only if its `EDUMATCHER_DATA_DIR`, or its
+PID namespace (`/proc/<pid>/ns/pid`), is this command's own.
+
+**Outcome (2026-12-25).** By PID namespace, read from `NSpid` in
+`/proc/<pid>/status`. `start`, `list`, `stop` and `kill` no longer adopt or
+signal a process in a container, and a PID file 1.0.0 wrote for one is dropped.
+`clear` and `pm-new-symbol` still count such processes on purpose, because the
+installer mounts the host's `./data` into the container; `clear` marks them and
+says to stop the container. Two exchanges of one user on the same host with
+different data directories are still not told apart (they cannot run together:
+the ports are the same), nor is a container started with `--pid=host`.
+
+## L064: Remaining findings of the terminal-gui review
+
+**Found:** 2026-12-25, re-check for L060.
+
+**Finding.** Still in the code: a silent live feed is only shown in the footer
+(M3), the age of the previous close is not shown (M4), the fade and lateness
+thresholds cannot be set by the operator (L2), the auction list says "this
+session" but starts when the tab opens (L3), and the trade tape's row key can
+repeat after a pm-md-gwy restart (L4). M5 is mostly gone: the halt timers now
+refresh every 5 to 10 seconds. `IndexChart.tsx` creates its chart once, so its
+colours do not follow the theme button.
+
+**Recommendation.** With V13 of the v1.1 workplan.

@@ -15,10 +15,8 @@
   --color-muted: #eef0f3;
   --color-fg: #1c2430;
   --color-fg-subtle: #5b6675;
-  --color-accent: #2563eb;
+  --color-accent: #a35f00;
   --color-accent-fg: #ffffff;
-  /* Brand wordmark version number only (TopBar). */
-  --color-brand-version: #065f46;
 
   --color-required: #d9480f;
   --color-optional-set: #2f9e44;
@@ -37,9 +35,8 @@ html.dark {
   --color-muted: #202834;
   --color-fg: #e7ecf3;
   --color-fg-subtle: #9aa7b8;
-  --color-accent: #4d8dff;
-  --color-accent-fg: #0b1017;
-  --color-brand-version: #26d07c;
+  --color-accent: #ffa028;
+  --color-accent-fg: #0a0c10;
 
   --color-required: #ff7a45;
   --color-optional-set: #51cf66;

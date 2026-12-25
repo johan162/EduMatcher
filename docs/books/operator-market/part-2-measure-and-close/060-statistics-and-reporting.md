@@ -814,7 +814,7 @@ takes exactly one of the five values from the engine's session model:
 See [Session Scheduling and Auctions](../part-1-open-the-market/030-sessions-and-scheduling.md#session-phases)
 for the full phase model.
 
-**Use case**: Intraday index charting, index-level history queries for `pm-terminal`-style viewers, reconstructing an index's level trajectory over any time window.
+**Use case**: Intraday index charting, index-level history queries for `pm-terminal-ui`-style viewers, reconstructing an index's level trajectory over any time window.
 
 **Why this table exists**: `pm-index` also keeps its own append-only JSONL history file (`data/indexes/<id>_history.jsonl`) for corporate-action, delisting, and constituent-change audit records, that file remains the source of truth for those event types and is unaffected by this table. But that file is not indexed and every query against it is a full linear scan, which does not scale as a session runs longer. `index_level_snapshots` exists specifically to give the level time series (the data an index chart needs) a queryable, indexed home, the same way `price_snapshots` already does for instrument prices: it does not replace or duplicate the JSONL file's audit role.
 

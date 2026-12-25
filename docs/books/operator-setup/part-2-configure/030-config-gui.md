@@ -1,4 +1,4 @@
-# Configuration GUI (`config-gui`)
+# Configuration GUI (`pm-config-ui`)
 
 !!! note "Learning objectives"
     After reading this page you will understand:
@@ -18,7 +18,7 @@
 
 ## Overview
 
-The **Config Builder** (`config-gui`) is a browser-based application for
+The **Config Builder** (`pm-config-ui`) is a browser-based application for
 creating, importing, editing, validating, and exporting an
 [`engine_config.yaml`](010-the-configuration-workflow.md) file interactively.
 
@@ -28,7 +28,7 @@ Both produce the same file format, but they suit different situations:
 
 | Use the… | when you want to… |
 |---|---|
-| **GUI** (`config-gui`) | build a config by filling in forms, see mistakes highlighted as you type, import and edit an existing file, or learn the schema through inline help. |
+| **GUI** (`pm-config-ui`) | build a config by filling in forms, see mistakes highlighted as you type, import and edit an existing file, or learn the schema through inline help. |
 | **CLI** (`pm-config-gen`) | script config generation in CI, or drive it from a shell with repeatable flags. |
 
 The GUI adds three things the CLI cannot offer: **live cross-field validation**
@@ -209,11 +209,12 @@ know what to edit, what you are editing, and what still needs attention.
   the commented reference block of every optional field at its default to the
   exported file: `pm-config-gen --comment-default-config-fields`; the same
   setting as the Review tab's toggle), **Import** (load an existing
-  YAML file), **New** (start a blank draft, with a confirmation), the light/dark
-  **theme toggle** (☾ / ☀), and **Save** (shows a confirmation toast; the draft
+  YAML file), **New** (start a blank draft, with a confirmation), and **Save** (shows a confirmation toast; the draft
   is already autosaved to `localStorage` continuously on every change, so a
   refresh or crash never loses work; clicking Save doesn't write anything
-  that wasn't already saved).
+  that wasn't already saved). Right of them are the light/dark **theme
+  toggle**, **Settings** (theme and font size) and **Help**, as in every
+  MarketSim application.
 - **Navigation**: the list of [tabs](#the-tabs-at-a-glance). Each carries a
   status glyph: `✓` valid, `!` has warnings, `✗` has errors, `—` optional and
   untouched. Tabs above your current persona are hidden entirely, not disabled.
@@ -272,7 +273,7 @@ shows tabs and fields; it never discards a value.*
 
 ![The same Basics tab in the dark palette.](../../../assets/config-gui/config-dark-theme.png)
 
-*The theme toggle (☾ / ☀) switches between the light and dark palettes; the choice is
+*The theme toggle (sun / moon) switches between the light and dark palettes; the choice is
 remembered in this browser.*
 
 ## The tabs at a glance

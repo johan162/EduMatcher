@@ -416,3 +416,37 @@ describe("timetable", () => {
     }
   });
 });
+
+describe("auction gaps (L060 H2)", () => {
+  const gap = (sym: string, ts: string): ServerFrame => ({ type: "gap", ch: "AUCTION", sym, ts });
+  const result = (sym: string, ts: string): ServerFrame =>
+    ({ type: "auction_result", sym, seq: 1, ts, eqQty: 10, tradesCount: 1, eqPrice: 5 }) as ServerFrame;
+
+  it("marks a missed result where it happened", () => {
+    apply(
+      result("AAPL", "2026-07-30T11:00:00.000Z"),
+      gap("MSFT", "2026-07-30T11:01:00.000Z"),
+      result("TSLA", "2026-07-30T11:02:00.000Z"),
+    );
+    show();
+    const table = screen.getAllByRole("table").at(-1)!;
+    const rows = within(table).getAllByRole("row").slice(1).map((r) => r.textContent);
+    expect(rows[0]).toContain("TSLA");
+    expect(rows[1]).toContain("auction results for MSFT were missed");
+    expect(rows[2]).toContain("AAPL");
+  });
+
+  it("shows a gap even when no result has arrived", () => {
+    apply(gap("MSFT", "2026-07-30T11:01:00.000Z"));
+    show();
+    expect(screen.getByText(/auction results for MSFT were missed/)).toBeDefined();
+  });
+
+  it("follows the symbol filter and does not count as a result", () => {
+    apply(gap("MSFT", "2026-07-30T11:01:00.000Z"), result("AAPL", "2026-07-30T11:02:00.000Z"));
+    show();
+    expect(screen.queryByText("2")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Find symbol"), { target: { value: "AAPL" } });
+    expect(screen.queryByText(/were missed/)).toBeNull();
+  });
+});

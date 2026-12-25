@@ -2,7 +2,7 @@ name: Continuous Integration
 
 on:
   push:
-    branches: [ main ]
+    branches: [ develop, main ]
   pull_request:
     branches: [ develop, main ]
 
@@ -41,7 +41,9 @@ jobs:
         run: poetry run flake8 src tests
 
       - name: Type check
-        run: poetry run mypy src tests
+        run: |
+          poetry run mypy src tests
+          poetry run pyright --level error src tests
 
       # The guarantee the message generator rests on: regenerate from spec/ and
       # fail if the committed bindings differ. Catches a spec change without a
@@ -107,6 +109,10 @@ jobs:
           .venv/bin/black --check src tests scripts
           .venv/bin/flake8 --config ../.flake8 src tests scripts
 
+  web-apps:
+    name: Web applications
+    uses: ./.github/workflows/web-apps.yml
+
   testing:
     name: Testing
     runs-on: ubuntu-latest
@@ -156,6 +162,7 @@ jobs:
     needs:
       - code-check
       - testing
+      - web-apps
 
     steps:
       - name: Checkout repository

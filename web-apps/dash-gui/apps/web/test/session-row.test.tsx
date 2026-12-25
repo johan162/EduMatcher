@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The Session schedule row: pm-terminal's timetable over the bridge's
+ * The Session schedule row: pm-terminal-ui's timetable over the bridge's
  * /api/reference/schedule and the session phase from pm-md-gwy.
  */
 

@@ -838,12 +838,15 @@ def test_the_dashboard_page_shows_the_live_exchange_in_a_browser(
     )
     assert title == f"Trading date {exchange.today} ({exchange.session_tz})"
     header = page.js("document.querySelector('header').innerText")
-    assert "LIVE" in header and "pm-dash" in header
+    assert "LIVE" in header and "pm-dash-ui" in header
     assert page.js(f"{BANNER}") is None and page.js(MAIN_STALE) == "false"
     picker = "document.querySelector('[aria-label^=\"Time range:\"]')"
     assert page.js(f"{picker}.getAttribute('aria-label')") == "Time range: Last 6 hours"
 
     # The theme swaps the palette, not just a class.
+    # Until one is chosen it is the operating system's: start from the dark one.
+    page.js("document.querySelector('[aria-label=\"Theme: light\"]')?.click()")
+    page.wait("document.documentElement.classList.contains('dark')", "the dark theme")
     assert (
         page.js("getComputedStyle(document.body).backgroundColor") == "rgb(10, 12, 16)"
     )

@@ -1,4 +1,4 @@
-/** pm-config's help content (WP-UI08); a data test, as this app has no component-test setup yet. */
+/** pm-config-ui's help content (WP-UI08); a data test, as this app has no component-test setup yet. */
 
 import { describe, expect, it } from "vitest";
 import { HELP_TOPICS } from "../src/components/help/helpContent";

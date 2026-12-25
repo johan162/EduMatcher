@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ServerFrame } from "@edumatcher/dash-types";
 import App from "../src/App.js";
 import { useDashStore } from "../src/store/useDashStore.js";
+import { startDisplay, THEME_KEY, useDisplayStore } from "../src/shell/display.js";
 import { usePrefsStore } from "../src/store/usePrefsStore.js";
 import appVersion from "../src/version.json";
 import { FakeSocket } from "./fake-socket.js";
@@ -39,7 +40,8 @@ beforeEach(() => {
   FakeSocket.instances = [];
   vi.stubGlobal("WebSocket", FakeSocket);
   useDashStore.setState({ socket: "CONNECTING", monitor: null, bridgeVersion: null, sessionTz: "UTC", snapshot: null, events: [] });
-  usePrefsStore.setState({ theme: "dark" });
+  useDisplayStore.setState({ theme: "dark" });
+  startDisplay();
 });
 
 afterEach(() => {
@@ -49,7 +51,7 @@ afterEach(() => {
 describe("shell", () => {
   it("shows the wordmark, the app name and the build version", () => {
     renderAt();
-    expect(screen.getByText("pm-dash")).toBeTruthy();
+    expect(screen.getByText("pm-dash-ui")).toBeTruthy();
     expect(screen.getByText(`v${appVersion.version}`)).toBeTruthy();
     expect(screen.getByRole("region", { name: "Dashboard" })).toBeTruthy();
   });
@@ -99,6 +101,6 @@ describe("theme", () => {
     expect(document.documentElement.classList.contains("dark")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Theme: dark" }));
     expect(document.documentElement.classList.contains("dark")).toBe(false);
-    expect(JSON.parse(localStorage.getItem("dash-prefs") ?? "{}").state.theme).toBe("light");
+    expect(localStorage.getItem(THEME_KEY)).toBe("light");
   });
 });

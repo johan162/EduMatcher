@@ -1658,7 +1658,7 @@ def _build_api_gateway_specs(
     host = str(args.api_gateway_host or DEFAULT_API_GATEWAY_HOST)
     log_level = str(args.api_gateway_log_level or DEFAULT_API_GATEWAY_LOG_LEVEL)
     stats_db = str(args.api_gateway_stats_db or DEFAULT_API_GATEWAY_STATS_DB)
-    # On unless --no-api-gateway-readonly-key: pm-dash, terminal-gui and
+    # On unless --no-api-gateway-readonly-key: pm-dash-ui, terminal-gui and
     # book-gui read through such a key (M032).
     generate_readonly_key = args.api_gateway_readonly_key is not False
     rate_limit_writes_per_second = int(

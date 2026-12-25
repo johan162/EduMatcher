@@ -123,6 +123,8 @@ interface LiveStore {
    * back together for display, where a hole belongs.
    */
   tradeGaps: GapFrame[];
+  /** Auction results the bridge missed and could not replay, newest first. */
+  auctionGaps: GapFrame[];
 
   /**
    * When each symbol last printed, as the trade frame's own timestamp.
@@ -211,6 +213,7 @@ const initialState = {
   trades: [] as TradeFrame[],
   indicative: {} as Record<string, AuctionIndicativeFrame>,
   tradeGaps: [] as GapFrame[],
+  auctionGaps: [] as GapFrame[],
   lastTradeTs: {} as Record<string, string>,
   tickDecimals: {} as Record<string, number>,
   indexLive: {} as Record<string, IndexFrame>,
@@ -327,15 +330,13 @@ function reduceFrame(s: LiveStore, frame: ServerFrame): Partial<LiveStore> {
       };
 
     case "gap":
-      // The bridge reports a gap on any channel it could not repair, but
-      // the Trade Tape is the only view that shows one, and it says
-      // "prints were missed" — which is true of a TRADE gap and false of
-      // an AUCTION one. Today AUCTION is in fact the commoner of the two
-      // (TRADE gaps only reach here when a RESUME came back REPLAY_MISS),
-      // so filtering is not a formality: without it most markers on the
-      // tape would be describing the wrong stream. A channel is dropped
-      // here rather than at the bridge so that a view for it can consume
-      // the frame it already receives.
+      // The bridge reports a gap on any channel it could not repair. Each
+      // view names its own kind of loss (the Trade Tape says "prints were
+      // missed", the auction table says "results were missed"), so the two
+      // channels are kept apart. No view keeps a record of any other channel.
+      if (frame.ch === "AUCTION") {
+        return { auctionGaps: [frame, ...s.auctionGaps].slice(0, AUCTION_BUFFER_MAX) };
+      }
       if (frame.ch !== "TRADE") return {};
       // Newest first, bounded, same as trades — a tab left open all
       // session should not accumulate these without limit either.

@@ -19,6 +19,7 @@ Covers:
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 
 import pytest
@@ -389,7 +390,7 @@ class TestHandleCancel:
         topic, msg = decode(pub_sock.sent[-1])
         assert msg["accepted"] is False
 
-    def test_rejected_cancel_carries_code_and_order_tag(
+    def test_rejected_cancel_does_not_show_the_owners_tag(
         self, monkeypatch, tmp_path
     ) -> None:
         engine, pub_sock = _make_engine(
@@ -405,7 +406,33 @@ class TestHandleCancel:
         msg = _last_rejected_ack(pub_sock)
 
         assert msg["reject_code"] == "NOT_OWNER"
-        assert msg["client_tag"] == "T1-CANCEL"
+        assert "T1-CANCEL" not in json.dumps(msg)  # the owner's own tag (L059)
+
+    def test_rejected_amend_does_not_show_the_owners_tag(
+        self, monkeypatch, tmp_path
+    ) -> None:
+        engine, pub_sock = _make_engine(
+            monkeypatch, tmp_path, gateways=("GW01", "GW02")
+        )
+        _connect(engine, "GW01")
+        _connect(engine, "GW02")
+        engine._handle_new_order(_make_order_payload(client_tag="T1-AMEND"))
+        order_id = next(iter(engine._order_symbol))
+        pub_sock.sent.clear()
+
+        engine._handle_amend(
+            {
+                "order_id": order_id,
+                "gateway_id": "GW02",
+                "qty": 5,
+                "request_tag": "RT-REQ-002",
+            }
+        )
+        msg = _last_rejected_ack(pub_sock)
+
+        assert msg["reject_code"] == "NOT_OWNER"
+        assert msg["request_tag"] == "RT-REQ-002"
+        assert "T1-AMEND" not in json.dumps(msg)
 
     def test_rejected_cancel_carries_request_tag(self, monkeypatch, tmp_path) -> None:
         engine, pub_sock = _make_engine(
@@ -427,7 +454,7 @@ class TestHandleCancel:
         msg = _last_rejected_ack(pub_sock)
 
         assert msg["reject_code"] == "NOT_OWNER"
-        assert msg["client_tag"] == "T1-CANCEL-REQ"
+        assert "T1-CANCEL-REQ" not in json.dumps(msg)
         assert msg["request_tag"] == "RT-REQ-001"
 
 

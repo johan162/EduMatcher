@@ -1,4 +1,4 @@
-# Single-service deployment of pm-book, the web order book viewer.
+# Single-service deployment of pm-book-ui, the web order book viewer.
 #
 #   make up        (or: podman-compose up --build / docker compose up --build)
 #

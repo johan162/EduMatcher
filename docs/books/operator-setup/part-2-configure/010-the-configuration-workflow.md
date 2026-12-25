@@ -87,7 +87,7 @@ deployed, the parser requires two sections:
 !!! tip "Prefer a form over the CLI? Use the Config Builder GUI"
     If you would rather build or edit `engine_config.yaml` visually (with live
     validation, per-field help, and import of an existing file) see the
-    [Configuration GUI (`config-gui`)](030-config-gui.md) chapter. It targets the
+    [Configuration GUI (`pm-config-ui`)](030-config-gui.md) chapter. It targets the
     same file format as `pm-config-gen` described below.
 
 !!! note "`participants` lists identities, not gateway processes"
@@ -1777,7 +1777,7 @@ fault:
 ArtifactError: compiled config is intact but was compiled against a
 different configuration schema: it was written by version 0.29.2, and this
 build declares a different set of configuration fields. Nothing has been
-edited — run pm-config-deploy to recompile it
+edited — run pm-setup or pm-config-deploy to recompile it
 ```
 
 **Cause 2: the deployed `.json` really was edited** after deployment. The

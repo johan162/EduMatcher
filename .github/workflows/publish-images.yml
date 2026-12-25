@@ -1,4 +1,4 @@
-# Publish the eight EduMatcher container images to GHCR.
+# Publish the ten EduMatcher container images to GHCR.
 #
 # Runs on the same trigger as publish-to-pypi.yml, so one GitHub release
 # produces the wheel and the images together, all tagged with that release's
@@ -7,7 +7,7 @@
 #
 # Each image is built twice, natively: amd64 on ubuntu-24.04 and arm64 on
 # ubuntu-24.04-arm. The two are pushed by digest and joined into one manifest
-# list in the merge job — no QEMU anywhere, which is what makes an eight-image
+# list in the merge job — no QEMU anywhere, which is what makes a ten-image
 # multi-arch release finish in minutes instead of hours.
 name: Publish Container Images to GHCR
 
@@ -25,10 +25,17 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  # Nothing is published from a tag whose web tests fail.
+  web-apps:
+    uses: ./.github/workflows/web-apps.yml
+    with:
+      ref: ${{ github.event.inputs.tag || github.event.release.tag_name }}
+
   # -------------------------------------------------------------------------
   # One native build per (image, architecture), pushed by digest only.
   # -------------------------------------------------------------------------
   build:
+    needs: web-apps
     strategy:
       fail-fast: false
       matrix:

@@ -1,4 +1,4 @@
-"""Screenshots of the Trading GUI's (pm-trader) workflows, for the participant guide.
+"""Screenshots of the Trading GUI's (pm-trading-ui) workflows, for the participant guide.
 
     poetry run python tools/trader_gui_screenshots.py [--out docs/assets/trader-gui] [--no-build] [--warmup 90]
 

@@ -39,7 +39,9 @@ describe("no other file formats time on its own", () => {
   // Read through import.meta.glob, as tailwind-tokens.test.ts does: no Node types here.
   const sources = Object.entries(
     import.meta.glob("../src/**/*.{ts,tsx}", { eager: true, query: "?raw", import: "default" }) as Record<string, string>,
-  ).filter(([path]) => !path.endsWith("/lib/time.ts"));
+  )
+    // The shared bar has its own clock, which takes the timezone as a prop.
+    .filter(([path]) => !path.endsWith("/lib/time.ts") && !path.endsWith("/shell/SessionIndicator.tsx"));
   // Browser-local getters and formatting: all would show the browser's zone.
   const forbidden =
     /\.(toLocaleString|toLocaleTimeString|toLocaleDateString|toTimeString|toDateString|getHours|getMinutes|getSeconds|getDate|getDay|getMonth|getFullYear|getTimezoneOffset)\(|Intl\.DateTimeFormat/;

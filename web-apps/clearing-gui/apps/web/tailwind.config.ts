@@ -31,7 +31,6 @@ const config: Config = {
         halt: channel("halt"),
         accent: channel("accent"),
         "accent-fg": channel("accent-fg"),
-        "brand-version": channel("brand-version"),
       },
       fontFamily: {
         mono: ["JetBrains Mono", "Fira Code", "ui-monospace", "SFMono-Regular", "monospace"],

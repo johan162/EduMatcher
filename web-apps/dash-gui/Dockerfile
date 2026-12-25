@@ -1,4 +1,4 @@
-# EduMatcher Operator Dashboard (pm-dash) — single-container image.
+# EduMatcher Operator Dashboard (pm-dash-ui) — single-container image.
 #
 # Mirrors book-gui/Dockerfile: builds the React frontend and serves it from
 # the Fastify bridge on one port, so a production deployment is a single

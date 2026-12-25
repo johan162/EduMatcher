@@ -31,6 +31,7 @@ Usage
     pm-setup --config s1-basic       # install a specific bundled example
     pm-setup --config s1-basic-nomm  # same example with an empty order book
   pm-setup --data-dir ~/my-session  # explicit data directory
+  pm-setup                          # after an upgrade: recompile the deployed config if needed
   pm-setup --force                  # replace an already-deployed config
   pm-setup --no-config              # only create the data dir
   pm-setup --show                   # print the data directory that would be used
@@ -114,6 +115,36 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _recompile_if_stale(artifact: Path, time_scale: int | None) -> bool:
+    """Recompile an artifact another release wrote, from its installed YAML.
+
+    An upgraded installation keeps its own configuration this way. Any other
+    fault, such as an edited artifact, is left for the processes to report.
+    """
+    from edumatcher.config_artifact import ArtifactError, StaleArtifactError, decode
+    from edumatcher.config_deploy import CompileError, deploy
+
+    try:
+        decode(artifact.read_text(encoding="utf-8"))
+        return False
+    except StaleArtifactError:
+        pass
+    except ArtifactError:
+        return False
+    source = artifact.with_name("engine_config.yaml")
+    try:
+        deploy(source, artifact, time_scale)
+    except (CompileError, OSError) as exc:
+        print(
+            f"  ✗ The deployed config is another release's, and {source} "
+            f"did not compile: {exc}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    print(f"  ✓ Config recompiled for this release: {artifact}")
+    return True
+
+
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
@@ -179,8 +210,10 @@ def main() -> None:
         artifact = data_dir / "ref_data" / "engine_config.json"
 
         if artifact.exists() and not args.force:
-            print(f"  ✓ Config already deployed (kept):  {artifact}")
-            print("    → Use --force to overwrite.")
+            os.environ["EDUMATCHER_DATA_DIR"] = str(data_dir)
+            if not _recompile_if_stale(artifact, args.time_scale):
+                print(f"  ✓ Config already deployed (kept):  {artifact}")
+                print("    → Use --force to overwrite.")
         else:
             # Deploy straight from the bundled example: deploy() installs the
             # YAML and the example's market_sim.yaml beside the artifact.

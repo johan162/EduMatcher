@@ -1,4 +1,4 @@
-# Order Book Viewer (`pm-book`)
+# Order Book Viewer (`pm-book-ui`)
 
 !!! note "Learning objectives"
     After reading this page you will understand:
@@ -13,7 +13,7 @@
 
 ## Overview
 
-`pm-book` is the web companion to the [`pm-viewer`](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-viewer-order-book-viewer)
+`pm-book-ui` is the web companion to the [`pm-viewer`](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-viewer-order-book-viewer)
 terminal application: one symbol's full order book, every price level on both
 sides, the session statistics above it and a trade tape beside it, in a
 browser. Its source code lives in `web-apps/book-gui/`.
@@ -62,7 +62,7 @@ three panels **BIDS**, **ASKS** and **TRADES**, and the footer.
 
 ### Top bar
 
-- **`EduMatcher pm-book v<version>`** on the left, as in every EduMatcher web
+- **`EduMatcher pm-book-ui v<version>`** on the left, as in every EduMatcher web
   application.
 - **The symbol picker**: the current symbol with a drop-down arrow. Click it,
   or press **`s`** or **`F1`** anywhere on the page.
@@ -73,7 +73,7 @@ three panels **BIDS**, **ASKS** and **TRADES**, and the footer.
   scheduled; the badge reads `Unknown` until `pm-md-gwy` has reported the
   phase, and whenever it cannot be reached.
 - **Theme** (sun/moon): switches between the dark and the light palette.
-- **Settings** (cog): font size, maximum levels and zebra rows: see
+- **Settings** (sliders): theme, font size, maximum levels and zebra rows: see
   [Settings](#settings).
 - **Connection indicator**: `LIVE`, `RECONNECTING` or `OFFLINE`, followed by the
   `host:port` of the `pm-api-gwy` instance the bridge reads: see
@@ -190,14 +190,14 @@ scrolls sideways instead.
 
 ### Settings
 
-The cog in the top bar opens the settings. All of them are stored per browser.
+The **Settings** button in the top bar opens the settings. All of them are stored per browser.
 
 | Setting | Choices | Default | Notes |
 |---|---|---|---|
-| **Font size** | XS, S, M, L, XL, XXL | XS | Scales the whole page. Works in Chrome and Safari only |
+| **Font size** | XS, S, M, L, XL, XXL | XS | Scales the whole page |
 | **Max levels** | Fit, 10, 20, 50 | Fit | `pm-viewer`'s `--depth` |
 | **Zebra rows** | on / off | off | `pm-viewer`'s `--zebra-lines` |
-| **Theme** (top-bar button) | dark / light | dark | Light is meant for bright rooms and projectors |
+| **Theme** (also a top-bar button) | dark / light | the operating system's | Light is meant for bright rooms and projectors |
 
 
 ## Connection states

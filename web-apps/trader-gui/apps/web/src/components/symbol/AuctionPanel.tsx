@@ -14,7 +14,7 @@ import { useSessionStore } from "@/store/useSessionStore.js";
 import { isAuctionPhase } from "@/lib/marketRows.js";
 import { formatPrice, formatQty } from "@/lib/formatters.js";
 import type { BookEntry } from "@/store/useBookStore.js";
-import { useThemeStore } from "@/store/useThemeStore.js";
+import { useDisplayStore } from "@/shell/display.js";
 import { CHART_COLORS } from "@/lib/chartTheme.js";
 
 /**
@@ -54,7 +54,7 @@ export function AuctionPanel({ symbol, tickDecimals }: AuctionPanelProps) {
   const entry = useBookStore((s) => s.books[symbol]);
   const phase = useSessionStore((s) => s.phase);
   const auction = entry?.auction ?? null;
-  const colors = CHART_COLORS[useThemeStore((s) => s.theme)];
+  const colors = CHART_COLORS[useDisplayStore((s) => s.theme)];
   const inAuction = isAuctionPhase(phase);
 
   const curve = useMemo(() => buildCurve(entry), [entry]);

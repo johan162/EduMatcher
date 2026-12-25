@@ -12,6 +12,7 @@ test's own children, so no other process on the host can ever be selected;
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 import time
@@ -186,3 +187,44 @@ def test_kill_also_stops_recorded_processes_that_are_not_pm_programs(
     time.sleep(0.2)
     assert not emo_cli.is_alive(other)
     assert not emo_cli.pid_path("custom").exists()
+
+
+# -- a rootless container's exchange runs as this user too (L063) -----------
+
+
+def test_kill_leaves_a_containers_processes_alone(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, procs: list[Any]
+) -> None:
+    engine = _spawn(procs, [str(_script(tmp_path, "pm-zzz-engine", _SLEEP))])
+    inside = _spawn(procs, [str(_script(tmp_path, "pm-zzz-stats", _SLEEP))])
+    _wait_started([engine, inside])
+    monkeypatch.setattr(emo_cli, "in_container", lambda pid: pid == inside)
+
+    assert emo_cli.kill_all_processes() == 0
+    assert not emo_cli.is_alive(engine)
+    assert emo_cli.is_alive(inside)
+
+
+@pytest.mark.skipif(shutil.which("unshare") is None, reason="needs unshare")
+def test_in_container_knows_a_nested_pid_namespace(tmp_path: Path) -> None:
+    """A real namespace, made as a rootless container's is."""
+    pid_file = tmp_path / "ready"
+    holder = subprocess.Popen(
+        ["unshare", "--user", "--pid", "--fork", "--kill-child"]
+        + [sys.executable, "-c"]
+        + [f"import pathlib; pathlib.Path({str(pid_file)!r}).touch()\n{_SLEEP}"],
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        deadline = time.monotonic() + 15
+        while not pid_file.exists() and time.monotonic() < deadline:
+            if holder.poll() is not None:
+                pytest.skip("this host allows no user namespaces")
+            time.sleep(0.01)
+        (child,) = psutil.Process(holder.pid).children()
+        assert emo_cli.owned_by_me(child.pid)
+        assert emo_cli.in_container(child.pid)
+        assert not emo_cli.in_container(holder.pid)
+    finally:
+        holder.kill()
+        holder.wait(5)

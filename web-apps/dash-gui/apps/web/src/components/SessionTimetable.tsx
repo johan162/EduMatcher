@@ -1,5 +1,5 @@
 /**
- * The Session schedule row's timetable (a copy of pm-terminal's Session view
+ * The Session schedule row's timetable (a copy of pm-terminal-ui's Session view
  * panel; change them together): the week, the trading day as a flow of six
  * phases with the current one lit, the day to scale with a "now" marker, and
  * the next bank holiday.
@@ -16,7 +16,7 @@
 import clsx from "clsx";
 import { Fragment } from "react";
 import type { ReferenceSchedule, SessionTimes } from "@edumatcher/dash-types";
-import { phaseMeta } from "./SessionIndicator.js";
+import { phaseMeta } from "../shell/SessionIndicator.js";
 import { InfoTip } from "./shared/InfoTip.js";
 import { timetableHelp } from "../lib/help.js";
 import {

@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { HelpButton } from "../src/components/help/HelpButton";
+import { HelpButton } from "../src/shell/HelpButton.js";
 import { HELP_TOPICS } from "../src/components/help/helpContent";
 
 afterEach(cleanup);

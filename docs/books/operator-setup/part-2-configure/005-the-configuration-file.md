@@ -1177,7 +1177,7 @@ creates it with mode `0600`).
     [`pm-config-gen`](010-the-configuration-workflow.md#generate-configs-with-pm-config-gen)
     can generate keys for you, including a read-only key (`gateway_id:
     null`). Keep at least one: without it `pm-cverifier` warns (`M032`) and
-    `pm-dash`, the terminal GUI and the book GUI have nothing to read with.
+    `pm-dash-ui`, the terminal GUI and the book GUI have nothing to read with.
 
 See [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md).
 
@@ -1285,7 +1285,7 @@ but by every other process, for how it ships its own log lines:
 ### `monitor`: health beacons (`pm-monitor`)
 
 Every process sends a small **beacon** to `pm-monitor`, which judges health and
-publishes it to `pm-dash` and `pm-monitor-cli`. An absent block means these
+publishes it to `pm-dash-ui` and `pm-monitor-cli`. An absent block means these
 defaults, with monitoring on.
 
 | Field | Default | Meaning |

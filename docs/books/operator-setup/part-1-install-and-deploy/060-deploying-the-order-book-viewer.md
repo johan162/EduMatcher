@@ -1,4 +1,4 @@
-# Deploying the Order Book Viewer (`pm-book`)
+# Deploying the Order Book Viewer (`pm-book-ui`)
 
 !!! note "Learning objectives"
     After reading this page you will understand:

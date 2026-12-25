@@ -13,5 +13,7 @@ export default defineConfig({
     // `@vitest-environment jsdom` docblock (same convention as trader-gui).
     environment: "node",
     setupFiles: ["./test/setup-dom.ts"],
+    // Vitest empties CSS unless it is processed; the contrast test reads the theme tokens.
+    css: { include: [/index\.css/] },
   },
 });

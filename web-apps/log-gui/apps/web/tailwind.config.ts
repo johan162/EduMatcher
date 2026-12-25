@@ -19,8 +19,6 @@ const config: Config = {
         "fg-subtle": "var(--fg-subtle)",
         accent: "var(--accent)",
         "accent-fg": "var(--accent-fg)",
-        // Brand wordmark version number only (TopBar).
-        "brand-version": "var(--brand-version)",
 
         live: "var(--live)",
         warning: "var(--warning)",

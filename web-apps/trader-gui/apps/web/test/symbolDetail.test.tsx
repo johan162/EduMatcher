@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, cleanup, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { useThemeStore } from "@/store/useThemeStore";
+import { useDisplayStore } from "@/shell/display.js";
 
 // Lightweight Charts needs real canvas/layout that jsdom lacks; stub it so the
 // Chart tab mounts without touching a canvas. `chartSeries` is hoisted so
@@ -309,15 +309,15 @@ describe("SymbolDetailPanel", () => {
   });
 
   it("recolours the chart series when the theme flips", () => {
-    useThemeStore.setState({ theme: "dark" });
+    useDisplayStore.setState({ theme: "dark" });
     renderPanel();
     chartSeries.applyOptions.mockClear();
 
-    act(() => useThemeStore.getState().toggleTheme());
+    act(() => useDisplayStore.getState().toggleTheme());
 
     expect(chartSeries.applyOptions).toHaveBeenCalledWith(
       expect.objectContaining({ upColor: "#15803d", downColor: "#dc2626" }),
     );
-    useThemeStore.setState({ theme: "dark" });
+    useDisplayStore.setState({ theme: "dark" });
   });
 });

@@ -1,4 +1,4 @@
-# EduMatcher Operator Dashboard (`pm-dash`)
+# EduMatcher Operator Dashboard (`pm-dash-ui`)
 
 A Grafana-style dashboard of the whole exchange: every process's health,
 trading activity, participants, order books and gateways, live and over

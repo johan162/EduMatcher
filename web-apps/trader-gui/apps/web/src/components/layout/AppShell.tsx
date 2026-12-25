@@ -31,8 +31,7 @@ export function AppShell() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-app text-fg overflow-hidden">
-      {/* Fixed top bar (h-10) */}
+    <div className="ms-app bg-app text-fg">
       <TopBar />
 
       {/* App-wide degradation signal when a live socket is down (§23 phase 16). */}
@@ -47,7 +46,9 @@ export function AppShell() {
             while the chrome stays usable, and navigating away clears it. */}
         <main className="flex-1 min-h-0 overflow-auto p-4">
           <ErrorBoundary key={location.pathname} label="This screen">
-            <Outlet />
+            <div className="min-w-[1184px]">
+              <Outlet />
+            </div>
           </ErrorBoundary>
         </main>
       </div>

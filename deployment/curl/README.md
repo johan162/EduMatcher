@@ -13,12 +13,12 @@ no Node, no checkout of this repository.
 
 | | |
 |---|---|
-| TapeDeck market display (`pm-terminal`) | <http://localhost:8090> |
+| TapeDeck market display (`pm-terminal-ui`) | <http://localhost:8090> |
 | Log Operator Console (`pm-log-ui`) | <http://localhost:8091> |
-| Configuration GUI (`config-gui`) | <http://localhost:8092> |
+| Configuration GUI (`pm-config-ui`) | <http://localhost:8092> |
 | Trading GUI (`pm-trading-ui`) | <http://localhost:8093> |
-| Order Book Viewer (`pm-book`) | <http://localhost:8094> |
-| Operator Dashboard (`pm-dash`) | <http://localhost:8095> |
+| Order Book Viewer (`pm-book-ui`) | <http://localhost:8094> |
+| Operator Dashboard (`pm-dash-ui`) | <http://localhost:8095> |
 | Clearing GUI (`pm-clearing-ui`) | <http://localhost:8096> |
 | Audit GUI (`pm-audit-ui`, ADMIN key) | <http://localhost:8097> |
 | REST API docs | <http://localhost:8080/docs> |

@@ -3,7 +3,8 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App.js";
-import { applyFontSizeToDocument, useFontSizeStore } from "./store/useFontSizeStore.js";
+import { startDisplay } from "./shell/display.js";
+import "./shell/shell.css";
 import "./index.css";
 
 const queryClient = new QueryClient({
@@ -18,9 +19,8 @@ const queryClient = new QueryClient({
 const rootEl = document.getElementById("root");
 if (!rootEl) throw new Error("root element missing");
 
-// Apply the stored font size before first paint, as the other web apps do.
-applyFontSizeToDocument(useFontSizeStore.getState().fontSize);
-useFontSizeStore.subscribe((s) => applyFontSizeToDocument(s.fontSize));
+// Theme and size, before the first paint.
+startDisplay();
 
 createRoot(rootEl).render(
   <StrictMode>

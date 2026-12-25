@@ -1,0 +1,96 @@
+# Type checks, tests and a production build for every web application.
+#
+# Called by ci.yml, and by publish-images.yml with the release tag, so no
+# image is published from an application whose tests fail.
+name: Web applications
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Commit, branch or tag to check (default: the caller's)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - audit-gui
+          - book-gui
+          - clearing-gui
+          - config-gui
+          - dash-gui
+          - log-gui
+          - terminal-gui
+          - trader-gui
+    defaults:
+      run:
+        working-directory: web-apps/${{ matrix.app }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+
+      # The Node version of the Dockerfiles.
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web-apps/${{ matrix.app }}/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      # A report only: the open advisories are L056 in the For-Later list.
+      - name: Known vulnerabilities (report)
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
+
+  # The eight applications share one top bar (web-apps/shared): the copies are
+  # unchanged, and the built pages really look the same.
+  frame:
+    name: Shared top bar
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web-apps/*/package-lock.json
+
+      - name: Copies match the master
+        run: make -C web-apps shell-check
+
+      - name: Install dependencies
+        run: for app in web-apps/*-gui; do (cd "$app" && npm ci); done
+
+      # Chrome is part of the runner image.
+      - name: Build and compare
+        run: make -C web-apps shell-geometry

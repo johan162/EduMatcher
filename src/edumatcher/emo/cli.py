@@ -82,7 +82,7 @@ argv). After a crash, a killed container or a reboot the PID is reused by
 other processes, so a file that does not match is removed, never acted on. A profile process whose PID file is missing or stale (restarted
 outside this tool) is re-adopted: ``pgrep`` finds candidates, and one of this
 user's processes whose exact argv matches the entry is written back to the
-PID file. Matching ignores the interpreter, since a console script runs as
+PID file. A process in a container is never adopted. Matching ignores the interpreter, since a console script runs as
 ``python /path/to/pm-engine --verbose``, and compares the argv elements, so
 an argument with a space (``--on-close "pm-eod run --pending"``) stays one.
 
@@ -114,7 +114,7 @@ Commands
     Emergency stop: ``SIGTERM`` to every running process of this user whose
     program is a ``pm-*`` command, including ones this tool did not start, but
     not to processes that merely mention ``pm-`` (``npm``, an editor, the
-    calling shell) nor to pm-opctl-cli itself; plus every process recorded in
+    calling shell) nor to pm-opctl-cli itself, nor to a container's; plus every process recorded in
     the PID directory, whatever its program. Exits ``1`` when one survives.
 ``init``
     Write the built-in profiles to ``<DATA_DIR>/emo-config.yaml``, refusing to
@@ -741,6 +741,9 @@ def read_pid(name: str) -> int | None:
     except IndexError, ValueError:
         path.unlink(missing_ok=True)
         return None
+    if in_container(pid):
+        path.unlink(missing_ok=True)
+        return None
     if process_start_time(pid) == recorded:
         return pid
     if (
@@ -811,6 +814,24 @@ def owned_by_me(pid: int) -> bool:
         return False
 
 
+def in_container(pid: int) -> bool:
+    """*pid* runs in a PID namespace below this one, as a container's processes
+    do. A rootless container's exchange runs as this user with the same
+    command lines, and is not this tool's to adopt or to signal.
+
+    ``NSpid`` lists the process's PID in each namespace, from this one down.
+    Without ``/proc`` (macOS) containers run in a virtual machine, unseen.
+    """
+    try:
+        status = Path(f"/proc/{pid}/status").read_text(encoding="utf-8")
+    except OSError:
+        return False
+    return any(
+        line.startswith("NSpid:") and len(line.split()) > 2
+        for line in status.splitlines()
+    )
+
+
 def discover_pid(process: dict[str, Any], claimed: set[int]) -> int | None:
     """Find a running process of this user matching this entry's command line."""
     command = process["command"]
@@ -820,6 +841,8 @@ def discover_pid(process: dict[str, Any], claimed: set[int]) -> int | None:
     pattern = "[Pp]ython" if _is_python(program) else program
     for pid in pgrep_pids(pattern):
         if pid == own_pid or pid in claimed or not owned_by_me(pid):
+            continue
+        if in_container(pid):
             continue
         if matches_command(command_line(pid), command):
             return pid
@@ -1319,11 +1342,11 @@ def kill_all_processes() -> int:
     Not only what this tool recorded (that is ``stop``): also processes it
     lost track of. A process counts by its program (``_is_pm_program``),
     never by text elsewhere on its command line, and this process and its
-    ancestors are never signalled. Every process with a trusted PID file is
+    ancestors are never signalled, nor is a container's. Every process with a trusted PID file is
     signalled too (a custom profile may run any command). PID files are
     removed only for processes that are gone afterwards.
     """
-    targets = pm_processes()
+    targets = [entry for entry in pm_processes() if not in_container(entry[0].pid)]
     selected = {proc.pid for proc, _ in targets}
     for path in sorted(runtime_dir().glob("*.pid")):
         pid = read_pid(path.stem)
@@ -1500,6 +1523,8 @@ def _is_pm_program(cmdline: list[str]) -> bool:
 def pm_processes() -> list[tuple[psutil.Process, str]]:
     """Each running pm-* program of this user, with its program name.
 
+    Includes a rootless container's: it may have this data directory mounted,
+    so whoever deletes or rewrites files must know of it (``in_container``).
     Excludes this process and its ancestors: the shell that ran
     ``pm-opctl-cli`` is not a pm-* program to stop or to warn about.
     """
@@ -1526,7 +1551,11 @@ def _running_pm_pids() -> list[str]:
     """Best-effort "pm-engine (pid 7)" for each live pm-* process, for the
     confirmation prompt; never fails the command it decorates."""
     try:
-        return [f"{program} (pid {proc.pid})" for proc, program in pm_processes()]
+        return [
+            f"{program} (pid {proc.pid}"
+            f"{', in a container' if in_container(proc.pid) else ''})"
+            for proc, program in pm_processes()
+        ]
     except Exception:
         return []
 
@@ -1559,8 +1588,8 @@ def clear_data(*, scope: str, assume_yes: bool, force: bool = False) -> int:
         # rewrites its state at the next checkpoint: the clear is lost.
         print(
             f"Refusing to clear while {len(live_pids)} pm-* process(es) run: "
-            f"{', '.join(live_pids)}. Stop them first (pm-opctl-cli stop), or "
-            "pass --force.",
+            f"{', '.join(live_pids)}. Stop them first (pm-opctl-cli stop; "
+            "for one in a container, stop the container), or pass --force.",
             file=sys.stderr,
         )
         return 1

@@ -5,7 +5,7 @@ import type { CompanyProfile } from "@edumatcher/terminal-types";
 import { companyHelp } from "../lib/companyHelp.js";
 import { InfoTip } from "./shared/InfoTip.js";
 
-/** Whole units, grouped: the same rounding as pm-trader's Company tab. */
+/** Whole units, grouped: the same rounding as pm-trading-ui's Company tab. */
 const formatQty = (v: number) => v.toLocaleString("en-US", { maximumFractionDigits: 0 });
 const formatPct = (v: number | null) => (v === null ? "—" : `${v.toFixed(2)}%`);
 const musd = (v: number | null) => (v === null ? "—" : `${formatQty(v)} M$`);

@@ -46,6 +46,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from edumatcher.db_version import claim_version
+
 _sql_log = logging.getLogger("edumatcher.clearing.sql")
 
 
@@ -66,6 +68,9 @@ PRAGMA temp_store = MEMORY;
 # ---------------------------------------------------------------------------
 # Schema DDL — idempotent: safe to run on every startup.
 # ---------------------------------------------------------------------------
+#: Format version of clearing.db (see db_version.claim_version).
+SCHEMA_VERSION = 1
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS trade_events (
   -- The engine's durable trade id is the sole execution identity.
@@ -337,6 +342,7 @@ class DailySummaryRow:
 
 def apply_schema(conn: sqlite3.Connection) -> None:
     """Apply WAL pragmas and create all tables, indexes, and views."""
+    claim_version(conn, SCHEMA_VERSION, RuntimeError)
     conn.executescript(_PRAGMAS)
     require_trade_events_id_primary_key(conn)
     conn.executescript(SCHEMA)

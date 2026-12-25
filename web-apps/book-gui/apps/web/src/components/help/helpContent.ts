@@ -3,16 +3,16 @@
  * mean. Authored from the guides in docs/books; data only, rendered by HelpButton.
  */
 
-import type { HelpTopic } from "./HelpButton.js";
+import type { HelpTopic } from "../../shell/HelpButton.js";
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
     "id": "about",
-    "title": "About pm-book",
+    "title": "About pm-book-ui",
     "blocks": [
       {
         "paragraphs": [
-          "pm-book shows the order book of one symbol, live: who wants to buy and sell at which price, the latest trades, and the day's statistics. It is a read-only view for learning how a limit order book works."
+          "pm-book-ui shows the order book of one symbol, live: who wants to buy and sell at which price, the latest trades, and the day's statistics. It is a read-only view for learning how a limit order book works."
         ]
       },
       {
@@ -180,11 +180,11 @@ export const HELP_TOPICS: HelpTopic[] = [
         "terms": [
           {
             "term": "Theme (sun / moon)",
-            "text": "Switches between the dark and the light palette."
+            "text": "Switches between the dark and the light palette. Until you choose, the page follows your operating system."
           },
           {
             "term": "Font size",
-            "text": "In the gear menu. Scales the whole page, text and spacing together, from XS (the default) to XXL. It works in Chrome and Safari only."
+            "text": "In the Settings menu. Scales the whole page, text and spacing together, from XS (the default) to XXL."
           },
           {
             "term": "Max levels",
