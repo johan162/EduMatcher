@@ -4,19 +4,20 @@ Release Type: patch
 
 ### 📋 Summary
 One top bar for all eight web applications, a tested upgrade from 1.0.0, the
-attribution the chart library's licence asks for, and fixes in the trading
-terminal.
+attribution the chart library's licence asks for, and fixes in the trading terminal. 
+3:rd party library dependencies for web-apps upgraded to the latest-within-major-versions.
 
 ### 🚀 Improvements
 - The eight web applications share one top bar, settings menu, help panel and login page (L058). The bar has the same height, order and colours everywhere and fits a window of 1024 pixels, where the log-out button used to disappear in the Trader, Clearing and Audit applications
 - Clearing and Audit have a light theme, Clearing shows the session phase, and the Config builder has a Settings menu
 - Until you choose a theme, every application follows the operating system. The theme and font size chosen in 1.0.0 are not carried over. Trader, Clearing and Audit start at the same text size as the others, slightly smaller than before
 - The Log viewer and the Config builder use the orange accent colour of the others, and every application shows one name of the form `pm-…-ui`, on screen and in the books, such as `pm-clearing-ui`, so none is mistaken for a backend process such as `pm-clearing`. Image, container and directory names have not changed
-- `pm-setup` recompiles the deployed configuration from its YAML when another release compiled it, so an upgrade needs no manual step (L057)
+- `pm-setup` recompiles the deployed configuration from its YAML when the new release cannot read what another release compiled, so an upgrade needs no manual step (L057)
 - `clearing.db`, `eod.db` and `metrics.db` carry a format version, and a file of a later format is refused instead of being misread (L057)
 - `edumatcher.sh upgrade` says how to copy the data before it asks
 
 ### 🐛 Bug Fixes
+- Scrollbars, date fields and other native controls follow the dark theme in all web applications, not only the Dashboard; the legends of two Audit charts are readable in the dark theme
 - Updated the web applications' npm packages within their major versions, which removes every advisory rated critical. In four servers a client could use up the memory through the WebSocket library `ws` (L056)
 - A refused cancel or amend of another participant's order no longer shows the owner's private order tag (L059)
 - `pm-opctl-cli` no longer takes the processes of an exchange in a rootless container for its own: `stop` and `kill` on the host stopped them, and `start` reported them as already running (L063)
@@ -26,6 +27,7 @@ terminal.
 ### 🛠 Internal
 - CI type-checks, tests and builds all web applications, compares their top bars in Chrome, runs pyright, and also runs on pushes to `develop`. No image is published before the web tests pass (L055)
 - A test opens a data directory recorded with 1.0.0 in every later build (L057)
+- The container end-to-end test recognises process events with a reason again; two new tools retake the pictures of the Order Book, Dashboard, Log and Configuration applications
 
 ## [v1.0.0] - 2026-12-24
 
