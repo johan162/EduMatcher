@@ -46,7 +46,7 @@ export function inventoryOption(frames: FramesT, gateways: string[]): EChartsOpt
   return {
     animation: false,
     grid: { left: 48, right: 12, top: 24, bottom: 28 },
-    legend: { top: 0, textStyle: { fontSize: 10 } },
+    legend: { top: 0, textStyle: { fontSize: 10, color: "#6e7079" } }, // the axis labels' grey, legible in both themes
     tooltip: { trigger: "axis" },
     xAxis: { type: "time", min: start, max: end, axisLabel: { formatter: (v: number) => clockText(v).slice(0, 8) } },
     yAxis: { type: "value", name: "net shares" },

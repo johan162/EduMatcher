@@ -421,13 +421,13 @@ The top bar is deliberately sparse. After the name and version
   *to*, not the one currently active. **Settings** next to it holds the theme
   and the font size, and **Help** (`Ctrl+/`) explains the pages.
 
-![The Log Operator Console on the Dashboard, with four unacknowledged issues.](../../../assets/log-gui/log-dashboard.png)
+![The Log Operator Console on the Dashboard, with 17 unacknowledged issues.](../../../assets/log-gui/log-dashboard.png)
 
 *The AI-trader simulation after a `stats.db` lock made pm-stats drop records. The top bar
-shows the source state (`log-srv01 log-srv up`) and the red `⚠ 4 unacked` link; the Alerts
-rail item carries the same count. On the Dashboard: the banner naming the most recent
-affected process, the five meter tiles, events over time, top processes by error count,
-and the five most recent errors.*
+shows the red `⚠ 17 unacked errors` link, the session phase and the log server
+(`LIVE log-srv01`); the Alerts rail item carries the same count. On the Dashboard: the
+banner naming the most recent affected process, the four meter tiles, events over time,
+top processes by error count, and the five most recent errors.*
 
 ### The six views at a glance
 
@@ -539,7 +539,8 @@ Two actions follow:
 *Rows are coloured by level (`INF`, `WRN`, `ERR`) with a matching left edge on warnings
 and errors. The filter (`minLevel=INFO`) is in the URL. The detail pane shows the selected
 row's logger, module and line, pid and host, session and sequence number, the full
-message, and the **Copy** and **Filter to this process** actions.*
+message, its explanation and suggested actions, and the **Copy** and **Filter to this
+process** buttons.*
 
 ### Alerts
 
@@ -580,9 +581,9 @@ bridge loses nothing except issues that had already aged out.
 ![Alerts on the all tab, with an issue that recurred after it was acknowledged.](../../../assets/log-gui/log-alerts.png)
 
 *Each card is one fingerprint on one day: level, process and logger, the occurrence count, a sample
-message and first/last seen. The second card was acknowledged by `instructor` with a note,
-then fired again: hence `recurred since ack` and **Un-ack** instead of **Acknowledge**.
-The operator name is set once, top right.*
+message and first/last seen. The third card, a web request sent to the BALF port, was
+acknowledged by `instructor` with a note, then happened again: hence `recurred since ack`
+and **Un-ack** instead of **Acknowledge**. The operator name is set once, top right.*
 
 ### Connections
 
@@ -615,9 +616,9 @@ Clicking any row navigates to the Explorer pre-filtered to that process.
 
 ![The Connections board.](../../../assets/log-gui/log-connections.png)
 
-*All three glyphs: `●` logging (the gateways and the AI traders), `⚠` silent for 30 s or more,
-and `○` for the two earlier `pm-market-sim` connections, which ended when it was restarted.
-pm-stats shows its 10 errors. **Hide probes** is on, so the two start-up probes are hidden.*
+*All three glyphs: `●` logging (pm-stats and the AI traders), `⚠` silent for 30 s or more,
+and `○` for the earlier connections of pm-engine, pm-market-sim and pm-mm-bot, which ended
+when these were restarted. pm-stats shows its 15 errors. **Hide probes** is on.*
 
 ### Diagnostics
 
@@ -644,10 +645,9 @@ what each heuristic actually checks.
 
 ![Diagnostics with three findings.](../../../assets/log-gui/log-diagnostics.png)
 
-*An error-bordered `error_rate_spike` (pm-stats), a warning-bordered `repeated_warning` (the
-AI traders' `SESSION_LOST` after an engine restart) and an informational `process_silence`,
-each with its recommendation and the `pm-log-cli` command that reproduces it; the
-heuristics that found nothing are listed at the bottom.*
+*Two error-bordered `error_rate_spike` findings (pm-monitor and pm-stats) and an informational
+`process_silence`, each with its recommendation and the `pm-log-cli` command that
+reproduces it; the heuristics that found nothing are listed at the bottom.*
 
 ### Health
 
@@ -672,9 +672,9 @@ console problem.
 
 ![The Health view.](../../../assets/log-gui/log-health.png)
 
-*The four independently failing components side by side. The resolved `log.db` path is
-`/backend-data/log.db` (the container's read-only mount of the exchange's data directory)
-and the bridge's LALF-PS subscription is `pm-log-bridge-26`.*
+*The four independently failing components side by side. The path of `log.db` is the one
+the bridge resolved (in a container it is `/backend-data/log.db`, the read-only mount of the
+exchange's data directory), and the bridge's LALF-PS subscription is `pm-log-bridge-480`.*
 
 ## Exporting
 

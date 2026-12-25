@@ -30,7 +30,7 @@ export function stripOption(a: ActivityT): EChartsOption {
   return {
     animation: false,
     grid: { left: 40, right: 12, top: 28, bottom: 28 },
-    legend: { top: 0, textStyle: { fontSize: 10 } },
+    legend: { top: 0, textStyle: { fontSize: 10, color: "#6e7079" } }, // the axis labels' grey, legible in both themes
     tooltip: { trigger: "axis" },
     brush: { toolbox: [], xAxisIndex: 0, brushType: "lineX", brushMode: "single", transformable: false },
     xAxis: {

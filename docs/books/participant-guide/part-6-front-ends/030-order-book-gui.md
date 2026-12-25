@@ -62,7 +62,7 @@ three panels **BIDS**, **ASKS** and **TRADES**, and the footer.
 
 ### Top bar
 
-- **`EduMatcher pm-book-ui v<version>`** on the left, as in every EduMatcher web
+- **`MarketSim pm-book-ui v<version>`** on the left, as in every MarketSim web
   application.
 - **The symbol picker**: the current symbol with a drop-down arrow. Click it,
   or press **`s`** or **`F1`** anywhere on the page.
@@ -97,7 +97,7 @@ book.
 
 ![The statistics header.](../../../assets/book-gui/book-header.png)
 
-*MSFT up 1.62%. This exchange has no previous close on record yet, so `Prev`
+*MSFT up 0.20%. This exchange has no previous close on record yet, so `Prev`
 is `n/a` and change is measured from the session open (`Basis session-open`).
 The green line under the header: the close is above that reference.*
 

@@ -170,6 +170,8 @@ way.
 | L062 | 2026-12-24 | docs / CHANGELOG | The 1.0.0 CHANGELOG describes L031 as it was before WP-FL02, `TODO.md` lists a fixed engine bug first, and three files have old application or image counts | Low | Fixed 2026-12-25 (1.0.1); the text of the GitHub release is not changed |
 | L063 | 2026-12-25 | pm-opctl-cli | `stop`, `kill` and `clear` on the host also find the processes of an exchange in a rootless container of the same user, and `stop` stops them; `start` calls them "already running" and does not start its own | Medium | Fixed 2026-12-25 (1.0.1) |
 | L064 | 2026-12-25 | terminal-gui | Findings M3, M4, L2, L3 and L4 of the 2026-09-17 final review, re-checked: still in the code. The index chart keeps the old theme's colours until it is reopened | Low | Open |
+| L065 | 2026-12-25 | terminal-gui (Symbol Detail) | The price chart can be blank for up to two seconds when the page opens while the window is being resized; it then draws itself | Low | Open |
+| L066 | 2026-12-25 | config-gui (export) | The header of an exported file always says `pm-config-gen v1.0.0-gui`, whatever the release | Low | Open |
 
 ## L001 — Topic literals in pm-sim-forensics
 
@@ -2652,3 +2654,25 @@ refresh every 5 to 10 seconds. `IndexChart.tsx` creates its chart once, so its
 colours do not follow the theme button.
 
 **Recommendation.** With V13 of the v1.1 workplan.
+
+## L065: The price chart can start blank
+
+**Found:** 2026-12-25, retaking the screenshots for 1.0.1.
+
+**Finding.** Seen in one of three page loads right after the window height
+changed, in headless Chrome, and not in seven ordinary loads. The price scale
+and labels are there, the candles and the time axis are not. `PriceChart.tsx`
+calls `fitContent()` once per change of data, so the next tick repairs it; on a
+symbol without ticks it could last until the history is fetched again. Not
+checked whether 1.0.0 does it too; the code that fits the chart is the same.
+
+**Recommendation.** Call `fitContent()` again when the chart's size changes.
+
+## L066: Exported configurations name the wrong version
+
+**Found:** 2026-12-25, retaking the screenshots for 1.0.1.
+
+**Finding.** `packages/yaml-codec/src/index.ts:31` has the default
+`generatedVersion ?? "1.0.0-gui"`, and no caller passes a version.
+
+**Recommendation.** Pass the version of `src/version.json`.

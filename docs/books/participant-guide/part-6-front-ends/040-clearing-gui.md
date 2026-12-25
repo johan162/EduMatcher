@@ -60,7 +60,7 @@ The screenshots below show **version 0.86.1**, whose top bar looks slightly
 different, and deterministic
 demonstration data; the names, dates and amounts are examples.
 
-![The pm-clearing login screen, showing the API-key field and Connect button.](../../../assets/clearing-gui/login.png)
+![The pm-clearing-ui login screen, showing the API-key field and Connect button.](../../../assets/clearing-gui/login.png)
 
 *The key field is empty; the example key is never included in the capture.*
 

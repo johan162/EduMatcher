@@ -200,7 +200,12 @@ class Screenshots:
         self.loaded = False
         page._call(
             "Emulation.setEmulatedMedia",
-            {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]},
+            {
+                "features": [
+                    {"name": "prefers-reduced-motion", "value": "reduce"},
+                    {"name": "prefers-color-scheme", "value": "dark"},
+                ]
+            },
             page.session,
         )
 
@@ -222,7 +227,7 @@ class Screenshots:
             self.page.goto(f"http://127.0.0.1:{TERMINAL_PORT}{path}")
             self.loaded = True
         self.page.wait(
-            f"document.body.innerText.toLowerCase().includes({json.dumps(heading.lower())}) ? true : null",
+            f"document.body?.innerText.toLowerCase().includes({json.dumps(heading.lower())}) ? true : null",
             heading,
         )
         time.sleep(1)
@@ -401,6 +406,7 @@ def _capture(shots: Screenshots) -> None:
         "document.body.innerText.toLowerCase().includes('depth — msft')",
         "MSFT depth ladder",
     )
+    time.sleep(4)  # the chart can be blank for a moment after the window is resized
     shots.shot("terminal-symbol-detail")
 
     shots.open("/index", "EDU50 index")

@@ -117,7 +117,7 @@ class Shots:
         self.page = page
         self.out = out
         page._call("Emulation.setDeviceMetricsOverride", {"width": WIDTH, "height": HEIGHT, "deviceScaleFactor": 1, "mobile": False}, page.session)  # fmt: skip
-        page._call("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}, {"name": "prefers-color-scheme", "value": "light"}]}, page.session)  # fmt: skip
+        page._call("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}, {"name": "prefers-color-scheme", "value": "dark"}]}, page.session)  # fmt: skip
 
     def go(self, path: str) -> None:
         """Navigate inside the app (a reload would forget the key)."""
@@ -174,6 +174,7 @@ class Shots:
         time.sleep(0.3)
 
     def switch(self, collection: str) -> None:
+        self.present(f"#collection option[value='{collection}']")
         self.fill("#collection", collection)
         self.wait(f"(() => {{ const s = document.getElementById('collection'); return s && s.value === {json.dumps(collection)} && document.body.innerText.includes('Historical snapshot') ? true : null; }})()", f"the snapshot of {collection}")  # fmt: skip
         time.sleep(1.0)

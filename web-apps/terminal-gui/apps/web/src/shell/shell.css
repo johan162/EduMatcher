@@ -8,6 +8,7 @@
 }
 
 html.dark {
+  color-scheme: dark; /* scrollbars and native controls */
   --shell-bg: #12151c;
   --shell-raised: #1a1f29;
   --shell-inset: #05070a;
@@ -23,6 +24,7 @@ html.dark {
 }
 
 html:not(.dark) {
+  color-scheme: light;
   --shell-bg: #f5f7fa;
   --shell-raised: #ffffff;
   --shell-inset: #eaeef3;

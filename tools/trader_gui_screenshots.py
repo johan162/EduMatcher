@@ -149,7 +149,7 @@ class Shots:
         self.page = page
         self.out = out
         page._call("Emulation.setDeviceMetricsOverride", {"width": WIDTH, "height": HEIGHT, "deviceScaleFactor": 1, "mobile": False}, page.session)  # fmt: skip
-        page._call("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]}, page.session)  # fmt: skip
+        page._call("Emulation.setEmulatedMedia", {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}, {"name": "prefers-color-scheme", "value": "dark"}]}, page.session)  # fmt: skip
 
     def js(self, expression: str) -> Any:
         return self.page.js(expression)
@@ -456,7 +456,7 @@ def _take(s: Shots, gui: str, ex: Exchange, ctx: dict[str, Any]) -> None:
     s.label("Help")
     s.shot("trader-help")
     s.escape()
-    s.label("Logout")
+    s.label("Log out")
 
     print("MM01", flush=True)
     # Quotes on quiet symbols early in the alphabet (Quote Management lists
@@ -487,7 +487,7 @@ def _take(s: Shots, gui: str, ex: Exchange, ctx: dict[str, Any]) -> None:
     s.shot("trader-quote-management")
     s.go("/quotes/bootstrap")
     s.shot("trader-quote-bootstrap")
-    s.label("Logout")
+    s.label("Log out")
 
     print("OPS01", flush=True)
     # The cross-gateway order drill-down reads the audit index, built by hand:

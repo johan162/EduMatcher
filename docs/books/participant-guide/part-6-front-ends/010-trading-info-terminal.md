@@ -51,7 +51,7 @@ display server, or for development) is in the Operator's Guide chapter
 
 ## A tour of the interface
 
-![Market Overview on pm-terminal v0.86.1, with the symbol grid, watchlist and status strip.](../../../assets/terminal-gui/terminal-overview.png)
+![Market Overview on pm-terminal-ui v1.0.1, with the symbol grid, watchlist and status strip.](../../../assets/terminal-gui/terminal-overview.png)
 
 *The seeded exchange with five pinned symbols and a halted ADBE row. The
 top bar shows the current app version and connection; the footer separately

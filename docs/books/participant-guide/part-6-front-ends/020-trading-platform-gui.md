@@ -274,7 +274,7 @@ at a time; `Escape` closes whichever is open.
 
 ### Event Center
 
-![The Event Center: circuit-breaker halts and resumes, fills on TRADER01's orders, and an OCO leg cancelled by its sibling's fill.](../../../assets/trader-gui/trader-event-center.png)
+![The Event Center: circuit-breaker halts, fills on TRADER01's orders, and an OCO leg cancelled by its sibling's fill.](../../../assets/trader-gui/trader-event-center.png)
 
 *Each entry has its kind badge (`CB`, `FILL`, `CANCEL`), its time, a title and a detail line. The chips at the top offer only the kinds present; the arrow on a fill opens that order's detail.*
 
@@ -329,7 +329,7 @@ overlays stay usable, and navigating away clears it.
 
 ### Market Overview
 
-![Market Overview: the first page of 300 symbols, with an operator halt and a circuit-breaker halt.](../../../assets/trader-gui/trader-market-overview.png)
+![Market Overview: the first page of 300 symbols, with an operator halt.](../../../assets/trader-gui/trader-market-overview.png)
 
 *Bid, ask and last are live; Chg % and Volume come from the daily rollup. A `HALT` badge without a level is an operator halt; a circuit-breaker halt names its level, `HALT L1`. A halted book does not match, so its bid can sit above its ask until it reopens.*
 
@@ -431,7 +431,7 @@ running.
 
 #### The depth ladder
 
-![The Depth tab: ten levels each side, with order count, quantity and price.](../../../assets/trader-gui/trader-symbol-depth.png)
+![The Depth tab: up to ten levels each side, with order count, quantity and price.](../../../assets/trader-gui/trader-symbol-depth.png)
 
 Bids on the left, asks on the right, each level showing order count, quantity
 and price, with a bar behind the quantity proportional to that level's share
@@ -869,7 +869,7 @@ available?"*; live fills for the current session still appear.
 
 ### Positions and Flatten
 
-![Positions: TRADER01's open position with its cost, value and P&L, Flatten on the row, and Flatten All.](../../../assets/trader-gui/trader-positions.png)
+![Positions: TRADER01's open positions with their cost, value and P&L, Flatten on the row, and Flatten All.](../../../assets/trader-gui/trader-positions.png)
 
 The shared Position Summary Panel, also used by MARKET_MAKER. Net position
 per symbol from `GET /positions`, refreshed whenever an `order.fill` arrives.

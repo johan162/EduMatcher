@@ -432,7 +432,8 @@ def test_e3_2_a_stopped_process_goes_silent_and_comes_back(
             f["type"] == "event"
             and f["data"]["kind"] == "PROCESS_STATUS"
             and f["data"]["subject"] == key
-            and f["data"]["detail"].endswith(ending)
+            # "<from> -> <to>", then ": <reason>" for a state that has one.
+            and f["data"]["detail"].split(":")[0].endswith(ending)
         )
 
     mark = feed.mark()
@@ -560,7 +561,9 @@ def test_e3_3_no_process_was_ever_hung(feed: Feed) -> None:
     """Through the soak and every scenario above -- a SIGSTOP is SILENT, a
     SIGKILL DEAD -- nothing was ever reported HUNG."""
     hung_events = [
-        (e["ts"], e["subject"]) for e in feed.events() if e["detail"].endswith("HUNG")
+        (e["ts"], e["subject"])
+        for e in feed.events()
+        if e["detail"].split(":")[0].endswith("HUNG")
     ]
     assert feed.hung == [] and hung_events == []
     assert feed.snapshots >= SOAK_SEC * 0.9, feed.snapshots

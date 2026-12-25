@@ -69,13 +69,6 @@ class ScreenshotEngine(FakeEngine):
         pass
 
     async def await_topic(self, topic: str, timeout: float) -> dict[str, Any]:
-        if topic.startswith("system.session_status."):
-            return {
-                "state": "CLOSED",
-                "state_since": "2026-11-03T17:00:00Z",
-                "sessions_enabled": True,
-                "last_trade_id": None,
-            }
         if topic.startswith("system.reference."):
             return {
                 "symbols": [
@@ -96,7 +89,12 @@ class Screenshots:
         self.out = out
         page._call(
             "Emulation.setEmulatedMedia",
-            {"features": [{"name": "prefers-reduced-motion", "value": "reduce"}]},
+            {
+                "features": [
+                    {"name": "prefers-reduced-motion", "value": "reduce"},
+                    {"name": "prefers-color-scheme", "value": "dark"},
+                ]
+            },
             page.session,
         )
         page._call(

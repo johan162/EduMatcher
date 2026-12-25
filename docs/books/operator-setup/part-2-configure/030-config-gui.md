@@ -50,7 +50,7 @@ so anything the GUI exports is guaranteed to load (see
 ![The Config Builder: the Basics tab of an imported configuration.](../../../assets/config-gui/config-main-window.png)
 
 *The `s10-complex` example imported at the Expert persona. The top bar holds the persona
-switcher, **Comment defaults**, **Import**, **New**, the theme toggle and **Save**; the
+switcher, **Comment defaults**, **Import**, **New**, **Save**, the theme toggle, **Settings** and **Help**; the
 navigation on the left shows every tab's status glyph; the Basics form fills the centre;
 the diagnostics drawer on the right reports no issues.*
 
@@ -938,7 +938,7 @@ the section and switch **Monitoring enabled** off. With the section written:
 | Liveness | Intermediate | Beacon interval, Hung after, Silent after (beacons) |
 | Liveness | Expert | Book metrics interval |
 | History | Intermediate | Raw samples kept (hours), Minute averages kept (days) |
-| Alert thresholds | Intermediate | Warn and crit for each of the seven rules, each with a reset to its default |
+| Alert thresholds | Intermediate | Warn and crit for each of the nine rules, each with a reset to its default |
 | Network | Expert | Bind address, Host, Beacon (PULL) port, Publish (PUB) port |
 
 ![The Health Monitoring tab: monitoring, liveness and history.](../../../assets/config-gui/config-health-monitoring.png)
@@ -947,7 +947,7 @@ the section and switch **Monitoring enabled** off. With the section written:
 
 ![The alert thresholds.](../../../assets/config-gui/config-health-thresholds.png)
 
-*The warn and crit level of each of the seven rules, with what it measures; disk free is the
+*The warn and crit level of each of the nine rules, with what it measures; disk free is the
 one where lower is worse.*
 
 The diagnostics mirror `pm-cverifier`: warn must be below crit (above, for
@@ -1063,9 +1063,9 @@ YAML); set the country again on the Basics tab so it is written under
 
 ![The Review tab right after importing the AI-trader simulation's configuration.](../../../assets/config-gui/config-import-review.png)
 
-*The `s300-sim` file (300 symbols, 112 participants) imports without errors. The summary
-groups what remains by tab: collar enforcement is off (a warning), sessions use the
-default schedule, and the universe is large (both informational).*
+*The `s300-sim` configuration (300 symbols, 112 participants) is four files, selected
+together. It imports without errors or warnings: the summary has one informational note, on
+the size of the universe.*
 
 ## Reviewing and exporting
 

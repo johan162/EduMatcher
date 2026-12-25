@@ -26,7 +26,7 @@ history in `metrics.db`; the dashboard draws its live snapshot (once a
 second) and that history. It judges nothing itself, so it never disagrees
 with `pm-monitor-cli status`.
 
-![The Operator Dashboard: the overview and processes rows of a running exchange.](../../../assets/dash-gui/dashboard-overview.png)
+![The Operator Dashboard: the overview and session schedule rows of a running exchange.](../../../assets/dash-gui/dashboard-overview.png)
 
 *The overview row says whether the exchange is OK at a glance: processes up,
 participants connected, today's orders and trades, the order rate and engine
