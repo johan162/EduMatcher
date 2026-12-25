@@ -49,6 +49,16 @@ jobs:
           cache: npm
           cache-dependency-path: web-apps/${{ matrix.app }}/package-lock.json
 
+      # The dash-gui tests read a metrics.db written by pm-monitor's own code.
+      # Same inputs as the Testing job in ci.yml, so the two share a cache.
+      - name: Set up Python and Poetry
+        if: matrix.app == 'dash-gui'
+        uses: ./.github/actions/setup-python-poetry
+        with:
+          python-version: '3.14'
+          dependency-groups: dev
+          install-root: 'true'
+
       - name: Install dependencies
         run: npm ci
 

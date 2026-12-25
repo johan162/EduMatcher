@@ -238,7 +238,15 @@ try {
 } finally {
   chrome.kill();
   await new Promise((done) => chrome.on("exit", done));
-  rmSync(profile, { recursive: true, force: true, maxRetries: 5 });
+  // Chrome's child processes can still write here for a moment after it exits.
+  // A directory left behind in the temp folder is not a reason to fail.
+  for (let attempt = 0; attempt < 10 && existsSync(profile); attempt++) {
+    try {
+      rmSync(profile, { recursive: true, force: true });
+    } catch {
+      await sleep(200);
+    }
+  }
 }
 
 async function picture(tab, name, width, height) {
