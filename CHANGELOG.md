@@ -1,3 +1,32 @@
+## [v1.0.1] - unreleased
+
+Release Type: patch
+
+### 📋 Summary
+One top bar for all eight web applications, a tested upgrade from 1.0.0, the
+attribution the chart library's licence asks for, and fixes in the trading
+terminal.
+
+### 🚀 Improvements
+- The eight web applications share one top bar, settings menu, help panel and login page (L058). The bar has the same height, order and colours everywhere and fits a window of 1024 pixels, where the log-out button used to disappear in the Trader, Clearing and Audit applications
+- Clearing and Audit have a light theme, Clearing shows the session phase, and the Config builder has a Settings menu
+- Until you choose a theme, every application follows the operating system. The theme and font size chosen in 1.0.0 are not carried over. Trader, Clearing and Audit start at the same text size as the others, slightly smaller than before
+- The Log viewer and the Config builder use the orange accent colour of the others, and every application shows one name of the form `pm-…-ui`, on screen and in the books, such as `pm-clearing-ui`, so none is mistaken for a backend process such as `pm-clearing`. Image, container and directory names have not changed
+- `pm-setup` recompiles the deployed configuration from its YAML when another release compiled it, so an upgrade needs no manual step (L057)
+- `clearing.db`, `eod.db` and `metrics.db` carry a format version, and a file of a later format is refused instead of being misread (L057)
+- `edumatcher.sh upgrade` says how to copy the data before it asks
+
+### 🐛 Bug Fixes
+- Updated the web applications' npm packages within their major versions, which removes every advisory rated critical. In four servers a client could use up the memory through the WebSocket library `ws` (L056)
+- A refused cancel or amend of another participant's order no longer shows the owner's private order tag (L059)
+- `pm-opctl-cli` no longer takes the processes of an exchange in a rootless container for its own: `stop` and `kill` on the host stopped them, and `start` reported them as already running (L063)
+- Added the TradingView notice and link under every chart, and the licences of all third-party packages to every web image, linked from About (L054)
+- Trading terminal: a lost auction result is marked in the Session view; the Index view reports a history outage and shows open, high and low on intraday ranges; Symbol Detail shows how old its statistics are; charts move to the new day at midnight UTC; the "fade off" setting survives a reload (L060)
+
+### 🛠 Internal
+- CI type-checks, tests and builds all web applications, compares their top bars in Chrome, runs pyright, and also runs on pushes to `develop`. No image is published before the web tests pass (L055)
+- A test opens a data directory recorded with 1.0.0 in every later build (L057)
+
 ## [v1.0.0] - 2026-12-24
 
 Release Type: major
@@ -68,7 +97,7 @@ on its inbound socket (operator guide, "Network exposure and trust"). Python
 3.14 is required for the Python package.
 
 ### ⚠️ Breaking Changes
-- Removed the `split` and `dividend` subcommands from `pm-index-admin-cli`: an index-only split or dividend was undone by the symbol's next trade. Exchange-wide corporate actions, which adjust prices, orders and positions as well as the index, are planned for a later relese.
+- Removed the `split` and `dividend` subcommands from `pm-index-admin-cli`: an index-only split or dividend was undone by the symbol's next trade. Exchange-wide corporate actions, which adjust prices, orders and positions as well as the index, are planned for a later release.
 
 ### ✨ Additions
 - Added forward-compatibility rules for 1.x to the ALF, CALF, RALF and drop-copy specifications: a later 1.x gateway may add fields and message types, and a client ignores what it does not know while still counting an ignored message's `SEQ`. BALF adds server message types only with a new `proto_version`
@@ -114,8 +143,8 @@ bus, gross P&L without fees, and the BALF 1.0.0 feature limits.
   until the next engine start (L041)
 - The compiled configuration artifact holds the REST API keys in
   plaintext; it is written with the sources' file mode (L046)
-- A refused `gateway_connect` for an unknown id leaves a small session
-  record behind (L031)
+- A refused `gateway_connect` for an unknown id leaves one message counter
+  (136 bytes) behind until the engine restarts (L031)
 - Robotic trader tuning: informed trader presets do not yet earn their edge in
   the simulation
 - AI-driven traders through the existing MarketSim MCP
