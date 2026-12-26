@@ -1285,7 +1285,7 @@ def test_the_trade_subscriber_has_a_deep_receive_buffer(
     thread.start()
     thread.join(5)
     process.stop()
-    process._conn.close()
+    process._shutdown()  # run() failed before its own: ends the checkpoint thread
 
     assert errors
     assert seen.get("rcvhwm", 0) >= 100_000
